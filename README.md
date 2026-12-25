@@ -40,6 +40,8 @@ Guide and Act require a user-configured vision endpoint supporting Chat Completi
 
 Version 0.3 integrates [portions of MiniSkydive](third_party/MiniSkydive/README.md) under Apache-2.0. Original DeepDive code is MIT. Continuous mode supports streaming, in-task visual recall, on-device voice interruption and supervised checkpoint recovery. Input requires foreground access. Real-world task success has not been measured. Demonstration learning and replay are deferred.
 
+The [Courier benchmark](docs/courier.md) exercises continuous mode with real DeepSeek Flash requests, macOS window capture and 25 mouse clicks. It uses a self-paced synthetic window inspired by MiniSkydive Arena D1. Run `make test-courier` offline or opt in to paid inference with `make live-courier SEED=621`.
+
 The earlier [reminder workbench](docs/workbench.md) is available separately via `make workbench`. Its [measured results](docs/m0.md) apply only to the synthetic task. See the [evaluation roadmap](docs/03-evaluation.md) for the full long-horizon plan. The project takes inspiration from [MiniSkydive](https://github.com/MiG-NJU/MiniSkydive), [Freefall](https://github.com/walidboulanouar/freefall) and [StarDive](https://github.com/starixs/StarDive).
 
 ## Sponsored by OpenAI

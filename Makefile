@@ -46,3 +46,12 @@ voice:
 
 test-voice: build voice
 	$(PYTHON) tools/test_voice.py
+
+.PHONY: test-courier live-courier
+test-courier: build
+	native/.build/debug/DeepDive --check --courier-fixture
+
+# Opt-in paid run. No model credentials in the command line or environment.
+SEED ?= 621
+live-courier: app
+	build/DeepDive.app/Contents/MacOS/DeepDive --check --live-courier "$(SEED)" --ask-key

@@ -104,7 +104,7 @@ class PostActionReflector:
 
         frame_note = (
             f"Post-action screenshot seq={post_action_frame.seq} ({post_action_frame.width}x{post_action_frame.height} px; "
-            f"use pixel coordinates X in 0..{post_action_frame.width}, Y in 0..{post_action_frame.height}) "
+            "use normalized coordinates 0..999 from top left) "
             f"captured at {post_action_frame.ts_str} (saved in {history_path})."
             if post_action_frame is not None
             else f"No new screenshot attached (full history archived in {history_path})."
@@ -137,7 +137,10 @@ class PostActionReflector:
             "Critically verify from the screenshot whether the ENTIRE goal (including visual quality and completeness) is truly achieved. "
             "If you need earlier interactions/screenshots, invoke `recall_history ...` in next_action_plan. "
             "Otherwise write a clear ordered milestone plan in next_action_plan (with normalized 0..999 coordinates for the immediate next step). "
-            "Return strict JSON with keys task_completed, should_continue, next_action_plan, milestones. Include every prior milestone, its state and visual evidence."
+            "Reply with JSON only. Use booleans task_completed and should_continue, a short string next_action_plan, "
+            "and a milestones array. Keep one milestone per phase, not per click. Each has a short title, "
+            "state (pending, blocked or verified) and a string evidence under 200 characters. "
+            "Keep updated non-sensitive working facts for subsequent steps in next_action_plan."
         )
         return await self._run_reflect_turn(
             prompt=reflect_prompt,
@@ -250,18 +253,29 @@ class PostActionReflector:
 
         try:
             decision = parse_reflection_json(res.content)
-        except Exception as exc:
-            if not res.content.strip() and res.reasoning_content:
-                decision = ReflectionDecision(
-                    task_completed=False,
-                    should_continue=True,
-                    next_action_plan="Inspect the latest live screenshot directly and execute the immediate next action now.",
-                )
-            else:
+        except (ValueError, TypeError):
+            # A repair only re-evaluates the same evidence. Do not run the executor
+            # or copy untrusted, malformed output back into the instruction.
+            repair = [
+                *messages,
+                {"role": "assistant", "content": "[invalid review withheld]"},
+                {"role": "user", "content": (
+                    "Re-evaluate the same observation. Return ONLY a JSON object of this shape: "
+                    '{"task_completed":false,"should_continue":true,"next_action_plan":"...",'
+                    '"milestones":[{"title":"...","state":"pending","evidence":"..."}]}. '
+                    "Use actual booleans. State must be pending, verified or blocked. "
+                    "Keep evidence below 200 characters. No new action has occurred."
+                )},
+            ]
+            res = await self.llm.reflect_low_thinking(repair)
+            memory.record_usage(res.usage)
+            try:
+                decision = parse_reflection_json(res.content)
+            except (ValueError, TypeError):
                 decision = ReflectionDecision(
                     task_completed=False,
                     should_continue=False,
-                    next_action_plan="复核模型返回格式无效，请检查模型配置。",
+                    next_action_plan="复核模型连续两次返回无效格式，已暂停。",
                 )
 
         # Append the reflection JSON reply verbatim so the next fast-action call reuses 100% of this KV cache!

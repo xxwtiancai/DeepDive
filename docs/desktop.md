@@ -84,9 +84,9 @@ Swift 用 ScreenCaptureKit 以最高 8 帧每秒采集所选窗口，长边最�
 
 ## 验证
 
+- [Courier 长程实测](courier.md)使用系统鼠标点击独立的订单测试窗口。`make test-courier` 只做离线评分和文字定位检查。`make live-courier SEED=621` 需要录屏和辅助功能权限，输入密钥后会产生真实的 DeepSeek API 费用。
 - `make test-engine` 用脚本模型跑 80 次离线动作，检查画面绑定、上下文压缩、回查与证据不足时的处理。
 - `make test-pilot` 需要屏幕录制权限。使用两个 AppKit 测试进程、回环模拟模型、真实窗口截图与测试按钮，验证连续翻页、跨应用观察和中途接管。未派发系统级鼠标或键盘事件，不能据此推断真实模型成功率。
-
 - `make test-native` 运行 Python 回归、AppKit 工作台测试和桌面防护检查。
 - `make test-desktop` 需要屏幕录制权限。只捕获测试工作台窗口，通过本机回环模拟服务检查图像、框选、指引模式、取消与等待。测试不会派发全局点击或调用付费接口。
 - `make workbench` 启动独立的无模型提醒事项对照。模型对照见[工作台说明](workbench.md)。

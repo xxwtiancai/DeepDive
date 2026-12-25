@@ -43,6 +43,16 @@ async def check():
             pass
         else:
             raise AssertionError("unexpected URL accepted")
+    from unittest.mock import patch
+
+    import httpx
+    from miniskydive.actions.parser import LineActionParser
+
+    parser = LineActionParser()
+    assert not parser.feed("# memo A=1\nclick_te")
+    commands = parser.feed('xt "Next page"\n')
+    assert len(commands) == 1 and commands[0].verb == "click_text"
+    assert commands[0].args == {"text": "Next page"}
     # Construct requests only. Offline checks never send traffic or read credentials.
     official = Model(
         {"url": "https://api.deepseek.com/chat/completions", "model": "deepseek-flash"}
@@ -52,10 +62,74 @@ async def check():
     assert fast["stream"] and fast["thinking"] == {"type": "disabled"}
     assert "reasoning_effort" not in fast
     assert not review["stream"] and review["thinking"] == {"type": "enabled"}
+    assert review["response_format"] == {"type": "json_object"}
     assert review["reasoning_effort"] == "low" and review["max_tokens"] == 6144
+
+    class Stream(httpx.AsyncByteStream):
+        drained = False
+
+        async def __aiter__(self):
+            yield b'data: {"choices":[{"delta":{"content":"click 1 2"}}]}\n\n'
+            yield b"data: [DONE]\n\n"
+            yield b'data: {"choices":[{"delta":{"content":"click 3 4"}}]}\n\n'
+            self.drained = True
+
+    stream = Stream()
+    response = httpx.Response(200, stream=stream, request=httpx.Request("POST", official.url))
+    with patch.object(official.client, "send", return_value=response):
+        assert [text async for text in official.stream_fast_action([])] == ["click 1 2"]
+    assert stream.drained and response.is_closed
     official.slow = "another-model"
     assert "thinking" not in official.payload([], slow=True)
+    metered = Model(
+        {
+            "url": "https://api.deepseek.com/chat/completions",
+            "model": "deepseek-flash",
+            "metered": True,
+        }
+    )
+    payload = metered.payload([])
+    assert payload["stream_options"]["include_usage"]
+    assert payload["max_tokens"] == 240
+    with patch("worker.send") as emit:
+        metered.account(
+            {"prompt_tokens": 200, "completion_tokens": 10, "prompt_cache_hit_tokens": 125}
+        )
+        assert emit.call_args.kwargs["microCNY"] == 235
+    try:
+        metered.account({})
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("Missing usage did not halt")
+    for calls, cost in ((36, 0), (1, 254_001)):
+        metered.spend, metered.calls = cost, calls
+        try:
+            metered.payload([])
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Exceeded budget")
+    await metered.aclose()
+    with (
+        patch.object(official.client, "send", side_effect=httpx.ConnectError("offline")) as post,
+        patch("worker.send"),
+        patch("worker.asyncio.sleep"),
+    ):
+        try:
+            async with official.request([]):
+                raise AssertionError("offline endpoint")
+        except httpx.ConnectError:
+            assert post.call_count == 4 and official.connect_failures == 4
+        official.calls = 0
+        post.reset_mock()
+        try:
+            async with official.request([]):
+                raise AssertionError("offline endpoint")
+        except httpx.ConnectError:
+            assert post.call_count == 8 and official.calls == 0
     await official.aclose()
+
     model = Model({"url": "http://127.0.0.1/chat", "model": "deepseek-flash"})
     assert "thinking" not in model.payload([])
     images = [
@@ -107,13 +181,26 @@ async def long_run():
     bridge = Fixture()
 
     class Offline(worker.Model):
+        reviewed = 0
+
         async def stream_fast_action(self, messages):
             self.payload(messages)
             n = bridge.count
+            if n == 0:
+                yield "# memo Reference K73\n"
+            else:
+                assert "Reference K73" in str(messages[-1])
             yield 'done "checked"\n' if n == 80 else f"click {n + 20} 400\n"
 
         async def reflect_low_thinking(self, messages):
             self.payload(messages, slow=True)
+            self.reviewed += 1
+            if self.reviewed == 1:
+                self.repair_at = bridge.count
+                return LLMCallResult(content="invalid review")
+            if self.reviewed == 2:
+                assert bridge.count == self.repair_at
+                assert "Re-evaluate" in messages[-1]["content"]
             done = bridge.count == 80
             return LLMCallResult(
                 content=json.dumps(

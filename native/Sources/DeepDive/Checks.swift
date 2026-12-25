@@ -16,6 +16,16 @@ import AppKit
   func expect(_ pass: Bool, _ message: String) throws {
     if !pass { throw Issue(message) }
   }
+  if CommandLine.arguments.contains("--courier-fixture") {
+    try await checkCourier()
+    return
+  }
+  if let i = CommandLine.arguments.firstIndex(of: "--live-courier"),
+    CommandLine.arguments.indices.contains(i + 1), let seed = UInt64(CommandLine.arguments[i + 1])
+  {
+    try await runCourier(seed: seed)
+    return
+  }
   if CommandLine.arguments.contains("--setup") {
     let s = Session()
     let configured =
@@ -103,7 +113,10 @@ import AppKit
     }
     let base = panel()
     let cover = panel()
-    defer { cover.orderOut(nil); base.orderOut(nil) }
+    defer {
+      cover.orderOut(nil)
+      base.orderOut(nil)
+    }
     let point = CGPoint(x: box.midX, y: screen.frame.maxY - box.midY)
     let target = CGWindowID(base.windowNumber)
     for passThrough in [false, true, false] {

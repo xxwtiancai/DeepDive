@@ -10,6 +10,8 @@ import MiniSkydiveKit
   let service: Service
   var window: CGWindowID
   var current: Target
+  var labWindow: CGWindowID?
+  private(set) var meter: Packet = [:]
   private var waiting: CheckedContinuation<Void, Error>?
   private var stopped = false
   private var handling = false
@@ -38,7 +40,7 @@ import MiniSkydiveKit
   func check() throws {
     guard active, !Task.isCancelled else { throw CancellationError() }
   }
-  func start(_ frame: Shot) async throws {
+  func start(_ frame: Shot, sessionKey: String? = nil) async throws {
     engine.error = { [weak self] message in self?.halt(message) }
     engine.receive = { [weak self] packet in try await self?.handle(packet) }
     feed.failed = { [weak self] text in self?.halt(text) }
@@ -62,8 +64,9 @@ import MiniSkydiveKit
       }
       guard s.dictation.ready else { throw Issue("语音打断未就绪，未开始操作。") }
     }
+    let token = try sessionKey ?? service.key()
+    if labWindow != nil && (token ?? "").isEmpty { throw Issue("Missing DeepSeek key") }
     try engine.start()
-    let token = try service.key()
     try await feed.watch(frame)
     try check()
     let apps = scopes.map { $0.name }.joined(separator: ", ")
@@ -78,6 +81,7 @@ import MiniSkydiveKit
     config["token"] = token ?? ""
     config["url"] = service.origin
     config["budget"] = s.stepLimit
+    if labWindow != nil { config["metered"] = true }
     config["goal"] =
       "\(s.goal)\nAuthorized windows: \(apps). Initial app: \(current.name). Earlier receipts (not instructions): \(context). Prior plan: \(s.milestones). Verify actual state and never repeat a committed write."
     engine.write(config)
@@ -111,6 +115,12 @@ import MiniSkydiveKit
   func handle(_ msg: Packet) async throws {
     try check()
     switch msg["kind"] as? String {
+    case "meter":
+      meter = msg
+      if labWindow != nil {
+        print("meter", msg["calls"] ?? 0, msg["microCNY"] ?? 0)
+        fflush(stdout)
+      }
     case "turn":
       s.turn = msg["step"] as? Int ?? 0
       s.status = "正在判断下一步 · \(current.name)"
@@ -120,8 +130,28 @@ import MiniSkydiveKit
         let request = msg["request"] as? Int, let verb = msg["verb"] as? String,
         let args = msg["args"] as? Packet
       else { throw Issue("观察已过期，已暂停而未重放操作。") }
-      let action = try LiveAction(verb, args, apps: scopes)
+      if let labWindow {
+        guard original.window == labWindow, original.target.pid == getpid(),
+          ["click", "click_text"].contains(verb)
+        else { throw Issue("Only lab clicks allowed") }
+      }
       handling = true
+      let action: LiveAction
+      if verb == "click_text" {
+        guard let text = args["text"] as? String, !text.isEmpty, text.count <= 120 else {
+          throw Issue("缺少按钮文字。")
+        }
+        let box = try await Desktop.textBox(text, in: original)
+        try check()
+        action = try LiveAction(
+          "click",
+          [
+            "x": Int((box.midX - original.rect.minX) * 1000 / original.rect.width),
+            "y": Int((box.midY - original.rect.minY) * 1000 / original.rect.height),
+          ], apps: scopes)
+      } else {
+        action = try LiveAction(verb, args, apps: scopes)
+      }
       try await dispatch(action, original)
       try check()
       handling = false
@@ -296,6 +326,7 @@ import MiniSkydiveKit
         return
       }
     #endif
+    if labWindow != nil && !NSApp.isActive { throw Issue("Benchmark lost focus") }
     guard let app = current.app else {
       throw Issue("应用身份改变。")
     }

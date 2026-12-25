@@ -311,7 +311,10 @@ final class Floater: NSPanel {
   @MainActor static func main() {
     signal(SIGPIPE, SIG_IGN)
     let app = NSApplication.shared
-    app.setActivationPolicy(.accessory)
+    let lab =
+      CommandLine.arguments.contains("--check")
+      && CommandLine.arguments.contains { ["--live-courier", "--courier-fixture"].contains($0) }
+    app.setActivationPolicy(lab ? .regular : .accessory)
     if CommandLine.arguments.contains("--icon") {
       renderIcon()
       return

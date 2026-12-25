@@ -56,7 +56,8 @@ class Model:
         self.client = httpx.AsyncClient(
             follow_redirects=False,
             trust_env=False,
-            timeout=60,
+            timeout=httpx.Timeout(60, connect=8 if parsed.hostname == "api.deepseek.com" else 60),
+            limits=httpx.Limits(keepalive_expiry=90),
             headers={"Authorization": "Bearer " + token} if token else {},
         )
         self.app = options.get("app", "")
@@ -66,12 +67,18 @@ class Model:
         self.last_usage = {}
         self.last_ttft_ms = None
         self.calls = 0
+        self.connect_failures = self.responses = 0
+        self.metered = options.get("metered", False)
+        self.spend = self.tokens_in = self.tokens_out = self.hits = 0
         self.problem = ""
 
     def payload(self, messages, slow=False):
-        self.calls += 1
-        if self.calls > 210:
+        if self.calls >= (36 if self.metered else 210) or (
+            self.metered and self.spend + 96_000 > 350_000
+        ):
+            self.problem = "已达到本轮请求或费用预算。"
             raise RuntimeError("Model budget exhausted")
+        self.calls += 1
         # Avoid uploading every historical screenshot to a stateless endpoint.
         # Keep textual turns, including plans and per-object outcomes.
         budget = 5 if slow else 3
@@ -108,21 +115,59 @@ class Model:
             payload["thinking"] = {"type": "enabled" if slow else "disabled"}
             if slow:
                 payload["reasoning_effort"] = "low"
+                payload["response_format"] = {"type": "json_object"}
                 payload["max_tokens"] = 6144
+            if self.metered:
+                payload["max_tokens"] = 2400 if slow else 240
+                if not slow:
+                    payload["stream_options"] = {"include_usage": True}
         return payload
+
+    def account(self, usage):
+        if not self.metered:
+            return
+        if not usage or "prompt_tokens" not in usage or "completion_tokens" not in usage:
+            self.problem = "缺少用量回执，已停止计费测试。"
+            raise RuntimeError("Missing usage")
+        self.responses += 1
+        self.tokens_in += usage["prompt_tokens"]
+        self.tokens_out += usage["completion_tokens"]
+        self.hits += usage.get("prompt_cache_hit_tokens", 0)
+        # Peak CNY in millionths, with cache discounts. Reserve room before each call.
+        self.spend = (self.tokens_in - self.hits) * 2 + (self.hits + 24) // 25 + self.tokens_out * 8
+        self.emit_meter()
+
+    def emit_meter(self):
+        send(
+            "meter",
+            calls=self.calls,
+            responses=self.responses,
+            connectErrors=self.connect_failures,
+            microCNY=self.spend,
+            input=self.tokens_in,
+            cached=self.hits,
+            output=self.tokens_out,
+        )
 
     @asynccontextmanager
     async def request(self, messages, *, slow=False):
-        """Retry a transient rejection once, only before yielding any action bytes."""
+        """Back off on connection failure. Never retry an interrupted action stream."""
         self.problem = ""
-        for attempt in range(2):
+        # Allow a longer initial handshake before any action has been taken.
+        attempts = 8 if self.deepseek and not self.calls else 4
+        for attempt in range(attempts):
             try:
                 req = self.client.build_request(
                     "POST", self.url, json=self.payload(messages, slow=slow)
                 )
                 response = await self.client.send(req, stream=True)
             except (httpx.ConnectError, httpx.ConnectTimeout):
-                if attempt:
+                # DNS, TCP and TLS connection errors precede any HTTP request.
+                self.calls -= 1
+                self.connect_failures += 1
+                if self.metered:
+                    self.emit_meter()
+                if attempt + 1 == attempts or self.connect_failures >= 16:
                     self.problem = "无法连接视觉模型，请检查网络和服务地址。"
                     raise
             else:
@@ -136,7 +181,7 @@ class Model:
                 finally:
                     await response.aclose()
             send("event", name="model.retry", data={})
-            await asyncio.sleep(1)
+            await asyncio.sleep(min(2**attempt, 4))
 
     async def stream_fast_action(self, messages):
         self.last_ttft_ms = None
@@ -148,14 +193,21 @@ class Model:
                 data = response.json()
                 self.last_usage = data.get("usage") or {}
                 self.last_ttft_ms = (time.monotonic() - started) * 1000
+                self.account(self.last_usage)
                 yield data["choices"][0]["message"]["content"]
                 return
+            done = False
             async for line in response.aiter_lines():
-                if not line.startswith("data:"):
+                if done or not line.startswith("data:"):
                     continue
                 value = line[5:].strip()
                 if value == "[DONE]":
-                    break
+                    if not self.deepseek:
+                        break
+                    # Consume the HTTP terminator so httpx can reuse the TLS
+                    # connection. Never interpret data after the SSE sentinel.
+                    done = True
+                    continue
                 if not value:
                     continue
                 data = json.loads(value)
@@ -166,6 +218,7 @@ class Model:
                         if self.last_ttft_ms is None:
                             self.last_ttft_ms = (time.monotonic() - started) * 1000
                         yield text
+        self.account(self.last_usage)
         if self.last_ttft_ms is None:
             raise ValueError("No streaming content")
 
@@ -174,8 +227,9 @@ class Model:
         async with self.request(messages, slow=True) as response:
             await response.aread()
             data = response.json()
+        self.account(data.get("usage"))
         return LLMCallResult(
-            content=data["choices"][0]["message"]["content"],
+            content=data["choices"][0]["message"].get("content") or "",
             elapsed_ms=(time.monotonic() - started) * 1000,
             usage=data.get("usage") or {},
         )

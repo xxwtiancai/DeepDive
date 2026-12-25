@@ -104,12 +104,23 @@ enum Desktop {
   static func analyze(
     _ image: CGImage, target: Target, id: CGWindowID, rect: CGRect, recognize: Bool
   ) throws -> Shot {
+    let marks = recognize ? try readLabels(image, rect: rect) : []
+    guard
+      let jpeg = NSBitmapImageRep(cgImage: image).representation(
+        using: .jpeg, properties: [.compressionFactor: 0.74])
+    else { throw Issue("图片编码失败。") }
+    return Shot(target: target, window: id, rect: rect, image: image, jpeg: jpeg, marks: marks)
+  }
+
+  private static func readLabels(_ image: CGImage, rect: CGRect, english: Bool = false) throws
+    -> [Mark]
+  {
     let request = VNRecognizeTextRequest()
-    request.recognitionLanguages = ["zh-Hans", "en-US"]
+    request.recognitionLanguages = english ? ["en-US"] : ["zh-Hans", "en-US"]
     request.recognitionLevel = .accurate
-    request.usesLanguageCorrection = false
-    if recognize { try VNImageRequestHandler(cgImage: image).perform([request]) }
-    let marks: [Mark] = (request.results ?? []).compactMap {
+    request.usesLanguageCorrection = english
+    try VNImageRequestHandler(cgImage: image).perform([request])
+    return (request.results ?? []).compactMap {
       guard let best = $0.topCandidates(1).first, best.confidence >= 0.35 else { return nil }
       let box = $0.boundingBox
       return Mark(
@@ -119,11 +130,21 @@ enum Desktop {
           y: rect.minY + rect.height * (1 - box.maxY), width: rect.width * box.width,
           height: rect.height * box.height))
     }
-    guard
-      let jpeg = NSBitmapImageRep(cgImage: image).representation(
-        using: .jpeg, properties: [.compressionFactor: 0.74])
-    else { throw Issue("图片编码失败。") }
-    return Shot(target: target, window: id, rect: rect, image: image, jpeg: jpeg, marks: marks)
+  }
+
+  // Resolve only an exact, unique label on the very image the model saw.
+  static func textBox(_ title: String, in shot: Shot) async throws -> CGRect {
+    let marks = shot.marks.isEmpty ? try readLabels(shot.image, rect: shot.rect) : shot.marks
+    func matches(_ mark: Mark) -> Bool {
+      mark.text.localizedCaseInsensitiveCompare(title) == .orderedSame
+    }
+    var hits = marks.filter(matches)
+    // Re-read missed Latin labels with English OCR. Never guess between duplicates.
+    if hits.isEmpty && title.allSatisfy({ $0.isASCII }) {
+      hits = try readLabels(shot.image, rect: shot.rect, english: true).filter(matches)
+    }
+    guard hits.count == 1 else { throw Issue("无法唯一定位「\(title)」，已停止点击。") }
+    return hits[0].rect
   }
 
   // Reject a switched window, covered target or changed control just before dispatch.
@@ -134,7 +155,9 @@ enum Desktop {
       let windows = CGWindowListCopyWindowInfo(
         [.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
     else { throw Issue("前台应用已改变，请重新观察。") }
-    guard let target = windows.first(where: { $0[kCGWindowNumber as String] as? UInt32 == shot.window }),
+    guard
+      let target = windows.first(where: { $0[kCGWindowNumber as String] as? UInt32 == shot.window }
+      ),
       target[kCGWindowOwnerPID as String] as? pid_t == shot.target.pid,
       let bounds = target[kCGWindowBounds as String] as? NSDictionary,
       let rect = CGRect(dictionaryRepresentation: bounds), rect == shot.rect,

@@ -40,6 +40,8 @@ Apple Silicon Mac 可用 uv 执行 `make voice` 安装[本地语音包](docs/des
 
 0.3 直接集成了 [MiniSkydive 的部分源码](third_party/MiniSkydive/README.md)，沿用 Apache-2.0 许可。DeepDive 原创代码使用 MIT。连续模式支持流式指令、快慢模型协作、任务内画面回查、语音打断和人工检查点恢复。实际效果取决于模型，跨应用操作要求窗口可见、输入时已获焦点。示范学习和回放留到第二阶段。
 
+[Courier 长程实测](docs/courier.md)参考 MiniSkydive Arena D1，在 macOS 模拟订单窗口使用真实 DeepSeek Flash，连续完成 25 次鼠标点击。可运行 `make test-courier` 离线检查，或用 `make live-courier SEED=621` 付费复测。
+
 旧版[双窗口工作台](docs/workbench.md)通过 `make workbench` 单独启动。[实验成绩](docs/m0.md)只适用于模拟任务。正式的[长程评测](docs/03-evaluation.md)尚未完成。
 
 ## Sponsored by OpenAI

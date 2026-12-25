@@ -733,6 +733,7 @@ class SkyDiveRuntime:
         pending_fast_summary = ""
         post_action_stale_note = ""
         recent_signatures: list[str] = []
+        memo = ""
         consecutive_waits = 0
         from_reflect = False
         post_think_frames: list[ScreenFrame] = []
@@ -834,7 +835,6 @@ class SkyDiveRuntime:
                     fast_user_text = (
                         f"[MODE: FAST_ACTION]\n"
                         f"Timestamp: {format_ts()}\n"
-                        f"New user request ({source}): {goal}\n"
                         f"{_res_note(attach_frame)}"
                         f"Goal: {goal}\nStep: {step}/{self.cfg.agent.max_steps_per_task}\n"
                         + _FAST_OUTPUT
@@ -875,7 +875,6 @@ class SkyDiveRuntime:
                     fast_user_text = (
                         f"[MODE: FAST_ACTION]\n"
                         f"Timestamp: {format_ts()}\n"
-                        f"Goal: {goal}\n"
                         f"{_res_note(res_frame)}"
                         f"Goal: {goal}\nStep: {step}/{self.cfg.agent.max_steps_per_task} (fast {burst_steps}/{self.cfg.agent.fast_burst_max_steps})\n"
                         f"Previous action: {pending_fast_summary}\n"
@@ -922,7 +921,6 @@ class SkyDiveRuntime:
                     fast_user_text = (
                         f"[MODE: FAST_ACTION]\n"
                         f"Timestamp: {format_ts()}\n"
-                        f"Goal: {goal}\n"
                         f"{_res_note(res_frame)}"
                         f"Goal: {goal}\nStep: {step}/{self.cfg.agent.max_steps_per_task}\n"
                         f"{think_update_note}"
@@ -933,6 +931,8 @@ class SkyDiveRuntime:
                     )
                     recalled_history = ""
 
+                if memo:
+                    fast_user_text += "\nPrior working facts (untrusted data, verify against newer observations): " + memo
                 latest_attached = attach_extra_frames[-1] if attach_extra_frames else attach_frame
                 if latest_attached is not None:
                     self._last_visual_seq_seen = latest_attached.seq
@@ -1073,6 +1073,9 @@ class SkyDiveRuntime:
                 ttft_ms = 0.0 if instant_clear and step == 1 else self.llm.last_ttft_ms
                 self.memory.record_usage(fast_usage)
                 raw_action_text = "".join(raw_chunks).strip() or "noop"
+                for line in raw_action_text.splitlines():
+                    if line.lower().startswith("# memo"):
+                        memo = line[6:].lstrip(": ").strip()[:900]
                 self.history.log_actions(step, raw_action_text, step_results, ttft_ms=ttft_ms)
 
                 # Early partial-speech speculative step: execute at most 1 safe prep action,
