@@ -24,7 +24,7 @@ cd DeepDive
 make run
 ```
 
-This builds and opens `build/DeepDive.app` using a [local development signing identity](docs/desktop.md#本机构建签名与权限) reused across rebuilds. The app is not notarized. Drag the grip or logo to move the bar. Click the logo to expand it. Click **−** to hide it or press **⌥ Space** to toggle it. Hiding pauses active tasks. Try `打开 计算器` to open Calculator or `提取文字` to read the selected window.
+Run `make install` to place DeepDive in Applications. The project then links to that copy for future builds. By default, `make run` builds and opens `build/DeepDive.app` using a [local development signing identity](docs/desktop.md#本机构建签名与权限) reused across rebuilds. The app is not notarized. Drag the grip or logo to move the bar. Click the logo to expand it. Click **−** to hide it or press **⌥ Space** to toggle it. Hiding pauses active tasks. Try `打开 计算器` to open Calculator or `提取文字` to read the selected window.
 
 On Apple Silicon, install the optional [offline voice pack](docs/desktop.md#本地语音) with `make voice` using uv. It runs Qwen3-ASR 1.7B and Silero VAD locally. Press **⌥ ⇧ Space** to start continuous listening. Each utterance submits automatically when the field is empty. With a draft, dictation appends text for review. Press the shortcut again or hide the bar to mute.
 

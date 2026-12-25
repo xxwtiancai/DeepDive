@@ -1,12 +1,15 @@
 PYTHON ?= python3
 export PYTHONPATH := src
 .DEFAULT_GOAL := app
-.PHONY: app run build check test test-native test-desktop demo workbench
+.PHONY: app install run build check test test-native test-desktop demo workbench
 app:
 	bash tools/app.sh
 
+install:
+	bash tools/app.sh --install
+
 run demo: app
-	open build/DeepDive.app
+	open "$(realpath build/DeepDive.app)"
 
 build:
 	swift build --package-path native
