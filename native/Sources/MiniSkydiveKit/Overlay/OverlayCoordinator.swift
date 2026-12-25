@@ -201,10 +201,13 @@ public final class OverlayController {
             let moveAnim = CABasicAnimation(keyPath: "position")
             moveAnim.fromValue = existing.presentation()?.position ?? existing.position
             moveAnim.toValue = targetPt
-            moveAnim.duration = 0.14
-            moveAnim.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            moveAnim.duration = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : 0.18
+            moveAnim.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
             existing.position = targetPt
             existing.add(moveAnim, forKey: "glide")
+            CATransaction.commit()
         } else {
             let container = CALayer()
             container.bounds = CGRect(x: 0, y: 0, width: 54, height: 34)

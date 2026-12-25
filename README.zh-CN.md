@@ -9,7 +9,7 @@
 
 <p align="center">
 <a href="https://xxwtiancai.github.io/DeepDive/"><img width="800" src="docs/assets/desktop.jpg" alt="观看 macOS 桌面实录 · 25 秒"></a><br>
-<a href="https://xxwtiancai.github.io/DeepDive/"><strong>▶ 观看 macOS 桌面实录 · 25 秒</strong></a>　·　<a href="https://xxwtiancai.github.io/DeepDive/assets/deepdive.mp4">MP4</a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/"><strong>▶ 观看 macOS 桌面实录 · 25 秒</strong></a>　·　<a href="https://xxwtiancai.github.io/DeepDive/assets/deepdive.mp4?v=2">MP4</a><br>
 DeepSeek Flash 操作计算器，将费用明细写入文本编辑，再核对总价。
 </p>
 

@@ -1,5 +1,6 @@
 import AVFoundation
 import AppKit
+import SwiftUI
 
 @MainActor func diagnostics() async {
   do {
@@ -161,6 +162,22 @@ import AppKit
     ("shell", [:]),
   ] {
     try expect((try? LiveAction(verb, args, apps: [])) == nil, "invalid action accepted")
+  }
+  let layout = Session()
+  layout.mode = .pilot
+  layout.goal = String(repeating: "多行任务", count: 60)
+  layout.status = String(repeating: "很长的结果\n", count: 100)
+  layout.milestones = layout.status
+  var homeSize: NSSize?
+  for phase in [Phase.home, .consent, .busy, .review, .verify, .result, .paused, .problem] {
+    layout.phase = phase
+    layout.decision = phase == .review ? Decision(action: "fill", text: layout.status) : nil
+    let view = NSHostingView(rootView: Island(s: layout))
+    let size = view.fittingSize
+    if phase == .home { homeSize = size }
+    try expect(
+      size == homeSize && size.width == 468 && size.height < 300,
+      "continuous panel resized during \(phase) to \(size)")
   }
   let resumed = Session()
   resumed.remember = false

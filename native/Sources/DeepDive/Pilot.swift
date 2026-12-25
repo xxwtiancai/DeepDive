@@ -271,7 +271,7 @@ import MiniSkydiveKit
       else { throw Issue("按键已移动或被遮挡。") }
       try Desktop.validate(shot, pt)
       s.canvas.overlay.showVirtualCursor(atDisplayPoint: pt)
-      try await Task.sleep(for: .milliseconds(185))
+      try await Task.sleep(for: .milliseconds(200))
       try check()
       guard try Keypad.layout(shot).keys[id] == pt, !s.obstructs(pt)
       else { throw Issue("计算器按键已改变。") }
@@ -282,16 +282,23 @@ import MiniSkydiveKit
         "正在计算   "
         + entered.replacingOccurrences(of: "*", with: " × ").replacingOccurrences(
           of: "+", with: " + ")
-      try await Task.sleep(for: .milliseconds(290))
+      // Wait for the actual display update instead of pausing a fixed 290 ms per digit.
+      try await Task.sleep(for: .milliseconds(110))
       try check()
-      guard let display = try Keypad.layout(shot).display else { throw Issue("无法读取计算结果。") }
-      if ch != "=" {
+      for attempt in 0...5 {
+        guard let display = try Keypad.layout(shot).display else { throw Issue("无法读取计算结果。") }
         let actual = display.replacingOccurrences(of: ",", with: "").replacingOccurrences(
           of: "×", with: "*"
         ).replacingOccurrences(of: "÷", with: "/").replacingOccurrences(of: "−", with: "-").filter {
           !$0.isWhitespace && !$0.isNewline
         }
-        guard actual == entered else { throw Issue("算式回读不一致，已停止。") }
+        if ch == "=" ? (!actual.isEmpty && actual != String(entered.dropLast())) : actual == entered
+        {
+          break
+        }
+        guard attempt < 5 else { throw Issue("算式回读不一致，已停止。") }
+        try await Task.sleep(for: .milliseconds(45))
+        try check()
       }
     }
   }
@@ -310,21 +317,34 @@ import MiniSkydiveKit
       feed.stop()
       // ScreenCaptureKit can follow a selected window even if macOS declined activation.
       // No input goes to it until the separate foreground/obstruction gate below passes.
-      let focused = try await focus(running)
-      if focused { try await Task.sleep(for: .milliseconds(550)) }
+      _ = try await focus(running)
+      // Stage Manager can report the new foreground PID long before its window
+      // is on screen. Require matching consecutive samples, never a thumbnail.
+      let start = ContinuousClock.now
+      var previousWindow: Shot?
       var observed: Shot?
-      for _ in 0..<10 {
-        try await Task.sleep(for: .milliseconds(100))
+      while start.duration(to: .now) < .seconds(15) {
         try check()
-        if let frame = try? await Desktop.capture(
+        guard app.app != nil else { throw Issue("目标应用已退出。") }
+        let waiting = start.duration(to: .now) > .seconds(1)
+        if waiting { s.status = "等待 " + app.name + " 的窗口就绪…" }
+        try await Task.sleep(for: .milliseconds(waiting ? 270 : 150))
+        try check()
+        guard let frame = try? await Desktop.capture(
           app, expected: approvedWindows[app.pid], recognize: false)
-        {
+        else {
+          previousWindow = nil
+          continue
+        }
+        if previousWindow?.window == frame.window && previousWindow?.rect == frame.rect {
           observed = frame
           break
         }
+        previousWindow = frame
       }
       try check()
-      guard let fresh = observed else { throw Issue("未找到已授权应用的活动窗口。") }
+      guard let fresh = observed else { throw Issue("等待目标窗口超时，请检查应用是否可见。") }
+      let focused = NSWorkspace.shared.frontmostApplication?.processIdentifier == app.pid
       approvedWindows[app.pid] = fresh.window
       window = fresh.window
       current = app

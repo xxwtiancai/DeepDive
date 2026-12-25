@@ -45,7 +45,6 @@ final class Floater: NSPanel {
     panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
     panel.appearance = NSAppearance(named: .darkAqua)
     host = NSHostingView(rootView: Island(s: s))
-    host.wantsLayer = true
     host.sizingOptions = [.intrinsicContentSize]
     panel.contentView = host
     s.layout = { [weak self] in DispatchQueue.main.async { self?.fit() } }
@@ -57,6 +56,14 @@ final class Floater: NSPanel {
       return self.panel.frame.contains(CGPoint(x: pt.x, y: screen.frame.height - pt.y))
     }
     center()
+    // Optional starting position in AppKit screen points. fit() keeps the panel visible.
+    let args = CommandLine.arguments
+    if let i = args.firstIndex(of: "--panel-origin"), args.indices.contains(i + 2),
+      let x = Int(args[i + 1]), let y = Int(args[i + 2]),
+      let screen = NSScreen.main, screen.frame.contains(NSPoint(x: x, y: y))
+    {
+      panel.setFrameOrigin(NSPoint(x: x, y: y))
+    }
     if testing {
       panel.orderFrontRegardless()
       Task { @MainActor in await self.preview() }
@@ -110,27 +117,8 @@ final class Floater: NSPanel {
       rect.origin.x = min(max(area.minX + 5, rect.minX), area.maxX - rect.width - 5)
       rect.origin.y = min(max(area.minY + 5, rect.minY), area.maxY - rect.height - 5)
     }
-    let before = panel.frame
+    guard rect != panel.frame else { return }
     panel.setFrame(rect, display: true)
-    if panel.isVisible, abs(before.height - rect.height) > 10,
-      !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, let layer = host.layer
-    {
-      let spring = CASpringAnimation(keyPath: "transform")
-      spring.mass = 1
-      spring.stiffness = 340
-      spring.damping = 29
-      let scale = max(0.72, min(1.12, before.height / rect.height))
-      let dy = (1 - scale) * rect.height / 2 * (host.isFlipped ? 1 : -1)
-      spring.fromValue = CATransform3DScale(CATransform3DMakeTranslation(0, dy, 0), 0.98, scale, 1)
-      spring.toValue = CATransform3DIdentity
-      spring.duration = 0.48
-      layer.add(spring, forKey: "expand")
-      let fade = CABasicAnimation(keyPath: "opacity")
-      fade.fromValue = 0.46
-      fade.toValue = 1
-      fade.duration = 0.14
-      layer.add(fade, forKey: "fade")
-    }
     panel.invalidateShadow()
   }
   func show(_ focus: Bool) {
