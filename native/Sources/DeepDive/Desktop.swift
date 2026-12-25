@@ -134,22 +134,24 @@ enum Desktop {
       let windows = CGWindowListCopyWindowInfo(
         [.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
     else { throw Issue("前台应用已改变，请重新观察。") }
-    for info in windows {
-      guard let bounds = info[kCGWindowBounds as String] as? NSDictionary,
-        let r = CGRect(dictionaryRepresentation: bounds), r.contains(point),
-        (info[kCGWindowAlpha as String] as? Double ?? 1) > 0
-      else { continue }
-      if let number = info[kCGWindowNumber as String] as? Int,
-        info[kCGWindowOwnerPID as String] as? pid_t == getpid(),
-        NSApp.window(withWindowNumber: number)?.ignoresMouseEvents == true
-      {
-        continue
-      }
-      guard info[kCGWindowNumber as String] as? UInt32 == shot.window, r == shot.rect
-      else { throw Issue("窗口位置已变化或目标被遮挡，操作已取消。") }
-      return
+    guard let target = windows.first(where: { $0[kCGWindowNumber as String] as? UInt32 == shot.window }),
+      target[kCGWindowOwnerPID as String] as? pid_t == shot.target.pid,
+      let bounds = target[kCGWindowBounds as String] as? NSDictionary,
+      let rect = CGRect(dictionaryRepresentation: bounds), rect == shot.rect,
+      (target[kCGWindowAlpha as String] as? Double ?? 1) > 0
+    else { throw Issue("窗口位置、大小或可见性已变化，请重新观察。") }
+    guard receivesPointer(shot.window, at: point)
+    else { throw Issue("目标位置被其他窗口覆盖，请移开遮挡后重新观察。") }
+  }
+
+  // The compositor also lists click-through overlays. Check the mouseDown
+  // recipient in AppKit screen coordinates, converting from Quartz coordinates.
+  @MainActor static func receivesPointer(_ window: CGWindowID, at point: CGPoint) -> Bool {
+    guard window != kCGNullWindowID, let top = NSScreen.screens.first?.frame.maxY else {
+      return false
     }
-    throw Issue("无法确认目标位置。")
+    let location = CGPoint(x: point.x, y: top - point.y)
+    return NSWindow.windowNumber(at: location, belowWindowWithWindowNumber: 0) == Int(window)
   }
 
   @MainActor static func click(_ shot: Shot, _ p: CGPoint) throws {

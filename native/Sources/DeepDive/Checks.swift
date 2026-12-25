@@ -87,6 +87,34 @@ import AppKit
     }
     return
   }
+  if CommandLine.arguments.contains("--pointer-fixture") {
+    // Two owned panels only. No capture, keychain access or synthesized input.
+    guard let screen = NSScreen.screens.first else { throw Issue("no screen") }
+    let area = screen.visibleFrame
+    let box = CGRect(x: area.midX, y: area.minY + area.height / 4, width: 96, height: 64)
+    func panel() -> NSPanel {
+      let p = NSPanel(
+        contentRect: box, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
+        defer: false)
+      p.hidesOnDeactivate = false
+      p.level = .floating
+      p.orderFrontRegardless()
+      return p
+    }
+    let base = panel()
+    let cover = panel()
+    defer { cover.orderOut(nil); base.orderOut(nil) }
+    let point = CGPoint(x: box.midX, y: screen.frame.maxY - box.midY)
+    let target = CGWindowID(base.windowNumber)
+    for passThrough in [false, true, false] {
+      cover.ignoresMouseEvents = passThrough
+      try await Task.sleep(for: .milliseconds(100))
+      try expect(Desktop.receivesPointer(target, at: point) == passThrough, "incorrect hit test")
+      let receiver = passThrough ? target : CGWindowID(cover.windowNumber)
+      try expect(Desktop.receivesPointer(receiver, at: point), "unexpected recipient")
+    }
+    return
+  }
   for value in [
     #"{"action":"run","message":"arbitrary"}"#,
     #"{"action":"click","message":"test","x":1000,"y":22}"#,

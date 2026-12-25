@@ -19,6 +19,7 @@ test-native: build
 	native/.build/debug/DeepDive --check
 
 test-desktop: build
+	native/.build/debug/DeepDive --check --pointer-fixture
 	$(PYTHON) tools/test_desktop.py
 
 workbench: build

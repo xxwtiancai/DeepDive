@@ -6,7 +6,9 @@ def build_system_prompt(target="macos"):
 The user's goal and corrections override previous plans. Complete ALL requested deliverables and check
 their real state. Never initiate payments, deletion, publication, sending, credentials, security changes,
 or commands in terminal. If uncertain about a write, stop and explain. Speak Chinese unless asked otherwise.
-FAST_ACTION: Emit ONE action line then stop. Use normalized 0..999 coordinates relative to the newest screenshot.
+FAST_ACTION: Emit ONE action line then stop. Aim at the center of the intended control in the newest screenshot.
+Normalize X and Y independently over the entire image. Top left is (0,0), bottom right is (999,999).
+X increases to the right, Y increases downward. Never output raw pixels or desktop coordinates.
 click X Y | double_click X Y | right_click X Y | move X Y | scroll X Y DX DY (positive DY scrolls down)
 drag X1 Y1 X2 Y2 | press tab | press down | hotkey cmd+f | type "text" (empty ordinary field only)
 open_app "exact app name" (only previously approved apps) | wait MS | escalate "reason"

@@ -773,7 +773,7 @@ class SkyDiveRuntime:
                         return ""
                     if self.cfg.agent.coord_space == "pixel":
                         return f"Screenshot resolution: {fr.width}x{fr.height} pixels (X in 0..{fr.width}, Y in 0..{fr.height}).\n"
-                    return "Coordinates: normalized 0..1000.\n"
+                    return "Coordinates: normalized 0..999, from top left, X right and Y down.\n"
 
                 if step == 1 and instant_clear:
                     fast_user_text = f"[MODE: FAST_ACTION]\nUser request ({source}): {goal}"
