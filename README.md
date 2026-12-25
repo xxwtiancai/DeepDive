@@ -8,8 +8,8 @@
 </div>
 
 <p align="center">
-<a href="https://xxwtiancai.github.io/DeepDive/"><img width="800" src="docs/assets/desktop.jpg" alt="Watch the macOS demo · 0:21"></a><br>
-<a href="https://xxwtiancai.github.io/DeepDive/"><strong>▶ Watch the macOS demo · 0:21</strong></a>　·　<a href="https://xxwtiancai.github.io/DeepDive/assets/deepdive.mp4?v=4">MP4</a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/demo-bbbf6683e764.html"><img width="800" src="docs/assets/desktop-bbbf6683e764.jpg" alt="Watch the macOS demo · 0:21"></a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/demo-bbbf6683e764.html"><strong>▶ Watch the macOS demo · 0:21</strong></a>　·　<a href="https://xxwtiancai.github.io/DeepDive/assets/deepdive-bbbf6683e764.mp4">MP4</a><br>
 With one approval, DeepSeek Flash uses Calculator, writes an itemized breakdown in TextEdit and verifies the total.
 </p>
 

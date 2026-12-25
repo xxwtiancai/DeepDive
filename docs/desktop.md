@@ -78,7 +78,7 @@ Apple Silicon Mac 安装 uv 后执行 `make voice`，再运行 `make run`。这�
 
 打开系统计算器，切换到基础模式并归零。在文本编辑中新建空白文稿。回到计算器，展开 DeepDive 并选「连续」，将文本编辑添加为第二个应用。输入「用计算器算6份128元餐费加45元运费，在文本编辑分行写明细和总价」。
 
-[观看桌面实录](https://xxwtiancai.github.io/DeepDive/)。点「授权并开始」后，DeepDive 逐键点击 6 × 128 + 45 和等号，读取 813，切换到文本编辑并写入三行费用明细。写入后读回正文，复核后直接显示结果。演示没有保存文稿。真实 DeepSeek Flash 共响应 5 次，完成 3 个动作和 1 次复核，授权后没有人工干预。视频只剪短了授权前的停顿。
+[观看桌面实录](https://xxwtiancai.github.io/DeepDive/demo-bbbf6683e764.html)。点「授权并开始」后，DeepDive 逐键点击 6 × 128 + 45 和等号，读取 813，切换到文本编辑并写入三行费用明细。写入后读回正文，复核后直接显示结果。演示没有保存文稿。真实 DeepSeek Flash 共响应 5 次，完成 3 个动作和 1 次复核，授权后没有人工干预。视频只剪短了授权前的停顿。
 
 如需临时测试，构建后可运行 `build/DeepDive.app/Contents/MacOS/DeepDive --temporary-deepseek`。在安全输入框填写密钥，仅本次进程的连续模式使用，限官方 DeepSeek Flash，默认关闭本轮历史记录，每轮最多 36 次模型请求。退出应用后不会保留临时密钥。
 

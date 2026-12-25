@@ -8,8 +8,8 @@
 </div>
 
 <p align="center">
-<a href="https://xxwtiancai.github.io/DeepDive/"><img width="800" src="docs/assets/desktop.jpg" alt="观看 macOS 桌面实录 · 21 秒"></a><br>
-<a href="https://xxwtiancai.github.io/DeepDive/"><strong>▶ 观看 macOS 桌面实录 · 21 秒</strong></a>　·　<a href="https://xxwtiancai.github.io/DeepDive/assets/deepdive.mp4?v=4">MP4</a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/demo-bbbf6683e764.html"><img width="800" src="docs/assets/desktop-bbbf6683e764.jpg" alt="观看 macOS 桌面实录 · 21 秒"></a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/demo-bbbf6683e764.html"><strong>▶ 观看 macOS 桌面实录 · 21 秒</strong></a>　·　<a href="https://xxwtiancai.github.io/DeepDive/assets/deepdive-bbbf6683e764.mp4">MP4</a><br>
 一次授权后，DeepSeek Flash 操作计算器，将费用明细写入文本编辑，自动复核总价。
 </p>
 

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>DeepDive · 一次授权，跨应用执行 · 21 秒</title>
+<meta name="description" content="一次授权后，DeepDive 自动操作 macOS 计算器，把明细填入文本编辑，再核对总价。">
+<meta property="og:image" content="https://xxwtiancai.github.io/DeepDive/assets/desktop-bbbf6683e764.jpg">
+<link rel="icon" href="assets/deepdive.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 40% 0%,#191b27,transparent 68%),#090a0e;color:#f7f8ff;font:15px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{width:min(94vw,1520px,calc((100svh - 100px) * 16 / 9));padding-bottom:18px}
+header,nav,h1{display:flex;align-items:center}
+header{justify-content:space-between;margin:0 2px 16px}
+h1{gap:8px;font-size:19px;letter-spacing:-.5px;margin:0;font-weight:600}
+nav{gap:22px;font-size:14px}
+a{color:#b7bac9;text-decoration:none;transition:color .18s}
+a:hover,a:focus-visible{color:#fff}
+video{display:block;width:100%;aspect-ratio:16/9;background:#10121a;border-radius:clamp(10px,1.5vw,22px);box-shadow:0 16px 62px #0007,0 0 0 1px #ffffff18}
+video:fullscreen{border-radius:0}
+@media(prefers-reduced-motion:no-preference){main{animation:enter .55s cubic-bezier(.2,.7,.2,1) both}}
+@keyframes enter{from{opacity:0}to{opacity:1}}
+@media(max-height:480px) and (orientation:landscape){header{display:none}main{width:min(100vw,177.77svh);padding:0}video{border-radius:0}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1><img width="34" height="34" src="assets/deepdive.png" alt="">DeepDive</h1>
+<nav><a href="assets/deepdive-bbbf6683e764.mp4" download="DeepDive.mp4">下载 MP4</a><a href="https://github.com/xxwtiancai/DeepDive">GitHub ↗</a></nav>
+</header>
+<video controls muted playsinline preload="metadata" poster="assets/desktop-bbbf6683e764.jpg" src="assets/deepdive-bbbf6683e764.mp4" aria-label="一次授权后，DeepDive 自动操作计算器，向文本编辑写入三行费用明细，复核总价 813 元。">
+<a href="assets/deepdive-bbbf6683e764.mp4">播放桌面实录</a>
+</video>
+</main>
+<script>
+const movie = document.querySelector('video');
+if (matchMedia('(prefers-reduced-motion: no-preference)').matches && !navigator.connection?.saveData) {
+  movie.play().catch(() => {});
+}
+</script>
+</body>
+</html>
