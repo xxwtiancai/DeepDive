@@ -132,6 +132,7 @@ typealias Packet = [String: Any]
     let id = revision
     let table = await Task.detached { WindowElements.read(frame) }.value
     guard revision == id else { throw CancellationError() }
+    guard !ActionCheck.secureFocus(frame.target) else { throw Issue("已停止采集安全输入框。") }
     baseline = table
     return packet(frame, table: table)
   }
@@ -189,7 +190,7 @@ typealias Packet = [String: Any]
         Task {
           defer { self.reading = false }
           let table = await Task.detached { WindowElements.read(frame) }.value
-          guard self.generation == token, self.revision == id else { return }
+          guard self.generation == token, self.revision == id, !ActionCheck.secureFocus(frame.target) else { return }
           let quiet = self.motion.skip(
             rect: meta.changedRect, width: meta.width, height: meta.height,
             base: self.baseline, now: table)

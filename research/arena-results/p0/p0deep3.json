@@ -1,0 +1,212 @@
+{
+  "version": "0.5",
+  "edition": "advanced",
+  "id": "courier",
+  "lang": "zh",
+  "role": "agent",
+  "nickname": "",
+  "level": 1,
+  "mode": "single",
+  "seed": "live-01",
+  "streak": 0,
+  "key": "[\"courier\",\"zh\",1,\"single\",\"live-01\",0]-advanced1",
+  "score": 1000,
+  "metrics": {
+    "派送正确": "3/3",
+    "分拣正确": "4/4",
+    "改单次数": 0
+  },
+  "pass": true,
+  "voided": false,
+  "date": "2026-12-25T13:33:55.571Z",
+  "ms": 27314,
+  "events": [
+    {
+      "ms": 2,
+      "type": "orders",
+      "data": {
+        "customers": [
+          1,
+          2,
+          6
+        ],
+        "orders": {
+          "1": 3,
+          "2": 0,
+          "6": 4
+        }
+      }
+    },
+    {
+      "ms": 9640,
+      "type": "pointerdown",
+      "data": {
+        "x": 500,
+        "y": 384
+      }
+    },
+    {
+      "ms": 9640,
+      "type": "pointerup",
+      "data": {
+        "x": 500,
+        "y": 384
+      }
+    },
+    {
+      "ms": 9640,
+      "type": "bin",
+      "data": {
+        "position": 0,
+        "good": true
+      }
+    },
+    {
+      "ms": 13358,
+      "type": "pointerdown",
+      "data": {
+        "x": 500,
+        "y": 384
+      }
+    },
+    {
+      "ms": 13358,
+      "type": "pointerup",
+      "data": {
+        "x": 500,
+        "y": 384
+      }
+    },
+    {
+      "ms": 13358,
+      "type": "bin",
+      "data": {
+        "position": 1,
+        "good": true
+      }
+    },
+    {
+      "ms": 14904,
+      "type": "pointerdown",
+      "data": {
+        "x": 367,
+        "y": 384
+      }
+    },
+    {
+      "ms": 14904,
+      "type": "pointerup",
+      "data": {
+        "x": 367,
+        "y": 384
+      }
+    },
+    {
+      "ms": 14904,
+      "type": "bin",
+      "data": {
+        "position": 2,
+        "good": true
+      }
+    },
+    {
+      "ms": 16190,
+      "type": "pointerdown",
+      "data": {
+        "x": 500,
+        "y": 384
+      }
+    },
+    {
+      "ms": 16190,
+      "type": "pointerup",
+      "data": {
+        "x": 500,
+        "y": 384
+      }
+    },
+    {
+      "ms": 16190,
+      "type": "bin",
+      "data": {
+        "position": 3,
+        "good": true
+      }
+    },
+    {
+      "ms": 18671,
+      "type": "pointerdown",
+      "data": {
+        "x": 700,
+        "y": 392
+      }
+    },
+    {
+      "ms": 18671,
+      "type": "pointerup",
+      "data": {
+        "x": 700,
+        "y": 392
+      }
+    },
+    {
+      "ms": 18672,
+      "type": "deliver",
+      "data": {
+        "k": 6,
+        "choice": 4,
+        "order": 4
+      }
+    },
+    {
+      "ms": 20185,
+      "type": "pointerdown",
+      "data": {
+        "x": 563,
+        "y": 394
+      }
+    },
+    {
+      "ms": 20187,
+      "type": "pointerup",
+      "data": {
+        "x": 563,
+        "y": 394
+      }
+    },
+    {
+      "ms": 20187,
+      "type": "deliver",
+      "data": {
+        "k": 1,
+        "choice": 3,
+        "order": 3
+      }
+    },
+    {
+      "ms": 24110,
+      "type": "pointerdown",
+      "data": {
+        "x": 171,
+        "y": 394
+      }
+    },
+    {
+      "ms": 24110,
+      "type": "pointerup",
+      "data": {
+        "x": 171,
+        "y": 394
+      }
+    },
+    {
+      "ms": 24110,
+      "type": "deliver",
+      "data": {
+        "k": 2,
+        "choice": 0,
+        "order": 0
+      }
+    }
+  ]
+}

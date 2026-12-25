@@ -37,6 +37,15 @@ _FAST_OUTPUT = (
 )
 
 
+def _observation_only(text: str) -> bool:
+    """A standalone working note requests another observation, never a GUI action."""
+    lines = [s.strip().lower() for s in text.splitlines() if s.strip()]
+    return bool(lines) and all(
+        any(line.startswith(tag) and line[len(tag):].strip() for tag in ("# memo:", "# memo ", "# state:"))
+        for line in lines
+    )
+
+
 def _check_effect(decision, no_change, step_results):
     """Apply the host's action receipts before recording either reflection."""
     if (no_change or any(not r.ok for r in step_results)) and decision.task_completed:
@@ -976,6 +985,9 @@ class SkyDiveRuntime:
 
                 # Keep actions bound to the exact image supplied for this fast turn.
                 self.executor.bind(latest_attached or self._latest_frame, step)
+                shortcut = instant_clear if step == 1 else None
+                if step == 1 and not shortcut and not proactive_watch and not early_partial:
+                    shortcut = getattr(self.executor, "first_action", lambda: None)()
                 parser = LineActionParser()
                 raw_chunks: list[str] = []
                 step_results: list[ActionResult] = []
@@ -1025,11 +1037,16 @@ class SkyDiveRuntime:
                                         except TimeoutError:
                                             pass
                                 elif self._live_stream_frames:
-                                    # Ongoing continuous animation: observe up to min(wait_ms, 550ms), waking instantly on speech
-                                    try:
-                                        await asyncio.wait_for(self._live_speech_event.wait(), timeout=min(wait_ms, 550) / 1000.0)
-                                    except TimeoutError:
-                                        pass
+                                    # The model's inference time already covered part or all of the
+                                    # observation interval. Count buffered motion, as in Freefall's
+                                    # post-dispatch check, before waiting for more trajectory frames.
+                                    covered = max(0.0, time.time() - self._live_stream_frames[0].ts)
+                                    remaining = min(wait_ms, 550) / 1000.0 - covered
+                                    if remaining > 0:
+                                        try:
+                                            await asyncio.wait_for(self._live_speech_event.wait(), timeout=remaining)
+                                        except TimeoutError:
+                                            pass
                             res = ActionResult(
                                 command=cmd,
                                 ok=True,
@@ -1044,9 +1061,9 @@ class SkyDiveRuntime:
 
                 worker = asyncio.create_task(executor_worker())
                 try:
-                    if step == 1 and instant_clear:
-                        raw_chunks.append(instant_clear.raw)
-                        cmd_queue.put_nowait(instant_clear)
+                    if shortcut:
+                        raw_chunks.append(shortcut.raw)
+                        cmd_queue.put_nowait(shortcut)
                     else:
                         async for delta in self.llm.stream_fast_action(action_messages):
                             if self._cancel_event.is_set():
@@ -1057,6 +1074,10 @@ class SkyDiveRuntime:
                         if not self._cancel_event.is_set():
                             for cmd in parser.flush():
                                 cmd_queue.put_nowait(cmd)
+                            # Reuse the interruptible wait and its consecutive-wait cap.
+                            # Empty or malformed responses still need normal review.
+                            if not early_partial and not proactive_watch and _observation_only("".join(raw_chunks)):
+                                cmd_queue.put_nowait(parse_action_line("wait 300"))
                     cmd_queue.put_nowait(None)
                     await worker
                 except BaseException:
@@ -1080,8 +1101,8 @@ class SkyDiveRuntime:
                     final_status = "stopped"
                     break
 
-                fast_usage = {} if instant_clear and step == 1 else dict(self.llm.last_usage)
-                ttft_ms = 0.0 if instant_clear and step == 1 else self.llm.last_ttft_ms
+                fast_usage = {} if shortcut else dict(self.llm.last_usage)
+                ttft_ms = 0.0 if shortcut else self.llm.last_ttft_ms
                 self.memory.record_usage(fast_usage)
                 raw_action_text = "".join(raw_chunks).strip() or "noop"
                 for line in raw_action_text.splitlines():
@@ -1170,13 +1191,12 @@ class SkyDiveRuntime:
                 post_frame: ScreenFrame | None = None
                 post_frame_fresh = True
                 if had_gui_action and not (is_pure_wait and self._live_stream_frames):
-                    if is_pure_wait:
-                        post_frame = self._capture_if_enabled(f"after_step_{step}")
-                    else:
-                        post_frame, post_frame_fresh = await self._capture_post_action_frame(
-                            f"after_step_{step}",
-                            fresh_after=time.time(),
-                        )
+                    # The host's change gate may suppress a small but important
+                    # update. Never bind another action to the pre-wait snapshot.
+                    post_frame, post_frame_fresh = await self._capture_post_action_frame(
+                        f"after_step_{step}",
+                        fresh_after=time.time(),
+                    )
                 if had_gui_action and not is_pure_wait and not post_frame_fresh:
                     post_action_stale_note = (
                         "IMPORTANT: the post-action screenshot above could NOT be confirmed as fresh "

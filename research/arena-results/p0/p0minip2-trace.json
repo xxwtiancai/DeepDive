@@ -1,0 +1,326 @@
+{
+  "engine": "mini",
+  "arena": "5af59114a045eaf00a5e9eb833d0c68c8e67af04",
+  "game": "penguin",
+  "level": 1,
+  "size": [
+    1280,
+    800
+  ],
+  "model": "deepseek-flash",
+  "goal_sha256": "7f97a4ae8a704da22c8194af91991b60c429f7c0a780d67202ec8daa3a63d015",
+  "actions": [
+    {
+      "seconds": 2.05,
+      "verb": "click",
+      "xy": [
+        640,
+        550
+      ]
+    },
+    {
+      "seconds": 3.79,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 6.03,
+      "verb": "hotkey",
+      "rejected": "not available on isolated viewport"
+    },
+    {
+      "seconds": 6.03,
+      "verb": "press"
+    },
+    {
+      "seconds": 6.23,
+      "verb": "press"
+    },
+    {
+      "seconds": 6.43,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 6.73,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 7.06,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 7.41,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 9.4,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 10.25,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 12.9,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 13.79,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 16.41,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 18.83,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 19.7,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 22.18,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 26.4,
+      "verb": "press"
+    },
+    {
+      "seconds": 26.43,
+      "verb": "click",
+      "xy": [
+        540,
+        590
+      ]
+    },
+    {
+      "seconds": 26.45,
+      "verb": "press"
+    },
+    {
+      "seconds": 26.5,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 28.49,
+      "verb": "press"
+    },
+    {
+      "seconds": 28.52,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 29.15,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 31.94,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 32.57,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 38.75,
+      "verb": "press"
+    },
+    {
+      "seconds": 40.71,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 42.97,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 45.12,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 47.73,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 50.34,
+      "verb": "press"
+    },
+    {
+      "seconds": 50.35,
+      "verb": "click",
+      "xy": [
+        380,
+        598
+      ]
+    },
+    {
+      "seconds": 50.35,
+      "verb": "press"
+    },
+    {
+      "seconds": 50.35,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 52.59,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 55.54,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 55.93,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 58.33,
+      "verb": "press"
+    },
+    {
+      "seconds": 58.37,
+      "verb": "click",
+      "xy": [
+        265,
+        550
+      ]
+    },
+    {
+      "seconds": 58.37,
+      "verb": "press"
+    },
+    {
+      "seconds": 58.54,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 61.3,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 61.72,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 62.06,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 64.46,
+      "verb": "press"
+    },
+    {
+      "seconds": 64.48,
+      "verb": "click",
+      "xy": [
+        330,
+        570
+      ]
+    },
+    {
+      "seconds": 64.49,
+      "verb": "press"
+    },
+    {
+      "seconds": 64.51,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 64.84,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 65.23,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 67.59,
+      "verb": "press"
+    },
+    {
+      "seconds": 67.59,
+      "verb": "click",
+      "xy": [
+        405,
+        560
+      ]
+    },
+    {
+      "seconds": 67.6,
+      "verb": "click",
+      "xy": [
+        450,
+        550
+      ]
+    },
+    {
+      "seconds": 67.63,
+      "verb": "click",
+      "xy": [
+        520,
+        570
+      ]
+    },
+    {
+      "seconds": 67.66,
+      "verb": "click",
+      "xy": [
+        305,
+        580
+      ]
+    },
+    {
+      "seconds": 67.67,
+      "verb": "press"
+    },
+    {
+      "seconds": 67.73,
+      "verb": "drag",
+      "points": 2
+    },
+    {
+      "seconds": 68.16,
+      "verb": "drag",
+      "points": 2
+    }
+  ],
+  "requests": 26,
+  "receipts": 26,
+  "microCNY": 242699,
+  "status": "paused"
+}

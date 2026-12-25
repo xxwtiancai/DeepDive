@@ -99,6 +99,13 @@ struct WindowElements {
       var row: Packet = [
         "n": n, "role": info.role, "x": info.x, "y": info.y, "w": info.w, "h": info.h,
       ]
+      // Local worker only. parse_table drops these fields before prompt construction.
+      if ["AXButton", "AXMenuItem", "AXLink", "AXMenuButton"].contains(info.role) {
+        row["gateLabel"] = String(item.snapshot.name.prefix(320))
+        if info.role == "AXLink", let raw = info.id, let url = URL(string: raw) {
+          row["gatePath"] = String(url.path.prefix(400))
+        }
+      }
       if let layer = info.layer { row["layer"] = layer }
       if publicSearch, info.role == "AXLink", let raw = info.id, let visit = try? BrowserVisit(raw)
       {

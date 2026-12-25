@@ -8,3 +8,5 @@ DeepDive includes portions of [MiG-NJU/MiniSkydive at 5af5911](https://github.co
 - `engine/miniskydive/actions/apps.py` extracts APP_ALIASES and resolve_app_name from `actions/executor.py`. The host requires a unique authorized running app. The fast prompt incorporates the upstream short-wait and `# state:` instructions from `agent/prompts.py`. DeepDive forwards observations into the task journal and adapts the fast loop and verifier to consume Freefall post-action feedback.
 
 The desktop build includes a copy of the Apache license in Contents/Resources.
+
+The P0 update extracts `_catmull_rom_smooth` unchanged from `actions/executor.py` into `engine/miniskydive/actions/paths.py`. Physical strokes use the reviewed, cancellable host drag path. The parser accepts Freefall open commands and opt-in searches. The runtime accepts a first-turn shortcut from the scoped executor. The history writer filters typed values from reflection records. The benchmark adapter imports the pinned upstream package directly from an adjacent clean checkout and does not modify Arena.

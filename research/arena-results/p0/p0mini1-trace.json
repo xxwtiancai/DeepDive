@@ -1,0 +1,70 @@
+{
+  "engine": "mini",
+  "arena": "5af59114a045eaf00a5e9eb833d0c68c8e67af04",
+  "game": "courier",
+  "level": 1,
+  "size": [
+    1280,
+    800
+  ],
+  "model": "deepseek-flash",
+  "goal_sha256": "5b562477e80c9fa2d4cabebba875746a7623860d00c572767fbab2a1c753d884",
+  "actions": [
+    {
+      "seconds": 2.26,
+      "verb": "click",
+      "xy": [
+        641,
+        553
+      ]
+    },
+    {
+      "seconds": 3.84,
+      "verb": "caption"
+    },
+    {
+      "seconds": 12.94,
+      "verb": "click",
+      "xy": [
+        640,
+        568
+      ]
+    },
+    {
+      "seconds": 18.6,
+      "verb": "click",
+      "xy": [
+        640,
+        568
+      ]
+    },
+    {
+      "seconds": 24.28,
+      "verb": "click",
+      "xy": [
+        880,
+        580
+      ]
+    },
+    {
+      "seconds": 25.92,
+      "verb": "click",
+      "xy": [
+        720,
+        580
+      ]
+    },
+    {
+      "seconds": 27.95,
+      "verb": "click",
+      "xy": [
+        240,
+        580
+      ]
+    }
+  ],
+  "requests": 17,
+  "receipts": 17,
+  "microCNY": 122919,
+  "status": "arena"
+}

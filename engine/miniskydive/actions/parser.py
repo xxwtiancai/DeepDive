@@ -10,7 +10,7 @@ import sys
 
 from ..types import ActionCommand
 
-_STRING_VERBS = {"calculate", "click_element", "click_text", "say", "reply", "answer", "popup", "speak", "type", "open_app", "open_url", "done", "escalate", "plan"}
+_STRING_VERBS = {"open", "search", "calculate", "click_element", "click_text", "say", "reply", "answer", "popup", "speak", "type", "open_app", "open_url", "done", "escalate", "plan"}
 _PREFIX_RE = re.compile(r"^(?:[-*•>]+\s*|\d+[.)]\s+|`+)")
 _DSML_INVOKE_RE = re.compile(r'^<[｜|]DSML[｜|]\s*invoke\s+name=["\']([A-Za-z_]+)["\']\s*>?\s*')
 _DSML_CLOSE_RE = re.compile(r"</?[｜|]DSML[｜|][^>]*>")
@@ -258,6 +258,11 @@ def parse_action_line(raw_line: str) -> ActionCommand | None:
         if text:
             if first_verb in ("say", "reply", "answer", "popup", "speak"):
                 norm_verb = "say"
+            elif first_verb == "open":
+                from freefall.open_links import instant_link
+                link = instant_link(text)
+                norm_verb = "open_url" if link else "open_app"
+                text = link or text
             elif first_verb in ("escalate", "plan"):
                 norm_verb = "escalate"
             else:
@@ -279,7 +284,13 @@ def parse_action_line(raw_line: str) -> ActionCommand | None:
             if verb == "click" and len(rest) >= 3:
                 args["button"] = rest[2].lower()
             return ActionCommand(verb=verb, args=args, raw=line)
-        if verb == "drag" and len(rest) >= 4:
+        # Preserve every coordinate in a multi-point drag. MiniSkydive's
+        # two-point branch would silently discard everything after point 2.
+        if verb == "drag" and len(rest) > 4:
+            if len(rest) % 2 or len(rest) > 128:
+                return None
+            verb = "stroke"
+        if verb == "drag" and len(rest) == 4:
             x1, y1 = _parse_xy(rest[0], rest[1])
             x2, y2 = _parse_xy(rest[2], rest[3])
             return ActionCommand(
@@ -295,7 +306,7 @@ def parse_action_line(raw_line: str) -> ActionCommand | None:
                     p = piece.strip().strip("()[]")
                     if p:
                         nums.append(p)
-            if len(nums) >= 4:
+            if 4 <= len(nums) <= 128 and len(nums) % 2 == 0:
                 pts: list[list[int]] = []
                 for i in range(0, len(nums) - 1, 2):
                     px, py = _parse_xy(nums[i], nums[i + 1])

@@ -190,13 +190,15 @@ async def long_run(archive_root=None):
     }
 
     class Fixture(worker.Bridge):
-        count = 0
+        count = captures = 0
 
         async def call(self, kind, **data):
             if kind == "action":
                 assert data["view"] == f"v{self.count}", "stale frame"
                 self.count += 1
-            return dict(**{**opts, "view": f"v{self.count}"}, ok=True)
+            else:
+                self.captures += 1
+            return dict(**{**opts, "view": f"v{self.count}"}, ok=True, changed=True)
 
     bridge = Fixture()
 
@@ -206,7 +208,11 @@ async def long_run(archive_root=None):
         async def stream_fast_action(self, messages):
             self.payload(messages)
             n = bridge.count
+            if self.calls == 1:
+                yield "# state: first observation\n"
+                return
             if n == 0:
+                assert bridge.captures == 1, "wait reused the old observation"
                 yield "# memo Reference K73\n"
             else:
                 assert "Reference K73" in str(messages[-1])
@@ -437,7 +443,12 @@ async def integration():
     from freefall.provider import BLIP_MAX_WAIT_S, Delta, ProviderError, blip_delay
     from freefall.stream_guard import StreamGuard
     from miniskydive.actions.parser import LineActionParser
-    from miniskydive.agent.runtime import _check_effect
+    from miniskydive.agent.runtime import _check_effect, _observation_only
+
+    assert _observation_only("# memo: visible result")
+    assert not _observation_only("# memo: visible result\nclick 1 2")
+    assert not _observation_only("# memo:")
+    assert not _observation_only("invalid command")
     from worker import Bridge
 
     parser = LineActionParser()
@@ -504,7 +515,128 @@ async def integration():
         assert "No visible" in bridge.runtime.llm.turn_context
 
 
+async def integration_receipts():
+    import tempfile
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace as NS
+    from unittest.mock import AsyncMock, patch
+
+    import httpx
+    from freefall import typed_text
+    from freefall.safety.acting import AgentActing, acting
+    from miniskydive.actions.parser import parse_action_line as parse
+    from worker import Bridge, Model
+
+    with (
+        tempfile.TemporaryDirectory() as root,
+        patch("freefall.safety.acting.lock_path", return_value=Path(root) / "lock"),
+    ):
+        with acting():
+            try:
+                with acting():
+                    raise AssertionError("another process could dispatch")
+            except AgentActing:
+                pass
+        with acting():
+            pass
+    assert parse("drag 2 4 25 33 100 99").args == {"points": [[2, 4], [25, 33], [100, 99]]}
+    assert parse("drag 2 4 25 33 100") is None
+    assert parse("stroke 2 4 25 33 100") is None
+    assert parse('open "python.org"').args == {"text": "https://python.org"}
+    assert parse('open "Notes"').verb == "open_app"
+    bridge = Bridge()
+    bridge.app_names = ["Google Chrome", "TextEdit"]
+    bridge.public_search = True
+    bridge.runtime = NS(llm=NS(), cfg=NS(agent=NS(coord_space="pixel")))
+    shot = {
+        "jpeg": "eA==",
+        "width": 400,
+        "height": 300,
+        "app": "Google Chrome",
+        "sequence": 1,
+        "view": "test",
+    }
+    with patch("worker.send"):
+        frame = bridge.frame(
+            dict(
+                shot,
+                elements=[
+                    {
+                        "n": 2,
+                        "x": 20,
+                        "y": 20,
+                        "w": 20,
+                        "h": 20,
+                        "role": "AXButton",
+                        "gateLabel": "Delete account",
+                    }
+                ],
+            )
+        )
+        bridge.bind(frame, 1)
+        assert "Delete account" not in bridge.runtime.llm.turn_context
+        bridge.first_request = "next tab"
+        assert bridge.first_action().args["keys"] == ["control", "tab"]
+        bridge.first_request = "scroll down"
+        assert bridge.first_action().args["dy"] > 0
+        bridge.first_request = "press cmd+q"
+        assert bridge.first_action() is None
+        bridge.call = AsyncMock(return_value={})
+        assert (await bridge.execute(parse("press #2"), frame)).ok
+        assert bridge.call.await_args.kwargs["review"]
+        bridge.call.return_value = shot
+        await bridge.fresh(1)
+        assert bridge.last_moved is None and not bridge.progress.confirmed
+        bridge.bind(bridge.latest, 2)
+        assert not (await bridge.execute(parse("press #2"), bridge.latest)).ok
+        assert bridge.call.await_count == 2
+        bridge.bind(bridge.latest, 3)
+        bridge.call = AsyncMock(side_effect=[{}, dict(shot, changed=True)])
+        assert (await bridge.execute(parse('search "local weather"'), bridge.latest)).ok
+        assert bridge.call.await_args.kwargs["args"]["text"].endswith("q=local+weather")
+        await bridge.fresh(3)
+        bridge.bind(bridge.latest, 4)
+        bridge.call = AsyncMock(side_effect=[{"app": "TextEdit"}, dict(shot, changed=True)])
+        assert (await bridge.execute(parse('open "TextEdit"'), bridge.latest)).ok
+        await bridge.fresh(4)
+        assert "App switch" in bridge.last_effect and not bridge.last_moved
+        bridge.bind(bridge.latest, 5)
+        bridge.call = AsyncMock(side_effect=[{"app": "TextEdit"}, dict(shot, app="TextEdit")])
+        assert (await bridge.execute(parse('open "TextEdit"'), bridge.latest)).ok
+        await bridge.fresh(5)
+        assert bridge.last_moved and not bridge.last_effect
+        bridge.bind(bridge.latest, 6)
+        assert not (await bridge.execute(parse('search "outside browser"'), bridge.latest)).ok
+        bridge.call = AsyncMock(return_value={})
+        bridge.bind(bridge.latest, 7)
+        assert (await bridge.execute(parse("stroke 10 20 110 130 300 230"), bridge.latest)).ok
+        assert len(bridge.call.await_args.kwargs["args"]["points"]) > 3
+        bridge.bind(bridge.latest, 8)
+        assert (await bridge.execute(parse('type "private phrase"'), bridge.latest)).ok
+        await bridge.event(NS(type="working.memo", data={"text": "wrote private phrase"}))
+        assert "private phrase" not in str(bridge.notes)
+        typed_text.forget_all()
+        model = Model({"url": "http://localhost:8000/chat", "model": "local"})
+
+        @asynccontextmanager
+        async def truncated(_):
+            yield httpx.Response(
+                200, text='data: {"choices":[{"delta":{"content":"click 1 2"}}]}\n'
+            )
+
+        model.request = truncated
+        try:
+            async for _ in model._stream_once([]):
+                pass
+            raise AssertionError("truncated final action accepted")
+        except httpx.RemoteProtocolError:
+            pass
+        finally:
+            await model.aclose()
+
+
 if __name__ == "__main__":
+    asyncio.run(integration_receipts())
     asyncio.run(integration())
     asyncio.run(upstream())
     asyncio.run(long_run())

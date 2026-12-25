@@ -471,13 +471,15 @@ class TaskArchive:
         elapsed_ms: float,
         reasoning_preview: str = "",
     ) -> None:
-        payload = json.dumps(decision.model_dump(), ensure_ascii=False)
+        from freefall.typed_text import scrub_obj
+        record = scrub_obj(decision.model_dump())
+        payload = json.dumps(record, ensure_ascii=False)
         self._append_line(f"[{format_ts()}] [LOW_THINK_REFLECT step={step} {elapsed_ms:.1f}ms] {payload}")
         self._append_event(
             "reflection",
             step=step,
             elapsed_ms=round(elapsed_ms, 1),
-            decision=decision.model_dump(),
+            decision=record,
         )
 
     def log_eviction(self, dropped: int, kept: int, est_tokens: int) -> None:

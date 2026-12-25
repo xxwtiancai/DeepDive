@@ -1,0 +1,88 @@
+{
+  "engine": "deep",
+  "arena": "5af59114a045eaf00a5e9eb833d0c68c8e67af04",
+  "game": "penguin",
+  "level": 1,
+  "size": [
+    1280,
+    800
+  ],
+  "model": "deepseek-flash",
+  "goal_sha256": "7f97a4ae8a704da22c8194af91991b60c429f7c0a780d67202ec8daa3a63d015",
+  "actions": [
+    {
+      "seconds": 1.78,
+      "verb": "click",
+      "xy": [
+        639.5,
+        552.109
+      ]
+    },
+    {
+      "seconds": 3.46,
+      "verb": "drag",
+      "points": 38
+    },
+    {
+      "seconds": 12.53,
+      "verb": "press"
+    },
+    {
+      "seconds": 14.47,
+      "verb": "drag",
+      "points": 40
+    },
+    {
+      "seconds": 16.72,
+      "verb": "press"
+    },
+    {
+      "seconds": 18.33,
+      "verb": "drag",
+      "points": 41
+    },
+    {
+      "seconds": 20.94,
+      "verb": "drag",
+      "points": 37
+    },
+    {
+      "seconds": 25.82,
+      "verb": "drag",
+      "points": 35
+    },
+    {
+      "seconds": 29.46,
+      "verb": "drag",
+      "points": 66
+    },
+    {
+      "seconds": 33.72,
+      "verb": "drag",
+      "points": 47
+    },
+    {
+      "seconds": 35.91,
+      "verb": "press"
+    },
+    {
+      "seconds": 45.28,
+      "verb": "drag",
+      "points": 22
+    },
+    {
+      "seconds": 47.65,
+      "verb": "drag",
+      "points": 55
+    },
+    {
+      "seconds": 50.38,
+      "verb": "drag",
+      "points": 55
+    }
+  ],
+  "requests": 25,
+  "receipts": 25,
+  "microCNY": 243331,
+  "status": "arena"
+}

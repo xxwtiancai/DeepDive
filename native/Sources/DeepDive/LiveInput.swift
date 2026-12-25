@@ -17,7 +17,9 @@ struct LiveAction {
   static let navigation = [
     "tab", "shift+tab", "up", "down", "left", "right", "pageup", "pagedown", "home", "end",
   ]
-  static let browserKeys = ["cmd+[", "cmd+]", "cmd+shift+[", "cmd+shift+]"]
+  static let browserKeys = ["cmd+[", "cmd+]", "cmd+shift+[", "cmd+shift+]",
+    "ctrl+tab", "ctrl+shift+tab", "control+tab", "control+shift+tab",
+    "cmd+t", "cmd+r", "cmd+=", "cmd+-", "cmd+0"]
   static let shortcuts = [
     "cmd+f", "cmd+l", "cmd+a", "cmd+c", "cmd+z", "cmd+s", "cmd+shift+z", "escape", "return",
     "enter", "space", "backspace",
@@ -52,6 +54,12 @@ struct LiveAction {
       guard let endX = args["x2"] as? Int, let endY = args["y2"] as? Int,
         (0..<1000).contains(endX), (0..<1000).contains(endY)
       else { throw Issue("拖动终点越界。") }
+      if args["points"] != nil {
+        guard let points = args["points"] as? [[Int]], (2...1200).contains(points.count),
+          points.first == [x, y], points.last == [endX, endY],
+          points.allSatisfy({ $0.count == 2 && $0.allSatisfy { (0..<1000).contains($0) } })
+        else { throw Issue("拖动路径无效。") }
+      }
       description = "拖动到 (\(endX), \(endY))"
     case "scroll":
       guard let dx = args["dx"] as? Int, let dy = args["dy"] as? Int,
@@ -125,11 +133,19 @@ struct LiveAction {
       }
       try post(.leftMouseDown)
       defer { try? post(.leftMouseUp) }
-      for i in 1...18 {
-        try await Task.sleep(for: .milliseconds(12))
-        let fraction = CGFloat(i) / 18
-        let next = CGPoint(
-          x: p.x + (end.midX - p.x) * fraction, y: p.y + (end.midY - p.y) * fraction)
+      let samples = args["points"] as? [[Int]]
+      let count = samples.map { $0.count - 1 } ?? 18
+      for i in 1...count {
+        try await Task.sleep(for: .milliseconds(samples == nil ? 12 : 5))
+        let next: CGPoint
+        if let samples {
+          let rect = try frame.region(samples[i][0], samples[i][1])
+          next = CGPoint(x: rect.midX, y: rect.midY)
+        } else {
+          let fraction = CGFloat(i) / 18
+          next = CGPoint(
+            x: p.x + (end.midX - p.x) * fraction, y: p.y + (end.midY - p.y) * fraction)
+        }
         try Desktop.validate(frame, next)
         current = next
         try post(.leftMouseDragged)

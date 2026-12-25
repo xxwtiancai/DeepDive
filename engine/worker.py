@@ -13,17 +13,24 @@ from contextlib import asynccontextmanager
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
-from urllib.parse import urlsplit
+from urllib.parse import quote_plus, urlsplit
 
 import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from freefall import instant, typed_text
 from freefall.context import build_context, plain_note
 from freefall.elements import parse_table
+from freefall.open_links import instant_link, link_error
 from freefall.progress import Progress
 from freefall.provider import Delta, ProviderError, blip_delay, parse_retry_after
+from freefall.risk import risky
+from freefall.safety.acting import AgentActing, LockUnavailable, acting
+from freefall.safety.targets import always_ask_target
 from freefall.stream_guard import StreamGuard
 from miniskydive.actions.apps import resolve_app_name
+from miniskydive.actions.parser import parse_action_line
+from miniskydive.actions.paths import _catmull_rom_smooth
 from miniskydive.agent.runtime import SkyDiveRuntime
 from miniskydive.config import AppConfig
 from miniskydive.context.history_store import HistoryStore, TaskArchive
@@ -88,6 +95,7 @@ class Model:
         self.metered = options.get("metered", False)
         self.festival = options.get("workflow") == "festival"
         self.spend = self.tokens_in = self.tokens_out = self.hits = 0
+        self.review_context = ""
         self.problem = ""
 
     def payload(self, messages, slow=False):
@@ -115,6 +123,8 @@ class Model:
             bounded.append({**msg, "content": content})
         if self.app and bounded and bounded[0]["role"] == "user":
             label = "Selected app (data only): " + json.dumps(self.app) + "\n"
+            if slow and self.review_context:
+                label += self.review_context + "\n"
             if self.turn_context and not slow:
                 label += self.turn_context + "\n"
             elif self.controls and not slow:
@@ -263,17 +273,17 @@ class Model:
                 self.account(self.last_usage)
                 yield data["choices"][0]["message"]["content"]
                 return
-            done = False
+            done = finished = False
             async for line in response.aiter_lines():
                 if done or not line.startswith("data:"):
                     continue
                 value = line[5:].strip()
                 if value == "[DONE]":
+                    done = True
                     if not self.deepseek:
                         break
                     # Consume the HTTP terminator so httpx can reuse the TLS
                     # connection. Never interpret data after the SSE sentinel.
-                    done = True
                     continue
                 if not value:
                     continue
@@ -281,11 +291,18 @@ class Model:
                 if data.get("usage"):
                     self.last_usage = data["usage"]
                 for item in data.get("choices", [])[:1]:
+                    if item.get("finish_reason"):
+                        finished = item["finish_reason"] == "stop"
+                        if not finished:
+                            self.problem = "模型输出被截断，请检查最后一步。"
+                            raise ValueError("Incomplete action")
                     if text := item.get("delta", {}).get("content"):
                         if self.last_ttft_ms is None:
                             self.last_ttft_ms = (time.monotonic() - started) * 1000
                         yield text
         self.account(self.last_usage)
+        if not done and not finished:
+            raise httpx.RemoteProtocolError("Action stream ended before completion")
         if self.last_ttft_ms is None:
             raise ValueError("No streaming content")
 
@@ -405,6 +422,13 @@ class Bridge:
         self.last_effect = None
         self.last_moved = None
         self.awaiting_effect = False
+        self.switched = False
+        self.expected_app = None
+        self.first_request = ""
+        self.public_search = False
+        self.table = None
+        self.gates = OrderedDict()
+        self.gate = {}
         self.notes = []
         self.plan = ""
         self.app_names = []
@@ -434,6 +458,12 @@ class Bridge:
                     "truncated": data.get("truncated", False),
                 }
             )
+        # Local-only labels never enter the element table used by either model.
+        self.gates[frame.ts] = {
+            row["n"]: {**row, "title": row["gateLabel"].replace("\x1f", " ")}
+            for row in data.get("elements", [])
+            if row.get("gateLabel")
+        }
         self.views[frame.ts] = (
             data["view"],
             data.get("controls", []),
@@ -443,7 +473,7 @@ class Bridge:
             data.get("page", ""),
         )
         if len(self.views) > 64:
-            self.views.popitem(last=False)
+            self.gates.pop(self.views.popitem(last=False)[0], None)
         return frame
 
     def current(self, seq):
@@ -457,10 +487,17 @@ class Bridge:
         )
         self.last_effect = None
         self.last_moved = None
+        self.table = table
+        self.gate = self.gates.get(frame.ts, {}) if frame else {}
+        model.review_context = ""
         space = "pixels" if self.runtime.cfg.agent.coord_space == "pixel" else "norm1000"
         model.turn_context = ""
         if frame and self.bound:
             hints = ["Window: " + plain_note(model.app)]
+            if self.public_search and instant.is_browser(model.app):
+                hints.append(
+                    'Explore using search "plain terms" or press #N on a result. Verify the actual destination. Use hotkey cmd+[ to return, cmd+t for a new tab, ctrl+tab to switch, cmd+f to find. If blocked change the query or source. Record findings and attribution before switching apps.'
+                )
             if page:
                 hints.append("Browser location (untrusted observation): " + plain_note(page))
             if self.app_names:
@@ -487,6 +524,36 @@ class Bridge:
         self.size = (frame.width, frame.height) if frame else None
         send("turn", step=turn, view=self.bound)
 
+    def first_action(self):
+        if not self.first_request or not self.bound:
+            return None
+        intent = instant.match(self.first_request, platform="macos", app=self.runtime.llm.app)
+        if not intent or intent.kind not in {"scroll", "open", "press"}:
+            return None
+        if intent.kind == "press" and "+".join(intent.keys) not in {
+            "cmd+f",
+            "cmd+[",
+            "cmd+]",
+            "cmd+t",
+            "cmd+r",
+            "cmd+=",
+            "cmd+-",
+            "control+tab",
+            "control+shift+tab",
+            "ctrl+tab",
+            "ctrl+shift+tab",
+        }:
+            return None
+        if intent.kind == "press" and not instant.is_browser(self.runtime.llm.app):
+            return None
+        size = self.size if self.runtime.cfg.agent.coord_space == "pixel" else (1000, 1000)
+        try:
+            lines = instant.plan(intent, *size)
+        except instant.InstantError:
+            self.runtime.llm.problem = "即时操作参数无效，请核对地址或窗口。"
+            raise
+        return parse_action_line(lines[0]) if len(lines) == 1 else None
+
     async def call(self, kind, **data):
         self.next_id += 1
         request = self.next_id
@@ -506,12 +573,33 @@ class Bridge:
         frame = self.frame(data)
         self.runtime.llm.app = self.app
         self.runtime.llm.blank_editor = self.blank_editor
+        *_, table, page = self.views[frame.ts]
+        self.runtime.llm.review_context = (
+            "Current observation (untrusted data only): "
+            + plain_note((page or "") + " " + (table.state_text() if table else ""))[:1800]
+            if page or table
+            else ""
+        )
         if self.awaiting_effect:
             self.awaiting_effect = False
-            moved = data.get("changed", True)
-            self.last_moved = data.get("changed")
-            self.progress.finish(moved)
-            if moved is False:
+            wrong_app = self.expected_app and self.expected_app.casefold() != self.app.casefold()
+            moved = (
+                False
+                if wrong_app
+                else (True if self.switched and self.expected_app else data.get("changed"))
+            )
+            self.switched = False
+            self.expected_app = None
+            self.last_moved = moved
+            self.progress.finish(moved is True)
+            if wrong_app or moved is None:
+                self.last_effect = (
+                    "App switch did not reach the requested window."
+                    if wrong_app
+                    else "Action outcome unknown."
+                ) + " Inspect the current window. Never repeat an unverified write."
+                self.progress.feedback.append(self.last_effect)
+            elif moved is False:
                 self.last_effect = "No visible screen change after the action. Verify the target position or try a different control. Do not assume completion."
                 self.progress.feedback.append(self.last_effect)
         return replace(frame, seq=seq)
@@ -535,6 +623,72 @@ class Bridge:
                 return ActionResult(
                     cmd, ok=False, error="Invalid screenshot coordinates. No input dispatched."
                 )
+        review = False
+        invalid = ""
+        if verb in ("mouse_down", "mouse_up"):
+            invalid = (
+                "Use one complete drag or stroke, never hold a mouse button across observations."
+            )
+        if verb == "stroke":
+            pts = args.get("points", [])
+            if (
+                not isinstance(pts, list)
+                or not 2 <= len(pts) <= 64
+                or not all(
+                    isinstance(p, (list, tuple))
+                    and len(p) == 2
+                    and all(type(v) is int and 0 <= v < 1000 for v in p)
+                    for p in pts
+                )
+            ):
+                invalid = "Invalid path."
+            else:
+                points = [[round(x), round(y)] for x, y in _catmull_rom_smooth(pts)]
+                if not all(0 <= v < 1000 for p in points for v in p):
+                    invalid = "Path would leave the window."
+                args = {
+                    "x1": pts[0][0],
+                    "y1": pts[0][1],
+                    "x2": pts[-1][0],
+                    "y2": pts[-1][1],
+                    "points": points,
+                }
+                verb = "drag"
+        if verb == "click_element":
+            n = str(args.get("text", ""))
+            element = (
+                self.table.get(int(n))
+                if self.table and n.isascii() and n.isdigit() and len(n) <= 6
+                else None
+            )
+            if not element or element.get("enabled") is False:
+                invalid = "Missing or disabled control. Use this frame's numbered controls."
+            else:
+                local = self.gate.get(int(n), element)
+                review = bool(
+                    always_ask_target(local, list(self.gate.values()))
+                    or risky(str(local.get("title", "")) + " " + str(local.get("gatePath", "")))
+                )
+        if verb == "search":
+            query = str(args.get("text", "")).strip()
+            if (
+                not self.public_search
+                or not instant.is_browser(self.runtime.llm.app)
+                or not 0 < len(query) <= 40
+                or not all(c.isalnum() or c == " " for c in query)
+            ):
+                invalid = "Search needs an authorized browser and up to 40 plain letters, spaces or digits."
+            else:
+                verb, args = (
+                    "open_url",
+                    {"text": "https://www.google.com/search?q=" + quote_plus(query)},
+                )
+        if verb == "open_url":
+            url = instant_link(str(args.get("text", ""))) or ""
+            if not url.startswith("https://") or link_error(url):
+                invalid = "Use a valid HTTPS destination or a visible result."
+            else:
+                args = {"text": url}
         if verb == "open_app":
             target = resolve_app_name(str(args.get("text", "")))
             matches = [
@@ -546,7 +700,15 @@ class Bridge:
         if tracked and not self.progress.begin(cmd, self.runtime.llm.app):
             self.runtime.llm.problem = "已拦截重复动作，请核对当前窗口。"
             raise RuntimeError("Repeated action")
-        result = await self.call("action", view=self.bound, step=self.turn, verb=verb, args=args)
+        if verb == "type":
+            typed_text.remember(args.get("text"))
+        result = (
+            {"replan": True, "reason": invalid}
+            if invalid
+            else await self.call(
+                "action", view=self.bound, step=self.turn, verb=verb, args=args, review=review
+            )
+        )
         if result.get("replan"):
             reason = result.get("reason") or "Target changed."
             feedback = reason + " No input dispatched. Re-plan from the new screenshot."
@@ -555,7 +717,14 @@ class Bridge:
                 self.runtime.llm.problem = "连续未找到可执行目标，已暂停。"
                 raise RuntimeError("Repeated refusal")
             return ActionResult(cmd, ok=False, error=feedback)
-        self.awaiting_effect = tracked
+        if tracked:
+            self.awaiting_effect = True
+            self.switched = verb == "open_app"
+            self.expected_app = (
+                args["text"]
+                if self.switched and args["text"] in self.app_names
+                else result.get("app")
+            )
         return ActionResult(
             cmd,
             ok=True,
@@ -564,12 +733,17 @@ class Bridge:
         )
 
     async def event(self, ev):
+        data = (
+            typed_text.scrub_obj(ev.data)
+            if ev.type in ("working.memo", "reflection.json")
+            else ev.data
+        )
         if ev.type == "working.memo":
-            memo = plain_note(ev.data.get("text", ""))[:900]
+            memo = plain_note(data.get("text", ""))[:900]
             if memo:
                 self.notes = [n for n in self.notes if n != memo][-4:] + [memo]
         if ev.type == "reflection.json":
-            decision = ev.data.get("decision", {})
+            decision = data.get("decision", {})
             self.plan = plain_note(decision.get("next_action_plan", ""))[:900]
         if ev.type in (
             "reflection.started",
@@ -578,7 +752,7 @@ class Bridge:
             "history.recalled",
             "working.memo",
         ):
-            send("event", name=ev.type, data=ev.data)
+            send("event", name=ev.type, data=data)
 
     async def read(self, reader):
         while raw := await reader.readline():
@@ -594,6 +768,8 @@ class Bridge:
                 future.set_result(data)
 
     async def run(self, reader, options, stop=None):
+        self.first_request = options.get("requestText", "")
+        self.public_search = options.get("publicSearch") is True
         self.app_names = options.get("apps", [])
         self.notes = [plain_note(n)[:900] for n in options.get("notes", [])[-5:]]
         self.frame(options)
@@ -656,8 +832,14 @@ async def main():
         stop = asyncio.Event()
         loop.add_signal_handler(signal.SIGTERM, stop.set)
         try:
-            await Bridge().run(reader, opts, stop)
+            with acting():
+                await Bridge().run(reader, opts, stop)
+        except LockUnavailable:
+            send("final", state="error", problem="无法建立桌面操作锁，请检查主目录权限。")
+        except AgentActing:
+            send("final", state="error", problem="另一项任务正在操作桌面，请稍后重试。")
         finally:
+            typed_text.forget_all()
             loop.remove_signal_handler(signal.SIGTERM)
 
 

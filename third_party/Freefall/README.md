@@ -20,3 +20,12 @@ DeepDive includes code from [walidboulanouar/freefall at 75d63e7](https://github
 DeepDive uses its existing scoped input dispatcher and risk review. It does not run a second Freefall brain or expose Freefall's wire protocol. The element walk can be incomplete. It does not mask secrets visible in screenshots. See [security notes](../../SECURITY.md).
 
 [checks.py](checks.py) combines isolated tests from upstream `tests/test_stream_repeats.py` and `tests/test_elements.py` with `unreliable` from `src/freefall/providers/fake.py`. Imports point at the vendored modules. The tests have no runtime role.
+
+### Continuous execution additions at the same revision
+
+* Unmodified `app/Sources/FreefallCore/{SeenCommands,PasswordManagers}.swift` guard native dispatch and selected-window capture. `SeenCommandsTests` uses the standalone test target's assertions.
+* Unmodified `src/freefall/{instant,open_links,tlds,platforms,act/keys,safety/acting,typed_text}.py` provide shortcut matching and planning, link validation, the shared per-user acting lock and typed-value filtering. DeepDive accepts a subset of instant commands only from the initial user request. Swift still owns permissions, window selection and final dispatch. The lock covers the continuous worker, not manual input or unrelated programs.
+* `engine/freefall/commands.py`, `risk.py` and `safety/targets.py` extract helpers from `commands.py`, `decide/local.py` and `safety/gate.py`. The Python bridge matches local labels for numbered targets. The decision can require more review but cannot reduce native review. Local gate labels are excluded from prompt tables.
+* `worker.Bridge.fresh` adapts the app and post-action checks in `brain/loop.py`. Authorization uses exact window identity, with no fuzzy match or Finder fallback. Only a verified app selection or positive change enters the recent action list. A change alone does not prove task completion.
+
+The canvas prompt adapts `DRAW_IN_APP` from `src/freefall/brain/prompt.py` to MiniSkydive's single-line stroke grammar. DeepDive does not hold physical mouse buttons across model turns.

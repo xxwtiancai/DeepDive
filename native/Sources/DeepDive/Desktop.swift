@@ -101,6 +101,9 @@ enum Desktop {
     guard let chosen = front,
       expected == nil || expected == chosen.windowID
     else { throw Issue("窗口已切换、关闭或最小化。") }
+    guard !PasswordManagers.matches(bundleID: target.bundle, appName: target.name, title: chosen.title),
+      !ActionCheck.secureFocus(target)
+    else { throw Issue("密码管理器或安全输入框处于活动状态，已停止采集。") }
     let config = SCStreamConfiguration()
     let filter = SCContentFilter(desktopIndependentWindow: chosen)
     let scale = min(

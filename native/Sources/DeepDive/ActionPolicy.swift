@@ -129,6 +129,16 @@ struct ActionCheck {
   }
 
   // Observation only. The input gate checks the live control again before dispatch.
+  static func secureFocus(_ target: Target) -> Bool {
+    guard let raw = attr(AXUIElementCreateApplication(target.pid), kAXFocusedUIElementAttribute),
+      CFGetTypeID(raw) == AXUIElementGetTypeID()
+    else { return false }
+    let element = raw as! AXUIElement
+    return ElementContext.isSecure(
+      role: attr(element, kAXRoleAttribute) as? String ?? "",
+      subrole: attr(element, kAXSubroleAttribute) as? String ?? "")
+  }
+
   @MainActor static func focusedBlankEditor(_ frame: Shot) -> Bool {
     guard isTextEdit(frame),
       let raw = attr(AXUIElementCreateApplication(frame.target.pid), kAXFocusedUIElementAttribute),
@@ -164,6 +174,7 @@ extension LiveAction {
     case "press", "hotkey":
       if LiveAction.browserKeys.contains(keys.joined(separator: "+")) {
         guard BrowserVisit.browser(frame.target.bundle) else { throw Issue("只能在已授权浏览器中切换页面。") }
+        if keys == ["cmd", "r"] { return ActionCheck(risk: .review("刷新可能重新提交表单")) }
         return ActionCheck(risk: publicSearch ? .routine : .review("切换浏览器页面"))
       }
       if ActionRisk.keys(keys, bundle: frame.target.bundle) == .routine {

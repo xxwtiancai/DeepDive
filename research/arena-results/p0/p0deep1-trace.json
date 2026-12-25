@@ -1,0 +1,82 @@
+{
+  "engine": "deep",
+  "arena": "5af59114a045eaf00a5e9eb833d0c68c8e67af04",
+  "game": "courier",
+  "level": 1,
+  "size": [
+    1280,
+    800
+  ],
+  "model": "deepseek-flash",
+  "goal_sha256": "5b562477e80c9fa2d4cabebba875746a7623860d00c572767fbab2a1c753d884",
+  "actions": [
+    {
+      "seconds": 2.02,
+      "verb": "click",
+      "xy": [
+        639.5,
+        551.31
+      ]
+    },
+    {
+      "seconds": 11.98,
+      "verb": "click",
+      "xy": [
+        639.5,
+        568.888
+      ]
+    },
+    {
+      "seconds": 15.68,
+      "verb": "click",
+      "xy": [
+        799.375,
+        568.888
+      ]
+    },
+    {
+      "seconds": 17.47,
+      "verb": "click",
+      "xy": [
+        479.625,
+        568.888
+      ]
+    },
+    {
+      "seconds": 19.14,
+      "verb": "click",
+      "xy": [
+        639.5,
+        568.888
+      ]
+    },
+    {
+      "seconds": 20.99,
+      "verb": "click",
+      "xy": [
+        883.789,
+        581.672
+      ]
+    },
+    {
+      "seconds": 22.99,
+      "verb": "click",
+      "xy": [
+        718.798,
+        579.275
+      ]
+    },
+    {
+      "seconds": 28.44,
+      "verb": "click",
+      "xy": [
+        240.452,
+        579.275
+      ]
+    }
+  ],
+  "requests": 18,
+  "receipts": 17,
+  "microCNY": 131041,
+  "status": "arena"
+}

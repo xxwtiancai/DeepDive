@@ -41,6 +41,7 @@ private enum PlanInterruption: Error {
   private var replans = 0
   private var verified = false
   private var approvedTerm: String?
+  private var seen = SeenCommands()
   private var allowedURLs: [String]
   private let publicSearch: Bool
   private var pendingReason = ""
@@ -125,6 +126,10 @@ private enum PlanInterruption: Error {
     config["budget"] = s.stepLimit
     config["apps"] = scopes.map { $0.name }
     config["notes"] = s.notes
+    config["publicSearch"] = publicSearch
+    if s.trail.isEmpty && s.workingNotes.isEmpty && s.notes.isEmpty && labWindow == nil {
+      config["requestText"] = s.goal
+    }
     if labWindow != nil || s.sessionToken != nil { config["metered"] = true }
     if s.archivesTask, let id = s.active, labWindow == nil {
       let apps = scopes.map { $0.bundle.isEmpty ? "pid-\($0.pid)" : $0.bundle }
@@ -207,6 +212,7 @@ private enum PlanInterruption: Error {
         let request = msg["request"] as? Int, let verb = msg["verb"] as? String,
         let args = msg["args"] as? Packet
       else { throw Issue("缺少操作或观察编号。") }
+      guard seen.take(String(request)) else { return }
       guard let (boundKey, original) = turnView, key == boundKey,
         original.window == window, original.target.pid == current.pid
       else {
@@ -268,10 +274,10 @@ private enum PlanInterruption: Error {
           }
           action = try LiveAction(verb, args, apps: scopes)
         }
-        try await dispatch(action, original, selected: selected)
+        try await dispatch(action, original, selected: selected, needsReview: msg["review"] as? Bool == true)
         try check()
         if action.physical { replans = 0 }
-        engine.write(["request": request, "ok": true])
+        engine.write(["request": request, "ok": true, "app": current.name])
       } catch let failure as PlanInterruption {
         try replan(failure, request: request)
       }
@@ -477,7 +483,7 @@ private enum PlanInterruption: Error {
     }
   }
 
-  private func dispatch(_ action: LiveAction, _ original: Shot, selected: WindowEntry?) async throws
+  private func dispatch(_ action: LiveAction, _ original: Shot, selected: WindowEntry?, needsReview: Bool) async throws
   {
     if action.overlay {
       try s.canvas.annotate(action, in: original)
@@ -559,7 +565,7 @@ private enum PlanInterruption: Error {
       }
       return WindowElements.valid(selected, hit: check.control)
     }
-    let destinations = allowedURLs + (link ? [action.text] : [])
+    let destinations = allowedURLs + (link && !needsReview ? [action.text] : [])
     let assessment = try action.assess(
       in: original, approvedTerm: approvedTerm, allowedURLs: destinations,
       publicSearch: publicSearch)
@@ -572,7 +578,8 @@ private enum PlanInterruption: Error {
     case .review(let message): reason = message
     case .routine: break
     }
-    var auto = s.autoRun && assessment.risk == .routine
+    if needsReview && reason.isEmpty { reason = "控件可能触发敏感操作，请核对" }
+    var auto = s.autoRun && assessment.risk == .routine && !needsReview
     #if DEBUG
       if fixtureDispatch != nil { auto = s.autoRun }
     #endif
@@ -664,7 +671,7 @@ private enum PlanInterruption: Error {
     try check()
     if action.verb == "open_url" {
       let page = try BrowserVisit(action.text)
-      if link && !allowedURLs.contains(action.text) { allowedURLs.append(action.text) }
+      if link && !needsReview && !allowedURLs.contains(action.text) { allowedURLs.append(action.text) }
       s.lastPage = page.title
       s.trail.append(
         "打开 " + (page.routine(in: allowedURLs) ? action.text : (page.url.host ?? "网页")))
