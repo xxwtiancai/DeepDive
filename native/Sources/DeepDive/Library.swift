@@ -10,6 +10,7 @@ import SwiftUI
 struct Library: View {
   @ObservedObject var s: Session
   @ObservedObject var state: LibraryState
+  @AppStorage("systemDictation") private var systemDictation = false
   @ViewState private var query = ""
   @ViewState private var selected: UUID?
   @ViewState private var address = ""
@@ -157,6 +158,14 @@ struct Library: View {
         LabeledContent("开始或结束听写", value: "⌥ ⇧ Space")
         LabeledContent("立即停止", value: "⌃ ⌥ .")
       }
+      if LocalSpeech.available {
+        Section("本地语音") {
+          Picker("听写与语音打断", selection: $systemDictation) {
+            Text("Qwen3-ASR 1.7B · Silero VAD").tag(false)
+            Text("macOS 设备端听写").tag(true)
+          }.disabled(s.listening || s.live)
+        }
+      }
       Section("本机数据") {
         Toggle("保存最近 100 条任务", isOn: $s.remember).onChange(of: s.remember) { _, flag in
           UserDefaults.standard.set(flag, forKey: "remember")
@@ -225,11 +234,16 @@ struct Library: View {
       permission("屏幕与系统音频录制", "读取目标窗口，不录制系统声音", CGPreflightScreenCaptureAccess(), "ScreenCapture")
       permission("辅助功能", "点击、滚动和填入文字", AXIsProcessTrusted(), "Accessibility")
       permission(
-        "麦克风", "点击波形按钮后才开启", AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
+        "麦克风", "使用听写或语音打断时开启", AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
         "Microphone")
-      permission(
-        "语音识别", "使用设备上的中文听写", SFSpeechRecognizer.authorizationStatus() == .authorized,
-        "SpeechRecognition")
+      if !LocalSpeech.available || systemDictation {
+        permission(
+          "语音识别", "使用设备上的中文听写", SFSpeechRecognizer.authorizationStatus() == .authorized,
+          "SpeechRecognition")
+      } else {
+        Label("Qwen3-ASR 本地识别无需系统听写权限", systemImage: "checkmark.circle.fill").font(.caption)
+          .foregroundStyle(.secondary)
+      }
       Text("权限更改后可能需要退出并重新打开 DeepDive。").font(.caption).foregroundStyle(.secondary).padding(
         .top, 15)
     }.id(refresh).onReceive(timer) { refresh = $0 }

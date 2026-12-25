@@ -19,6 +19,8 @@ make run
 
 应用生成在 `build/DeepDive.app`，可直接双击。按 **⌥ 空格** 聚焦或收起，点左侧图标展开工具。试试「打开 计算器」。按 **⌥ ⇧ 空格** 开始或结束中文听写，按 **⌃ ⌥ .** 停止任务。
 
+Apple Silicon Mac 可用 uv 执行 `make voice` 安装[本地语音包](docs/desktop.md#本地语音)，使用 Qwen3-ASR 1.7B 转写，Silero VAD 检测人声并暂停任务。
+
 <p align="center"><img src="docs/assets/tools.png" width="468" alt="展开后选择应用、模式与快捷操作"></p>
 
 | 模式 | 能力 |

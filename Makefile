@@ -28,8 +28,8 @@ workbench: build
 	$(PYTHON) -m deepdive grade "$$task"
 
 check: test
-	ruff check src tests tools/compare.py tools/test_desktop.py tools/test_pilot.py engine/worker.py engine/checks.py
-	ruff format --check src tests tools/compare.py tools/test_desktop.py tools/test_pilot.py engine/worker.py engine/checks.py
+	ruff check src tests tools/compare.py tools/test_desktop.py tools/test_pilot.py tools/test_voice.py engine/worker.py engine/checks.py engine/voice.py
+	ruff format --check src tests tools/compare.py tools/test_desktop.py tools/test_pilot.py tools/test_voice.py engine/worker.py engine/checks.py engine/voice.py
 
 .PHONY: test-pilot test-engine
 test-engine:
@@ -38,3 +38,10 @@ test-engine:
 
 test-pilot: build test-engine
 	$(PYTHON) tools/test_pilot.py
+
+.PHONY: voice test-voice
+voice:
+	bash tools/voice.sh
+
+test-voice: build voice
+	$(PYTHON) tools/test_voice.py

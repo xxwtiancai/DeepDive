@@ -73,6 +73,7 @@ final class Floater: NSPanel {
     menu()
     shortcuts()
     show(false)
+    if CommandLine.arguments.contains("--permissions") { showLibrary(section: 3) }
   }
   func center() {
     guard let screen = NSScreen.main?.visibleFrame else { return }
@@ -299,6 +300,7 @@ final class Floater: NSPanel {
         s.stop()
       }
     }
+    s.dictation.local.unload()
     for item in monitors { NSEvent.removeMonitor(item) }
     for key in keys { UnregisterEventHotKey(key) }
     if let observer { NSWorkspace.shared.notificationCenter.removeObserver(observer) }

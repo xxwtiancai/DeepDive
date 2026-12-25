@@ -19,6 +19,8 @@ make run
 
 This builds an ad hoc signed app at `build/DeepDive.app` and opens it. Press **⌥ Space** to focus or hide the bar. Click the logo to expand it. Try `打开 计算器` to open Calculator or `提取文字` to read the selected window.
 
+On Apple Silicon, install the optional [offline voice pack](docs/desktop.md#本地语音) with `make voice` using uv. It runs Qwen3-ASR 1.7B and Silero VAD locally.
+
 <p align="center"><img src="docs/assets/tools.png" width="468" alt="Expanded bar with app picker, local commands, guidance and review modes"></p>
 
 | Mode | What it does |

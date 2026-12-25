@@ -31,16 +31,20 @@ enum Phase: Equatable {
   @Published var milestones = "" { didSet { layout() } }
   var receivingCorrection = false
   private var silence: Task<Void, Never>?
+  func interruptForSpeech() {
+    guard pilot != nil, handsFree else { return }
+    receivingCorrection = true
+    pause()
+    status = "已暂停操作，正在听你的补充…"
+  }
   func listenForCorrection() {
     guard pilot != nil, handsFree else { return }
     listening = true
+    dictation.speechBegan = { [weak self] in self?.interruptForSpeech() }
     dictation.level = { [weak self] in self?.volume = $0 }
     dictation.changed = { [weak self] text in
       guard let self, !text.isEmpty else { return }
-      if self.pilot != nil {
-        self.receivingCorrection = true
-        self.pause()
-      }
+      self.interruptForSpeech()
       guard self.receivingCorrection else { return }
       self.draft = text
       self.silence?.cancel()
@@ -52,10 +56,17 @@ enum Phase: Equatable {
     dictation.finished = { [weak self] error in
       guard let self else { return }
       self.listening = false
-      if self.receivingCorrection {
-        self.finishCorrection()
-      } else if let error {
-        self.warning = error
+      if let error {
+        self.mute()
+        self.pause()
+        self.status = error
+      } else if self.receivingCorrection {
+        if self.draft.isEmpty {
+          self.mute()
+          self.status = "未识别到指令，已保持暂停。"
+        } else {
+          self.finishCorrection()
+        }
       } else if self.pilot != nil {
         self.listenForCorrection()
       }
@@ -69,7 +80,9 @@ enum Phase: Equatable {
     case "停止", "结束任务", "取消任务":
       draft = ""
       stop()
-    case "暂停", "等一下", "停一下": draft = ""
+    case "暂停", "等一下", "停一下", "先停一下", "先暂停", "暂停一下":
+      draft = ""
+      status = "语音已暂停任务。"
     default: if !uncertain { start() }
     }
   }
@@ -132,11 +145,20 @@ enum Phase: Equatable {
   }
   func voice() {
     if listening {
+      if pilot != nil {
+        pause()
+        return
+      }
+      if dictation.local.active {
+        dictation.endLocal()
+        return
+      }
       mute()
       return
     }
     if live { pause() }
     let prefix = draft
+    dictation.speechBegan = {}
     listening = true
     dictation.changed = { [weak self] words in self?.draft = prefix + words }
     dictation.level = { [weak self] in self?.volume = $0 }

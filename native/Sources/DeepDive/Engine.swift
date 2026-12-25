@@ -26,12 +26,20 @@ typealias Packet = [String: Any]
     return URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent(
       "engine/worker.py")
   }
-  func start() throws {
-    guard FileManager.default.isExecutableFile(atPath: Self.executable.path),
-      FileManager.default.fileExists(atPath: Self.script.path)
-    else { throw Issue("连续执行引擎未安装，请运行 make app。") }
-    process.executableURL = Self.executable
-    process.arguments = ["-I", "-B", "-u", Self.script.path]
+  static var voiceExecutable: URL {
+    Journal.file.deletingLastPathComponent().appendingPathComponent("voice-v1/bin/python")
+  }
+  static var voiceScript: URL {
+    script.deletingLastPathComponent().appendingPathComponent("voice.py")
+  }
+  func start(voice: Bool = false) throws {
+    let executable = voice ? Self.voiceExecutable : Self.executable
+    let script = voice ? Self.voiceScript : Self.script
+    guard FileManager.default.isExecutableFile(atPath: executable.path),
+      FileManager.default.fileExists(atPath: script.path)
+    else { throw Issue(voice ? "请先安装本地语音模型。" : "连续执行引擎未安装，请运行 make app。") }
+    process.executableURL = executable
+    process.arguments = ["-I", "-B", "-u", script.path]
     process.environment = [
       "PATH": "/usr/bin:/bin", "LANG": "en_US.UTF-8", "HOME": NSHomeDirectory(),
     ]

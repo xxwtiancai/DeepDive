@@ -22,6 +22,7 @@ extension DesktopApp {
     s.remember = false
     s.endpoint = ""
     s.model = ""
+    s.reviewModel = ""
     s.target = Target(
       NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first
         ?? .current)

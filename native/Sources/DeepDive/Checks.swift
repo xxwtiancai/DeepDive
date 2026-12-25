@@ -1,3 +1,4 @@
+import AVFoundation
 import AppKit
 
 @MainActor func diagnostics() async {
@@ -14,6 +15,77 @@ import AppKit
 @MainActor private func runDiagnostics() async throws {
   func expect(_ pass: Bool, _ message: String) throws {
     if !pass { throw Issue(message) }
+  }
+  if CommandLine.arguments.contains("--setup") {
+    let s = Session()
+    let configured =
+      s.endpoint == "https://api.deepseek.com/chat/completions" && s.model == "deepseek-flash"
+    print(
+      "DeepSeek:", configured, "same review model:", s.reviewModel.isEmpty, "steps:", s.stepLimit)
+    print("Qwen + Silero:", s.dictation.useLocal)
+    print(
+      "Screen capture:", CGPreflightScreenCaptureAccess(), "AX:", AXIsProcessTrusted(),
+      "mic authorized:", AVCaptureDevice.authorizationStatus(for: .audio) == .authorized)
+    return
+  }
+  if let index = CommandLine.arguments.firstIndex(of: "--voice-fixture") {
+    // Repository speech fixtures only. This path never requests microphone or model credentials.
+    guard LocalSpeech.available, CommandLine.arguments.indices.contains(index + 1) else {
+      throw Issue("voice pack or fixture not found")
+    }
+    let folder = URL(fileURLWithPath: CommandLine.arguments[index + 1])
+    let data = try Data(contentsOf: folder.appendingPathComponent("clips.json"))
+    let clips = try JSONDecoder().decode([[String: String]].self, from: data)
+    let session = Session()
+    session.remember = false
+    let voice = session.dictation.local
+    defer { voice.unload() }
+    let context = CGContext(
+      data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 4,
+      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)!
+    let frame = Shot(
+      target: Target(.current), window: 0, rect: CGRect(x: 0, y: 0, width: 4, height: 4),
+      image: context.makeImage()!, jpeg: Data(), marks: [])
+    func normalized(_ text: String) -> String {
+      text.components(
+        separatedBy: CharacterSet.punctuationCharacters.union(.whitespacesAndNewlines)
+      ).joined()
+    }
+    for clip in clips {
+      guard let encoded = clip["pcm"], let sample = Data(base64Encoded: encoded),
+        let expected = clip["text"]
+      else { throw Issue("fixture format") }
+      session.handsFree = true
+      session.phase = .busy
+      session.pilot = Pilot(
+        session: session, service: try Service("http://127.0.0.1/chat", "offline"), first: frame)
+      var answer: String?
+      var fault: String?
+      var pausedBeforeDecode = false
+      try voice.begin(
+        rate: 24000, speech: { session.interruptForSpeech() },
+        decoding: {
+          pausedBeforeDecode = session.phase == .paused && session.pilot == nil
+        },
+        result: {
+          answer = $0
+          fault = $1
+        })
+      for offset in stride(from: 0, to: sample.count, by: 4096) {
+        voice.submit(sample.subdata(in: offset..<min(sample.count, offset + 4096)))
+      }
+      voice.end()
+      for _ in 0..<1500 {
+        if answer != nil || fault != nil { break }
+        try await Task.sleep(for: .milliseconds(20))
+      }
+      try expect(fault == nil && answer != nil, fault ?? "voice timeout")
+      try expect(pausedBeforeDecode == !expected.isEmpty, "voice interrupt timing")
+      try expect(normalized(answer!) == normalized(expected), "unexpected transcription")
+      print("Voice fixture:", clip["name"] ?? "sample", "passed")
+      session.stop()
+    }
+    return
   }
   for value in [
     #"{"action":"run","message":"arbitrary"}"#,
