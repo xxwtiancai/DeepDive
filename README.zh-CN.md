@@ -7,6 +7,12 @@
 <img src="docs/assets/bar.png" width="468" alt="DeepDive 悬浮栏">
 </div>
 
+<p align="center">
+<a href="https://xxwtiancai.github.io/DeepDive/"><img width="800" src="docs/assets/courier.jpg" alt="观看完整运行实录 · 1 分 02 秒"></a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/"><strong>▶ 观看完整运行实录 · 1 分 02 秒</strong></a>　·　<a href="https://xxwtiancai.github.io/DeepDive/assets/courier.mp4">MP4</a><br>
+DeepSeek Flash 操作 macOS 模拟窗口，25 次点击、5 次复核，分拣 18/18、派送 6/6。
+</p>
+
 ## 开始使用
 
 需要 macOS 14 或更新版本，Xcode 命令行工具（Swift 5.9+），以及 uv 或 Python 3.11+。首次构建会安装连续模式的 Python 依赖。本机指令无需模型或 API 密钥。

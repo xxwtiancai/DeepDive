@@ -16,9 +16,12 @@
 <div>
 <nav aria-label="章节"><strong>DeepDive</strong><small>方案评审　/　v2.0</small><a href="#s01"><span>01</span>长程任务目标</a><a href="#s02"><span>02</span>研究证据</a><a href="#s03"><span>03</span>运行时架构</a><a href="#s04"><span>04</span>规划与记忆</a><a href="#s05"><span>05</span>实时交互</a><a href="#s06"><span>06</span>核验与恢复</a><a href="#s07"><span>07</span>模型与预算</a><a href="#s08"><span>08</span>评测与门槛</a><a href="#s09"><span>09</span>实施计划</a><a href="#s10"><span>10</span>技术附录</a></nav>
 <main>
-<header><small>DESIGN REVIEW　/　2026.12.25</small><h1>DeepDive</h1><h2>macOS 长程计算机操作方案</h2><p><strong>用户给一个目标，DeepDive 自己查清现场、制定计划、跨应用操作、核对交付，并在中断后接着做。</strong> 首版最重要的指标是陌生长任务在没有人工代做时的严格成功率。一次示范学习和流程回放留到第二阶段。把录制器、示范数据、工作流库全部移除，第一阶段仍须独立运行。</p>
+<header><small>DESIGN REVIEW　/　2026.12.25</small><h1>DeepDive</h1><h2>macOS 长程计算机操作方案</h2><figure style="margin:0 0 26px">
+<video controls playsinline preload="metadata" aria-label="Courier 任务完整运行实录" style="display:block;width:100%;aspect-ratio:16/9;border-radius:12px;background:#101826" poster="docs/assets/courier.jpg" src="docs/assets/courier.mp4"></video>
+<figcaption><a href="https://xxwtiancai.github.io/DeepDive/">Courier 完整实录 · 1 分 02 秒</a>　DeepSeek Flash 在 macOS 模拟窗口完成 25 次点击和 5 次复核。</figcaption>
+</figure><p><strong>用户给一个目标，DeepDive 自己查清现场、制定计划、跨应用操作、核对交付，并在中断后接着做。</strong> 首版最重要的指标是陌生长任务在没有人工代做时的严格成功率。一次示范学习和流程回放留到第二阶段。把录制器、示范数据、工作流库全部移除，第一阶段仍须独立运行。</p>
 <p><strong>M0.1 实现进度。</strong> 现已用本地小模型在两扇自有 AppKit 窗口完成首批诊断。逐行策略 0/6，结构化策略 4/6，两个 DONE 目标因模型条件与原指令冲突而停止。90 行 TODO 任务调用模型 3 次、执行 132 次控件动作。详见<a href="#source-m0-jsonl">配对结果</a>。这些实验使用合成数据，未接入第三方应用。以下架构与里程碑描述研发目标。</p>
-<p><strong>可行性判断。</strong> 可以用现有多模态模型和 macOS 原生接口开发受限原型，无需自行训练大模型。最难的是判断源数据是否已经读全、跨应用关联是否正确、写入结果能否核实。若界面没有提供足够证据，系统只能交付部分结果并说明缺口。已经测过浏览器执行层的一部分故障和本机图像链路，还没有模型自主操作 Mac 完成长任务的成绩。下一笔投入应先打通从一句目标到可验收结果的最短路径，所有后续优化都与这条基线比较。</p></header>
+<p><strong>可行性判断。</strong> 可以用现有多模态模型和 macOS 原生接口开发受限原型，无需自行训练大模型。最难的是判断源数据是否已经读全、跨应用关联是否正确、写入结果能否核实。若界面没有提供足够证据，系统只能交付部分结果并说明缺口。Courier 实测中，DeepSeek Flash 在单个模拟窗口连续点击 25 次，完成了分拣和派送。真实跨应用任务仍需单独验证。</p></header>
 <section id="s01"><h2><em>01</em>怎样才算完成长任务</h2><p><strong>首个主场景：跨应用收尾一个迭代。</strong> 参考 <a href="https://github.com/Tencent/UI-Mate/blob/5eadd5fe95eb9d78bb221fefee25dc2deec58d9a/osworker_bench/evaluation_examples/OSWorker/examples/pm/pm_sprint_closeout_002__long.json">OSWorkerBench 的项目收尾任务</a>。在隔离站点，用户只要求根据站会讨论处理未完成事项，更新看板和报表，最后在指定频道汇总。代理必须自行发现当前迭代、匹配讨论与工单、识别未决项、核对收尾条件。测试者不给点击路径、对象清单、完成答案或示范。</p>
 <div class="grid"><table>
 <thead>
@@ -313,7 +316,7 @@
 <li><strong>权限隔离。</strong> 录屏、辅助功能、麦克风和输入监控按需申请，拒绝时明确降级。网页、邮件、文档与界面提示都是不可信内容。不能通过内容指示换账号、扩大应用权限、外发文件或关闭保护。正式发送、邀请、删除、覆盖均展示对象与实际差异。变更载荷或收件人使审批失效。</li>
 <li><strong>故障隔离。</strong> 后台服务失联时原生宿主关闭输入通路。只读动作可以重试，待核实写入保留。锁屏、显示器调整、切换账号先暂停。日志只存对象代号、时延、错误类别和证据索引，用户可导出脱敏诊断。</li>
 <li><strong>打包。</strong> 开发版固定 Python 环境，内测版将服务作为应用内受控子进程，Swift 管理启动、握手、退出和版本兼容。发版前验证签名、公证、权限迁移、数据库备份与回滚。回滚后不得自动重做历史动作。第一版不提供远程监听、支付或系统权限修改。</li>
-</ul></section><section id="s07"><h2><em>07</em>模型选型与成本</h2><p>以下是可替换的实验配置，不指定用户必须使用某一服务。没有代开服务、上传个人数据或进行付费调用。</p>
+</ul></section><section id="s07"><h2><em>07</em>模型选型与成本</h2><p>以下是可替换的实验配置，不指定用户必须使用某一服务。Courier 实测使用付费 DeepSeek Flash，发送的是模拟订单窗口。</p>
 <div class="grid"><table>
 <thead>
 <tr>

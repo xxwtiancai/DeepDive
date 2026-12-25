@@ -7,6 +7,12 @@
 <img src="docs/assets/bar.png" width="468" alt="DeepDive floating command bar with text input, history, tools and dictation">
 </div>
 
+<p align="center">
+<a href="https://xxwtiancai.github.io/DeepDive/"><img width="800" src="docs/assets/courier.jpg" alt="Watch the full run · 1:02"></a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/"><strong>▶ Watch the full run · 1:02</strong></a>　·　<a href="https://xxwtiancai.github.io/DeepDive/assets/courier.mp4">MP4</a><br>
+DeepSeek Flash on macOS · 25 clicks · 5 reviews · 18/18 parcels and 6/6 deliveries in a simulated window
+</p>
+
 ## Run the desktop app
 
 Requires macOS 14 or newer and Xcode Command Line Tools with Swift 5.9+. Install uv or Python 3.11+ as well. The first build installs the continuous runtime dependencies. The app has a Chinese interface. Local commands need no model or API key.
