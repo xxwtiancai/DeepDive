@@ -60,6 +60,7 @@ class Model:
             headers={"Authorization": "Bearer " + token} if token else {},
         )
         self.app = options.get("app", "")
+        self.deepseek = parsed.hostname == "api.deepseek.com"
         self.fast = options["model"]
         self.slow = options.get("slow") or self.fast
         self.last_usage = {}
@@ -95,12 +96,20 @@ class Model:
                 if isinstance(current, list)
                 else label + current
             )
-        return {
+        payload = {
             "model": self.slow if slow else self.fast,
             "messages": bounded[::-1],
             "stream": not slow,
             "max_tokens": 1800 if slow else 480,
         }
+        # The official API defaults to high reasoning, even for streaming requests.
+        # Do not forward vendor-specific parameters to other compatible servers.
+        if self.deepseek and payload["model"] == "deepseek-flash":
+            payload["thinking"] = {"type": "enabled" if slow else "disabled"}
+            if slow:
+                payload["reasoning_effort"] = "low"
+                payload["max_tokens"] = 6144
+        return payload
 
     @asynccontextmanager
     async def request(self, messages, *, slow=False):

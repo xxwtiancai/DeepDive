@@ -43,7 +43,21 @@ async def check():
             pass
         else:
             raise AssertionError("unexpected URL accepted")
-    model = Model({"url": "http://127.0.0.1/chat", "model": "fixture"})
+    # Construct requests only. Offline checks never send traffic or read credentials.
+    official = Model(
+        {"url": "https://api.deepseek.com/chat/completions", "model": "deepseek-flash"}
+    )
+    fast = official.payload([])
+    review = official.payload([], slow=True)
+    assert fast["stream"] and fast["thinking"] == {"type": "disabled"}
+    assert "reasoning_effort" not in fast
+    assert not review["stream"] and review["thinking"] == {"type": "enabled"}
+    assert review["reasoning_effort"] == "low" and review["max_tokens"] == 6144
+    official.slow = "another-model"
+    assert "thinking" not in official.payload([], slow=True)
+    await official.aclose()
+    model = Model({"url": "http://127.0.0.1/chat", "model": "deepseek-flash"})
+    assert "thinking" not in model.payload([])
     images = [
         {"role": "user", "content": [{"type": "image_url", "image_url": {"url": str(n)}}]}
         for n in range(80)
