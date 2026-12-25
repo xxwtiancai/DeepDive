@@ -19,6 +19,18 @@ import SwiftUI
   func expect(_ pass: Bool, _ message: String) throws {
     if !pass { throw Issue(message) }
   }
+  if CommandLine.arguments.contains("--app-permissions") {
+    // Query a separate LaunchServices instance, never a shell child that
+    // might be attributed to a terminal. Do not request access or open UI.
+    guard getppid() == 1, Bundle.main.bundleIdentifier == "io.github.xxwtiancai.DeepDive" else {
+      throw Issue("Run make permissions to check the installed app through LaunchServices.")
+    }
+    print("App:", Bundle.main.bundleURL.path, "PID:", getpid())
+    for item in [AppPermission.screen, .accessibility, .microphone] {
+      print(item.rawValue, item.action() == .granted ? "allowed" : "unavailable")
+    }
+    return
+  }
   // MiniSkydive #27. Exercise the same Session entry as the bar and hotkey.
   // Never request permission, start an audio device or use a real microphone here.
   let noMic = Session(dictation: Dictation(hasInput: { false }))

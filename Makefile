@@ -14,6 +14,13 @@ build:
 test:
 	$(PYTHON) -m unittest discover -s tests -v
 
+# Check the existing app without rebuilding, bringing it forward or requesting access.
+.PHONY: permissions
+permissions:
+	@set -eu; result=$$(mktemp); trap 'unlink "$$result"' EXIT; \
+	/usr/bin/open -ngjW --stdout "$$result" build/DeepDive.app --args --check --app-permissions; \
+	grep -v '^DeepDive checks passed' "$$result"; grep -q '^DeepDive checks passed' "$$result"
+
 .PHONY: test-composer test-signing
 test-signing: app
 	$(PYTHON) tools/test_signing.py
