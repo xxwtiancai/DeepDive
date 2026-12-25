@@ -32,6 +32,22 @@ import SwiftUI
     try expect(layout.keys.count == Keypad.buttons.count, "incomplete keypad")
     return
   }
+  if CommandLine.arguments.contains("--scout-fixture") {
+    guard let scout = NSRunningApplication.runningApplications(
+      withBundleIdentifier: "io.github.xxwtiancai.Scout").first
+    else { throw Issue("Start tools/scout/run.sh --offline first") }
+    let shot = try await Desktop.capture(Target(scout), recognize: false)
+    // Supply a wrong OCR match. Only the native button should win.
+    let frame = Shot(
+      target: shot.target, window: shot.window, rect: shot.rect, image: shot.image,
+      jpeg: shot.jpeg, marks: [Mark(text: "搜索", rect: .zero)])
+    let rect = try await Desktop.textBox("搜索", in: frame)
+    try expect(
+      rect.midX > frame.rect.midX && rect.midY < frame.rect.minY + 110
+        && frame.rect.contains(rect), "missed native search button")
+    print("Scout: native search button resolved ahead of conflicting OCR")
+    return
+  }
   if CommandLine.arguments.contains("--border-fixture") {
     let app = DesktopApp()
     let session = app.s
@@ -231,6 +247,20 @@ import SwiftUI
     let risk = ActionRisk.input(
       role: role, subrole: sub, empty: empty, textEdit: editor, text: "test")
     try expect((risk == .routine) == expected, "incorrect input policy")
+  }
+  let term = ActionRisk.searchTerm("搜索「SwiftUI」，比较前两名")
+  try expect(term == "SwiftUI" && ActionRisk.searchTerm("不搜索「SwiftUI」") == nil, "literal search")
+  try expect(ActionRisk.searchTerm("搜索「SwiftUI」\n更新：停止") == nil, "stale search")
+  for query in ["1234567", "token", "a@b", "SwiftUI ", ""] {
+    try expect(ActionRisk.searchTerm("搜索「\(query)」") == nil, "unsafe search term")
+  }
+  for (role, query, allowed) in [
+    ("AXSearchField", "SwiftUI", true), ("AXSearchField", "other", false), ("", "SwiftUI", false),
+  ] {
+    let risk = ActionRisk.input(
+      role: kAXTextFieldRole, subrole: role, empty: true,
+      textEdit: false, text: query, approvedTerm: term)
+    try expect((risk == .routine) == allowed, "bound search")
   }
   for (local, query, safe) in [
     (true, "notes", true), (false, "notes", false), (true, "123456789", false),

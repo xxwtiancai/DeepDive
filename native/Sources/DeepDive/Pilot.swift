@@ -22,6 +22,7 @@ import MiniSkydiveKit
   private var lastReply = ""
   private var repeated = 0
   private var verified = false
+  private var approvedTerm: String?
   private var pendingReason = ""
   private var approvedWindows: [pid_t: CGWindowID] = [:]
   #if DEBUG
@@ -31,6 +32,7 @@ import MiniSkydiveKit
   init(session: Session, service: Service, first: Shot) {
     self.s = session
     self.service = service
+    approvedTerm = session.autoRun ? ActionRisk.searchTerm(session.goal) : nil
     current = first.target
     window = first.window
     approvedWindows[current.pid] = window
@@ -330,6 +332,7 @@ import MiniSkydiveKit
       return
     }
     if let app = action.destination {
+      approvedTerm = nil
       s.status = "正在切换至 " + app.name
       guard let running = app.app else {
         throw Issue("目标应用不再可用。")
@@ -382,7 +385,7 @@ import MiniSkydiveKit
     }
     let p = try action.location(in: original)
     let label = "\(current.name) · \(action.description)"
-    let assessment = try action.assess(in: original)
+    let assessment = try action.assess(in: original, approvedTerm: approvedTerm)
     var reason = ""
     switch assessment.risk {
     case .blocked(let message): throw Issue(message)
@@ -432,7 +435,7 @@ import MiniSkydiveKit
     guard try await focus(app) else { throw Issue("请将目标应用置于前台，再继续操作。") }
     let fresh = try await Desktop.capture(current, expected: window, recognize: false)
     try check()
-    let currentCheck = try action.assess(in: fresh)
+    let currentCheck = try action.assess(in: fresh, approvedTerm: approvedTerm)
     guard Self.matches(fresh, original),
       !s.obstructs(p), assessment.sameTarget(as: currentCheck)
     else { throw Issue("目标变动、被遮挡或不再可自动操作。") }
@@ -445,6 +448,7 @@ import MiniSkydiveKit
     }
     previous = (signature, Date(), fresh.image)
     try Desktop.validate(fresh, p)
+    if action.verb == "type" { approvedTerm = nil }
     s.uncertain = !auto || ["calculate", "type"].contains(action.verb)
     s.store(s.uncertain ? "需核对" : "进行中")
     if action.verb == "calculate" {

@@ -132,8 +132,12 @@ enum Desktop {
     }
   }
 
-  // Resolve only an exact, unique label on the very image the model saw.
+  // Like Freefall's resolver, use the selected app's native controls first.
+  // The image fallback is for missing labels, never for an ambiguous target.
   static func textBox(_ title: String, in shot: Shot) async throws -> CGRect {
+    if shot.target.pid != getpid(), let rect = try nativeButton(title, in: shot) {
+      return rect
+    }
     let marks = shot.marks.isEmpty ? try readLabels(shot.image, rect: shot.rect) : shot.marks
     func matches(_ mark: Mark) -> Bool {
       mark.text.localizedCaseInsensitiveCompare(title) == .orderedSame
@@ -145,6 +149,68 @@ enum Desktop {
     }
     guard hits.count == 1 else { throw Issue("无法唯一定位「\(title)」，已停止点击。") }
     return hits[0].rect
+  }
+
+  private static func nativeButton(_ title: String, in shot: Shot) throws -> CGRect? {
+    let app = AXUIElementCreateApplication(shot.target.pid)
+    // Keep slow AX replies off the UI actor and cap each request as in StarDive.
+    let deadline = ContinuousClock.now + .milliseconds(650)
+    AXUIElementSetMessagingTimeout(app, 0.1)
+    func bounds(_ el: AXUIElement) -> CGRect? {
+      guard let xy = ActionCheck.attr(el, kAXPositionAttribute),
+        let wh = ActionCheck.attr(el, kAXSizeAttribute),
+        CFGetTypeID(xy) == AXValueGetTypeID(), CFGetTypeID(wh) == AXValueGetTypeID()
+      else { return nil }
+      var p = CGPoint.zero
+      var size = CGSize.zero
+      guard AXValueGetValue(xy as! AXValue, .cgPoint, &p),
+        AXValueGetValue(wh as! AXValue, .cgSize, &size)
+      else { return nil }
+      return CGRect(origin: p, size: size)
+    }
+    guard let raw = ActionCheck.attr(app, kAXFocusedWindowAttribute),
+      CFGetTypeID(raw) == AXUIElementGetTypeID()
+    else { return nil }
+    let window = raw as! AXUIElement
+    AXUIElementSetMessagingTimeout(window, 0.1)
+    guard bounds(window) == shot.rect else { return nil }
+    var nodes = [window]
+    var remaining = 160
+    var match: CGRect?
+    while let node = nodes.popLast() {
+      try Task.checkCancellation()
+      guard ContinuousClock.now < deadline else { throw Issue("核对原生按钮超时，已停止点击。") }
+      AXUIElementSetMessagingTimeout(node, 0.1)
+      guard remaining > 0 else {
+        if match != nil { throw Issue("无法核实按钮唯一性。") }
+        return nil
+      }
+      remaining -= 1
+      let role = ActionCheck.attr(node, kAXRoleAttribute) as? String
+      // Only inspect native chrome. Web content must never impersonate a toolbar button.
+      if role == "AXWebArea" || role == kAXSecureTextFieldSubrole
+        || ActionCheck.attr(node, kAXSubroleAttribute) as? String == kAXSecureTextFieldSubrole
+      {
+        continue
+      }
+      if role == kAXButtonRole,
+        ActionCheck.attr(node, kAXTitleAttribute) as? String == title
+      {
+        guard match == nil else { throw Issue("有多处同名按钮，已停止点击。") }
+        guard let rect = bounds(node), !rect.isEmpty, shot.rect.contains(rect),
+          ActionCheck.attr(node, kAXEnabledAttribute) as? Bool == true
+        else { throw Issue("目标按钮不可用或不在窗口内。") }
+        var hit: AXUIElement?
+        guard
+          AXUIElementCopyElementAtPosition(app, Float(rect.midX), Float(rect.midY), &hit)
+            == .success,
+          let hit, CFEqual(hit, node)
+        else { throw Issue("目标按钮位置无法核对。") }
+        match = rect
+      }
+      nodes += ActionCheck.attr(node, kAXChildrenAttribute) as? [AXUIElement] ?? []
+    }
+    return match
   }
 
   // Reject a switched window, covered target or changed control just before dispatch.

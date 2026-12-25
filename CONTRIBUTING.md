@@ -15,6 +15,12 @@ make check
 
 On a Mac with a logged-in desktop and Command Line Tools, run `make test-native`. This opens two temporary AppKit windows and runs Swift guard checks. Use `make run` to launch the app and `make test-desktop` to opt into the cross-process capture test on the workbench. The latter needs Screen Recording permission and uses a loopback model stub. The optional [CI template](docs/ci.yml.example) builds the host on macOS and runs the deterministic Python tests on Linux. It is not active in this release. Model evaluation is optional and separate. Rebuild the offline design with `python tools/build_report.py` after editing its source Markdown.
 
+## When a desktop task fails
+
+Before proposing a fix, preserve the smallest safe reproduction and trace the corresponding path at a pinned upstream revision. Start with MiniSkydive for execution, interruption and retries, then check Freefall and StarDive for native targeting and dispatch. Compare the actual observation, coordinate system, target, action and postcondition. Record the missing behavior or deliberate difference and link the source. If the failing feature is specific to DeepDive, identify the closest comparable behavior and the limits of the comparison.
+
+Add a regression that distinguishes the failure from success. Rerun the affected task in isolation, verifying its effect in the target app. Never replay a write to diagnose an uncertain outcome. See the [search and interruption case study](docs/desktop.md#失败复盘与上游对照).
+
 ## Change review
 
 - Include a minimal failing test for a new recovery case. Cover the final state and effects on unrelated items.

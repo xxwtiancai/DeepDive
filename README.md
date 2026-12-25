@@ -8,9 +8,10 @@
 </div>
 
 <p align="center">
-<a href="https://xxwtiancai.github.io/DeepDive/demo-bbbf6683e764.html"><img width="800" src="docs/assets/desktop-bbbf6683e764.jpg" alt="Watch the macOS demo · 0:21"></a><br>
-<a href="https://xxwtiancai.github.io/DeepDive/demo-bbbf6683e764.html"><strong>▶ Watch the macOS demo · 0:21</strong></a>　·　<a href="https://xxwtiancai.github.io/DeepDive/assets/deepdive-bbbf6683e764.mp4">MP4</a><br>
-With one approval, DeepSeek Flash uses Calculator, writes an itemized breakdown in TextEdit and verifies the total.
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html#search"><img width="800" src="docs/assets/research-fbea78439a15.jpg" alt="Change the task mid-search · 0:35"></a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html#search"><strong>▶ Change the task mid-search · 0:35</strong></a> · <a href="https://xxwtiancai.github.io/DeepDive/assets/research-fbea78439a15.mp4">MP4</a><br>
+DeepSeek Flash searches GitHub in Scout. Pause, type a correction and reauthorize. DeepDive writes only the second result to TextEdit, with its star count and a short Chinese summary.<br><br>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html#pdf">Check a three-page PDF</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html#relay">Route a delivery</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html#expenses">Itemize expenses</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html#courier">Sort orders</a> · <a href="docs/desktop.md#复现桌面演示">Reproduction notes</a>
 </p>
 
 ## Run the desktop app

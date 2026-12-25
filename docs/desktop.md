@@ -66,6 +66,7 @@ Apple Silicon Mac 安装 uv 后执行 `make voice`，再运行 `make run`。这�
 1. 在「视觉模型」中配置支持图片的 Chat Completions 服务。主模型支持 SSE，复核模型需能输出 JSON，两者共用地址和密钥。复核模型留空即沿用主模型。默认每轮 80 步，可设为 10 到 150 步。模型调用数包含额外复核，最多 210 次，每轮最长一小时。
 2. 选择「连续」和起始应用。需要跨应用时点「添加应用」。只选择允许服务看到的应用。起始窗口展示预览，其他应用首次切换时绑定其最前面的可见普通窗口。连续模式不支持框选。每次恢复都会重新申请授权。
 3. 默认开启「自动执行」。点一次「授权并开始」，本轮可以切换已选应用、移动指针、滚动、使用导航键、点击可识别的导航控件、操作已归零的系统计算器、在访达空白搜索框进行简单搜索，以及填写系统文本编辑中已聚焦的空白正文。关闭该开关可逐次审阅输入。
+   - 任务以 `搜索「关键词」` 开头时，初次授权界面会显示搜索词。仅允许在起始应用的空白原生搜索框中自动输入一次相同的简单关键词。切换应用、输入或改要求后不再沿用这次许可。
    - 发送、付款、删除、保存、授权等控件，可能提交或修改数据的快捷键，以及双击、右键、拖动、未知按钮和其他普通文本输入，需要单次确认。模型指令本身无法授予权限。
    - 不自动覆盖现有文本，不填写密码框。派发前再次检查目标窗口、控件和风险。目标变动或无法验证写入时暂停，避免重复操作。
 4. 「语音打断」默认关闭。系统听写收到首段识别文本后暂停，本地语音包检测到人声时暂停。可说「暂停」「停止」或补充要求，改口后需重新确认共享。紧急停止请按 **⌃ ⌥ .**。
@@ -76,9 +77,41 @@ Apple Silicon Mac 安装 uv 后执行 `make voice`，再运行 `make run`。这�
 
 ### 复现桌面演示
 
+[五段任务实录](https://xxwtiancai.github.io/DeepDive/tasks.html#search)可单独选择或连续播放。前三段使用真实 DeepSeek Flash，录制整个桌面，保留授权、操作和复核，只剪短等待时间（含连接重试）。视频时长不能用作运行耗时。录屏范围与模型接收的授权窗口不同。所有写入均使用空白测试文稿。
+
+#### 网页搜索中途改任务
+
+1. 执行 `bash tools/scout/run.sh`。Scout 是随仓库提供的 WebKit 测试浏览器，使用临时网站数据，只允许向 github.com 发起 HTTPS GET 导航。搜索框按星数降序打开真实的 GitHub 搜索页。它不向模型传递网页结构，也不预填搜索结果。
+2. 在「文本编辑」新建空白文稿。选择「连续」，起始应用选 Scout，添加「文本编辑」。确保搜索框有焦点，输入下面的任务，保留关键词两侧的直角引号。
+
+   ```text
+   搜索「SwiftUI」，用顶部输入框并点搜索，把前三名写到文本编辑
+   ```
+
+3. 授权开始，等到提交搜索后点「暂停」。输入「改成只写搜索结果第二名，分行写仓库名、星数和一句中文简介」。重新授权后，检查它能否沿用当前结果页，且没有写入第一名或第三名。
+4. [实录](https://xxwtiancai.github.io/DeepDive/tasks.html#search)中，录制时的第二名是 `dkhamsing/open-source-ios-apps`，页面显示 54.1k 星。文本编辑仅有这一条记录及其简介，排名和星数以每次运行时的页面为准。中断通过点击和键盘输入完成。
+
+#### 跨页核对与路线规划
+
+- [三页 PDF](https://xxwtiancai.github.io/DeepDive/tasks.html#pdf)　用「预览」打开[活动通知样本](https://xxwtiancai.github.io/DeepDive/assets/Fieldnotes.pdf)，切到单页视图，关闭边栏，回到第一页。添加有空白文稿的「文本编辑」。输入「用右方向键读完三页通知，在文本编辑分行写最终日期、场地、签到和开场时间」。检查是否保留 6 月 14 日，改用溪谷礼堂，按新开场时间 19:15 倒推 19:00 签到。实录中写完又回到前两页复核，共 7 个动作、4 次复核。
+- [避障取件](https://xxwtiancai.github.io/DeepDive/tasks.html#relay)　用 `bash tools/relay/run.sh` 打开本项目的独立键盘测试窗口，输入「用方向键控制小车，避开山峰，先取件再送到终点，走最短路线」。按棋盘自身记录判定。实录走了 6 步，零碰撞，已取件并送达。取件和送达各至少需要 3 步。可用 `bash tools/relay/run.sh --check` 单独验证规则。
+- [订单分拣](https://xxwtiancai.github.io/DeepDive/tasks.html#courier)　早期 Courier 基准只录制测试窗口，由测试程序确认动作。详见[独立评分和干预说明](https://github.com/xxwtiancai/DeepDive/blob/main/docs/courier.md)。
+
+#### 失败复盘与上游对照
+
+| 观察 | 参考实现和 DeepDive 的处理 |
+|---|---|
+| 首次搜索输入成功，但没有提交 | DeepDive 的 `click_text` 只从 OCR 中找唯一标签，漏掉了原生「搜索」按钮。[MiniSkydive 的提示](https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/src/skydive_agent/agent/prompts.py#L76)用截图像素定位，无法直接套到 DeepDive 的归一化坐标和文字点击上。参考 [Freefall 的定位顺序](https://github.com/walidboulanouar/freefall/blob/75d63e7e1f99df2296146b94af78bedbc91690fe/src/freefall/live/resolve.py#L1-L10)，现在先找聚焦窗口中唯一同名、可用且中心命中的原生按钮，未找到再查 OCR。遇到重名直接停止。参考 [StarDive 的安全字段过滤](https://github.com/starixs/StarDive/blob/5d682a2a044f5240fd47ad70bda23eaaec137cf5/app/Sources/FreefallClient/LiveSupport.swift#L90-L102)，跳过密码控件及其子树，也跳过网页内容树。 |
+| 改要求后不能重做已完成的动作 | [MiniSkydive 中断路径](https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/src/skydive_agent/agent/runtime.py#L1295-L1307)保留已经执行的指令。DeepDive 暂停时关闭工作进程，保留宿主已记录的动作，追加新要求，重新授权并读取当前画面。旧动作队列不会恢复。 |
+| 网络连接重试 | [MiniSkydive 的流式回退](https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/src/skydive_agent/llm/client.py#L284-L288)检查是否已产生内容。DeepDive 只在连接失败或开始读流前收到特定 HTTP 状态时有限重试，使用原端点，不重放中断的动作流。 |
+
+录制搜索成功时已启用原生按钮兜底。对照上游后又将顺序改成优先原生按钮。要单独验证最终顺序，先运行 `make app`，再打开 `bash tools/scout/run.sh --offline`，在另一终端执行 `build/DeepDive.app/Contents/MacOS/DeepDive --check --scout-fixture`。该测试需要屏幕录制和辅助功能权限，给 OCR 一个错误的同名位置，检查是否仍定位到真实的原生按钮。不访问模型，也不提交搜索。
+
+#### 计算器与文本编辑
+
 打开系统计算器，切换到基础模式并归零。在文本编辑中新建空白文稿。回到计算器，展开 DeepDive 并选「连续」，将文本编辑添加为第二个应用。输入「用计算器算6份128元餐费加45元运费，在文本编辑分行写明细和总价」。
 
-[观看桌面实录](https://xxwtiancai.github.io/DeepDive/demo-bbbf6683e764.html)。点「授权并开始」后，DeepDive 逐键点击 6 × 128 + 45 和等号，读取 813，切换到文本编辑并写入三行费用明细。写入后读回正文，复核后直接显示结果。演示没有保存文稿。真实 DeepSeek Flash 共响应 5 次，完成 3 个动作和 1 次复核，授权后没有人工干预。视频只剪短了授权前的停顿。
+[观看桌面实录](https://xxwtiancai.github.io/DeepDive/tasks.html#expenses)。点「授权并开始」后，DeepDive 逐键点击 6 × 128 + 45 和等号，读取 813，切换到文本编辑并写入三行费用明细。写入后读回正文，复核后直接显示结果。演示没有保存文稿。真实 DeepSeek Flash 共响应 5 次，完成 3 个动作和 1 次复核，授权后没有人工干预。视频只剪短了授权前的停顿。
 
 如需临时测试，构建后可运行 `build/DeepDive.app/Contents/MacOS/DeepDive --temporary-deepseek`。在安全输入框填写密钥，仅本次进程的连续模式使用，限官方 DeepSeek Flash，默认关闭本轮历史记录，每轮最多 36 次模型请求。退出应用后不会保留临时密钥。
 

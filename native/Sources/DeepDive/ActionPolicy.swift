@@ -45,9 +45,26 @@ enum ActionRisk: Equatable {
     return .review("不能确定此控件的操作后果，请核对目标。")
   }
 
+  // Only a literal in the user's initial instruction can be approved in advance.
+  // Never infer a query from a web page, a model proposal or an earlier run.
+  static func searchTerm(_ goal: String) -> String? {
+    guard goal.hasPrefix("搜索「"), !goal.contains("\n"),
+      let end = goal.firstIndex(of: "」")
+    else { return nil }
+    let term = String(goal[..<end].dropFirst(3))
+    guard (1...40).contains(term.count),
+      term.trimmingCharacters(in: .whitespaces) == term,
+      term.allSatisfy({ $0.isLetter || $0.isNumber || $0 == " " }),
+      input(
+        role: kAXTextFieldRole, subrole: kAXSearchFieldSubrole, empty: true, textEdit: false,
+        text: term, approvedTerm: term) == .routine
+    else { return nil }
+    return term
+  }
+
   static func input(
     role: String, subrole: String, empty: Bool, textEdit: Bool, text: String,
-    localSearch: Bool = false
+    localSearch: Bool = false, approvedTerm: String? = nil
   )
     -> Self
   {
@@ -57,7 +74,8 @@ enum ActionRisk: Equatable {
       return .blocked("焦点不在普通输入框。")
     }
     if textEdit && role == kAXTextAreaRole { return .routine }
-    if localSearch, subrole == kAXSearchFieldSubrole, role == kAXTextFieldRole,
+    if localSearch || approvedTerm == text, subrole == kAXSearchFieldSubrole,
+      role == kAXTextFieldRole,
       text.rangeOfCharacter(from: .controlCharacters) == nil,
       text.count <= 120, !text.contains("@"),
       text.range(
@@ -122,7 +140,7 @@ struct ActionCheck {
 }
 
 extension LiveAction {
-  @MainActor func assess(in frame: Shot) throws -> ActionCheck {
+  @MainActor func assess(in frame: Shot, approvedTerm: String? = nil) throws -> ActionCheck {
     switch verb {
     case "open_app", "move", "scroll": return ActionCheck(risk: .routine)
     case "calculate":
@@ -166,7 +184,8 @@ extension LiveAction {
         empty: (ActionCheck.attr(element, kAXValueAttribute) as? String) == "",
         textEdit: ActionCheck.isTextEdit(frame), text: text,
         localSearch: frame.target.bundle == "com.apple.finder"
-          && frame.target.app?.bundleURL?.path == "/System/Library/CoreServices/Finder.app")
+          && frame.target.app?.bundleURL?.path == "/System/Library/CoreServices/Finder.app",
+        approvedTerm: approvedTerm)
     } else {
       let labels = [
         kAXTitleAttribute, kAXDescriptionAttribute, kAXHelpAttribute, kAXIdentifierAttribute,

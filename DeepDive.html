@@ -17,8 +17,8 @@
 <nav aria-label="章节"><strong>DeepDive</strong><small>方案评审　/　v2.0</small><a href="#s01"><span>01</span>长程任务目标</a><a href="#s02"><span>02</span>研究证据</a><a href="#s03"><span>03</span>运行时架构</a><a href="#s04"><span>04</span>规划与记忆</a><a href="#s05"><span>05</span>实时交互</a><a href="#s06"><span>06</span>核验与恢复</a><a href="#s07"><span>07</span>模型与预算</a><a href="#s08"><span>08</span>评测与门槛</a><a href="#s09"><span>09</span>实施计划</a><a href="#s10"><span>10</span>技术附录</a></nav>
 <main>
 <header><small>DESIGN REVIEW　/　2026.12.25</small><h1>DeepDive</h1><h2>macOS 长程计算机操作方案</h2><figure style="margin:0 0 26px">
-<video controls playsinline preload="metadata" aria-label="DeepDive 跨应用桌面实录" style="display:block;width:100%;aspect-ratio:16/9;border-radius:12px;background:#101826" poster="docs/assets/desktop-bbbf6683e764.jpg" src="docs/assets/deepdive-bbbf6683e764.mp4"></video>
-<figcaption><a href="https://xxwtiancai.github.io/DeepDive/demo-bbbf6683e764.html">macOS 桌面实录 · 21 秒</a>　一次授权后，DeepSeek Flash 操作计算器，将费用明细写入文本编辑，自动复核总价。</figcaption>
+<video controls playsinline preload="metadata" aria-label="DeepDive 跨应用桌面实录" style="display:block;width:100%;aspect-ratio:16/9;border-radius:12px;background:#101826" poster="docs/assets/research-fbea78439a15.jpg" src="docs/assets/research-fbea78439a15.mp4"></video>
+<figcaption><a href="https://xxwtiancai.github.io/DeepDive/tasks.html#search">五段 macOS 实录 ↗</a>　搜索 GitHub，中途更改要求，再把第二名写入「文本编辑」。</figcaption>
 </figure><p><strong>用户给一个目标，DeepDive 自己查清现场、制定计划、跨应用操作、核对交付，并在中断后接着做。</strong> 首版最重要的指标是陌生长任务在没有人工代做时的严格成功率。一次示范学习和流程回放留到第二阶段。把录制器、示范数据、工作流库全部移除，第一阶段仍须独立运行。</p>
 <p><strong>M0.1 实现进度。</strong> 现已用本地小模型在两扇自有 AppKit 窗口完成首批诊断。逐行策略 0/6，结构化策略 4/6，两个 DONE 目标因模型条件与原指令冲突而停止。90 行 TODO 任务调用模型 3 次、执行 132 次控件动作。详见<a href="#source-m0-jsonl">配对结果</a>。这些实验使用合成数据，未接入第三方应用。以下架构与里程碑描述研发目标。</p>
 <p><strong>可行性判断。</strong> 可以用现有多模态模型和 macOS 原生接口开发受限原型，无需自行训练大模型。最难的是判断源数据是否已经读全、跨应用关联是否正确、写入结果能否核实。若界面没有提供足够证据，系统只能交付部分结果并说明缺口。Courier 实测中，DeepSeek Flash 在单个模拟窗口连续点击 25 次，完成了分拣和派送。真实跨应用任务仍需单独验证。</p></header>
@@ -1147,7 +1147,7 @@ event(run_id, seq, epoch, item_key, kind, evidence_ref, monotonic_time)
 <p><strong>计数口径。</strong> 90 行 TODO 中，60 项应处理，其中 1 项已经存在。59 次填入、59 次保存和 14 次翻页合计 132 个原生控件动作。模型只调用 3 次。DONE 的两次 plan 在提取后被标签检查拦截，运行未返回统计对象，原始记录保留拦截原因。不能从这六组条件推断通用成功率。</p>
 <p><strong>失败分析。</strong> 逐行模型容易在没有合格项时继续选行。结构化策略减少了这种问题，但模型可能把 DONE 读成 TODO。程序阻止了不符合字面约束的写入，任务仍失败。下一轮需增加未见改写、否定条件和信息不完整的目标，并将未知条件与无需筛选区分开。</p>
 <h2>如何复现</h2>
-<p>先按 <a href="#source-README-md">README</a> 安装 local 依赖、构建原生程序并准备模型。每次对照使用新目录。模型和系统版本可能影响复现结果。</p>
+<p>先按 <a href="docs/workbench.md">工作台安装说明</a> 安装 local 依赖、构建原生程序并准备模型。每次对照使用新目录。模型和系统版本可能影响复现结果。</p>
 <pre><code class="language-sh">mkdir -p runs
 python tools/compare.py runs/paired --model models/qwen2.5-1.5b-instruct-q4_k_m.gguf &gt; runs/paired.jsonl
 </code></pre>
@@ -1499,77 +1499,6 @@ for (label,quality) in [(&quot;full1920&quot;,0.60),(&quot;overview1280&quot;,0.
 1280,17,914,135,585,7.031,56.642416
 960,17,914,33,94,4.317833,14.585334
 640,17,185,173,185,3.50725,12.124875
-</pre></details><details id="source-README-md"><summary>README.md</summary><pre># DeepDive
-
-**A macOS runtime for long-horizon computer use.** DeepDive explores how a desktop agent can keep track of unfinished work, verify each write and resume after an interruption.
-
-[简体中文](README.zh-CN.md) · [Design](DeepDive.md) · [Experiments](docs/m0.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)
-
-**M0.1 · Experimental.** This first runnable version operates two AppKit windows it owns. It reads synthetic records, adds matching reminders and checks the result against an independent grader. It cannot control arbitrary applications or modify your real reminders. No recorded demonstrations are needed.
-
-&lt;p align=&quot;center&quot;&gt;
-  &lt;img src=&quot;docs/assets/inbox.jpg&quot; width=&quot;48%&quot; alt=&quot;Inbox showing six synthetic records with IDs, titles, status and priority&quot;&gt;
-  &lt;img src=&quot;docs/assets/reminders.jpg&quot; width=&quot;48%&quot; alt=&quot;Reminders after processing the first page, preserving the existing entries&quot;&gt;
-&lt;/p&gt;
-
-## Try it on a Mac
-
-Requires macOS 14+, Xcode Command Line Tools with Swift 5.9+, Python 3.11+ and a logged-in desktop.
-
-```sh
-git clone https://github.com/xxwtiancai/DeepDive.git
-cd DeepDive
-make demo
-```
-
-This runs a **scripted control** with 18 records and no model. The windows close when the run ends. Look for `&quot;strict&quot;: true` in the final line. Each run creates a new folder under `runs/`. Click Stop in the workbench or press Ctrl+C in the terminal to interrupt it.
-
-## Run with a local language model
-
-The example uses [Qwen2.5-1.5B-Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) via llama.cpp. The weights are downloaded separately (about 1.1 GB). The runtime uses structured control observations. Inference stays local.
-
-```sh
-make build
-python3 -m venv .venv
-source .venv/bin/activate
-CMAKE_ARGS=&quot;-DGGML_METAL=ON&quot; python -m pip install -e &#x27;.[local]&#x27;
-mkdir -p models
-model=models/qwen2.5-1.5b-instruct-q4_k_m.gguf
-curl -fL --retry 2 &quot;https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/${model##*/}&quot; -o &quot;$model&quot;
-echo &quot;6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e  $model&quot; | shasum -a 256 -c -
-
-deepdive init runs/todo --case todo --rows 90
-deepdive run runs/todo --policy plan --model &quot;$model&quot;
-deepdive grade runs/todo
-```
-
-Use a new directory for each goal or policy. Repeat the same `run` command to resume. For custom goals, replace `--case todo` with `--goal &quot;Add reminders for all HIGH priority TODO items&quot;`. Only positive combinations of explicit status and priority labels are supported in plan mode. Custom results require manual review.
-
-## What we measured
-
-On one 90-row TODO task, plan mode made three model calls and dispatched **132 native control actions**. After 59 new reminders and 14 page changes, the final list contained exactly the expected 61 items. A separate recovery run interrupted after save 25 resumed with 34 writes and no duplicates.
-
-| Policy | Model&#x27;s job | Strict passes |
-|---|---|---:|
-| `step` | Select each visible record or navigation action | 0 / 6 |
-| `plan` | Extract filters, then let a task-specific executor apply them | 4 / 6 |
-| `control` | None. Fixed TODO rule for regression tests | Outside comparison |
-
-The small model over-selected records in step mode. In plan mode it misread DONE twice and the guard stopped both runs before writing. These are single-seed diagnostics on a fixed interface. They do **not** establish general desktop autonomy. [Raw results](research/m0.jsonl) · [Reproduction and limitations](docs/m0.md)
-
-## Inside the runtime
-
-- [Swift host](native/Sources/DeepDiveHost/main.swift) owns the controls, view versions, JPEG export and local stop handling.
-- [Python runtime](src/deepdive/runtime.py) records intended writes in SQLite before dispatch and verifies them by reading back the destination. Missing or ambiguous effects stop the run.
-- [Local inference](src/deepdive/model.py) constrains decisions to available choices. [Grading](src/deepdive/bench.py) checks missing, duplicate and unrelated items separately from model decisions.
-
-Run `make test` for portable tests and `make test-native` for AppKit integration. The [roadmap](docs/03-evaluation.md) covers independent applications, changing goals and broader benchmarks. Demonstration learning is deferred until the core passes its long-horizon evaluations.
-
-## Sponsored by OpenAI
-
-OpenAI provided the maintainer with a six-month subscription for open-source contributors, used to develop DeepDive. This is an independent community project.
-
-[MIT license](LICENSE) · [Security and privacy](SECURITY.md)
 </pre></details>
 </main></div>
 <script>

@@ -161,7 +161,8 @@ struct Island: View {
   private var pilotTask: some View {
     VStack(alignment: .leading, spacing: 10) {
       if s.phase == .busy {
-        Text(s.goal).font(.system(size: 14, weight: .medium)).lineLimit(2)
+        Text(s.goal.components(separatedBy: "\n更新：").last ?? s.goal)
+          .font(.system(size: 14, weight: .medium)).lineLimit(2)
           .frame(maxWidth: .infinity, alignment: .leading)
         Text(s.status).font(.system(size: 14, weight: .medium, design: .rounded))
           .foregroundStyle(ice).monospacedDigit().lineLimit(2)

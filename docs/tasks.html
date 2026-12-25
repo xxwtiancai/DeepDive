@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>DeepDive · 五段 macOS 任务实录</title>
+<meta name="description" content="从 GitHub 搜索到本地文稿，途中暂停并更改要求。另有跨页核对、路线规划、费用计算和订单分拣。">
+<meta property="og:image" content="https://xxwtiancai.github.io/DeepDive/assets/research-fbea78439a15.jpg">
+<link rel="icon" href="assets/deepdive.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 45% 0%,#191c29,transparent 69%),#090a0e;color:#f7f8ff;font:14px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{width:min(94vw,1480px,max(840px,calc((100svh - 217px) * 16 / 9)));margin:auto;padding:20px 0 28px}
+header,nav,h1,.caption,label{display:flex;align-items:center}
+header,.caption{justify-content:space-between;gap:12px}
+header{margin:0 2px 15px}
+h1{gap:8px;font-size:19px;letter-spacing:-.5px;font-weight:620;margin:0}
+nav{gap:22px}
+a{color:#b7bac9;text-decoration:none}
+a:hover,a:focus-visible{color:#fff}
+a:focus-visible,input:focus-visible{outline:2px solid #9ccfff;outline-offset:4px}
+video{display:block;width:100%;aspect-ratio:16/9;background:#10121a;border-radius:clamp(10px,1.5vw,20px);box-shadow:0 16px 62px #0006,0 0 0 1px #ffffff18}
+video:fullscreen{border-radius:0}
+.caption{margin:15px 2px 19px;color:#c0c3d0}
+p{margin:0}
+label{gap:7px;color:#adb0be;white-space:nowrap;cursor:pointer;font-size:13px}
+input{margin:0;accent-color:#9bcfff}
+.tasks{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+.tasks a{display:flex;align-items:center;gap:11px;padding:7px;border-radius:12px;border:1px solid #ffffff12;background:#ffffff04;min-width:0}
+.tasks img{border-radius:6px;width:38%;aspect-ratio:16/9;object-fit:cover}
+.tasks strong{color:#e4e6ee;font-weight:550;display:block;white-space:nowrap}
+.tasks small{font-size:12px;font-variant-numeric:tabular-nums;color:#979baa}
+.tasks a:hover{background:#ffffff0b}
+.tasks [aria-current=true]{border-color:#9abfff99;background:#9abfff12}
+.tasks [aria-current=true] strong{color:#bde4ff}
+@media(prefers-reduced-motion:no-preference){.tasks a{transition:background .18s,border-color .18s}}
+@media(max-width:1050px){.tasks a{gap:7px;font-size:13px}.tasks img{width:32%}}
+@media(max-width:885px){main{width:94vw}.tasks{grid-template-columns:repeat(3,1fr)}.tasks img{width:38%}}
+@media(max-width:620px){main{padding-top:14px}nav{gap:13px;font-size:13px}.caption{align-items:flex-start;font-size:13px;margin-bottom:14px}.tasks{grid-template-columns:repeat(2,1fr)}.tasks a{gap:8px;padding:6px}.tasks img{width:35%}.tasks strong{white-space:normal}.tasks small{font-size:11px}}
+@media(max-height:480px) and (orientation:landscape){header{display:none}main{width:min(100vw,177.77svh);padding:0}video{border-radius:0}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1><img width="34" height="34" src="assets/deepdive.png" alt="">DeepDive</h1>
+<nav><a id="download" href="assets/research-fbea78439a15.mp4" download>下载 MP4</a><a href="https://github.com/xxwtiancai/DeepDive">GitHub ↗</a></nav>
+</header>
+<video controls muted playsinline preload="metadata" poster="assets/research-fbea78439a15.jpg" src="assets/research-fbea78439a15.mp4" aria-describedby="summary" aria-label="网页搜索与中途改任务">
+<a href="assets/research-fbea78439a15.mp4">播放桌面实录</a>
+</video>
+<div class="caption">
+<p id="summary" aria-live="polite">在 GitHub 搜索 SwiftUI，暂停后改为只写第二名，将仓库名、星数和中文简介写入「文本编辑」。</p>
+<label><input type="checkbox" id="chain">连续播放</label>
+</div>
+<nav class="tasks" aria-label="选择任务">
+<a href="assets/research-fbea78439a15.mp4" data-id="search" aria-current="true"><img src="assets/research-fbea78439a15.jpg" alt=""><span><strong>中途改任务</strong><small>00:35</small></span></a>
+<a href="assets/notice-00052cb28d9f.mp4" data-id="pdf" data-info="翻阅三页 PDF，合并场地与时间变更，写出签到和开场时间，再返回原文复核。"><img src="assets/notice-00052cb28d9f.jpg" alt=""><span><strong>跨页核对通知</strong><small>00:36</small></span></a>
+<a href="assets/delivery-0c71f718bff1.mp4" data-id="relay" data-info="在 Relay 测试窗口中用方向键绕开山峰，先取件再送达。共走 6 步，零碰撞。"><img src="assets/delivery-0c71f718bff1.jpg" alt=""><span><strong>避障取件</strong><small>00:26</small></span></a>
+<a href="assets/deepdive-bbbf6683e764.mp4" data-id="expenses" data-info="用计算器算出餐费和运费，在「文本编辑」中分行写出明细并复核总价 813 元。"><img src="assets/desktop-bbbf6683e764.jpg" alt=""><span><strong>费用明细</strong><small>00:21</small></span></a>
+<a href="assets/courier.mp4" data-id="courier" data-info="Courier 测试窗口实录。记住 6 份订单，在多次改动后完成 18 次分拣和 6 次派送，独立评分 1000 分。"><img src="assets/courier.jpg" alt=""><span><strong>订单分拣</strong><small>01:02</small></span></a>
+</nav>
+</main>
+<script>
+const movie = document.querySelector('video');
+const clips = [...document.querySelectorAll('.tasks a')];
+const summary = document.querySelector('#summary');
+const download = document.querySelector('#download');
+const chain = document.querySelector('#chain');
+const autoplay = !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData;
+chain.checked = autoplay;
+clips[0].dataset.info = summary.textContent;
+let current = -1;
+function select(index, play) {
+  const clip = clips[index];
+  if (current !== index) {
+    current = index;
+    clips.forEach((item, i) => item.setAttribute('aria-current', String(i === index)));
+    const title = clip.querySelector('strong').textContent;
+    document.title = 'DeepDive · ' + title;
+    summary.textContent = clip.dataset.info;
+    movie.setAttribute('aria-label', title);
+    download.href = clip.dataset.video;
+    if (movie.src !== download.href) {
+      movie.poster = clip.querySelector('img').src;
+      movie.src = download.href;
+      movie.load();
+    }
+  } else {
+    movie.currentTime = 0;
+  }
+  if (play) movie.play().catch(() => {});
+}
+function fromLocation() {
+  select(Math.max(0, clips.findIndex(c => c.hash === location.hash)), autoplay);
+}
+clips.forEach((clip, i) => {
+  clip.dataset.video = clip.href;
+  clip.href = '#' + clip.dataset.id;
+  clip.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (location.hash !== clip.hash) history.pushState(null, '', clip.hash);
+    select(i, true);
+  });
+});
+window.addEventListener('hashchange', fromLocation);
+movie.addEventListener('ended', () => {
+  if (chain.checked && current + 1 < clips.length) {
+    history.replaceState(null, '', clips[current + 1].hash);
+    select(current + 1, true);
+  }
+});
+fromLocation();
+</script>
+</body>
+</html>

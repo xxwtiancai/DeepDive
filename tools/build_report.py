@@ -37,6 +37,9 @@ def ref(m):
         return m[0]
     if re.match(r'(docs/)?\d\d-.*md$',p):
         return 'href="#appendix-'+Path(p).name[:2]+'"'
+    # Guides outside the numbered design appendices remain linked in the repo.
+    if p.endswith('.md') and (root / 'docs' / p).is_file() and '/' not in p:
+        return 'href="docs/'+p+'"'
     path=Path(p.removeprefix('../'))
     if not path.is_file():
         raise ValueError(path)
@@ -62,7 +65,7 @@ for i in range(1,len(sections),3):
     nav+=f'<a href="#s{key}"><span>{key}</span>{titles[int(key)-1]}</a>'
     main+=f'<section id="s{key}"><h2><em>{key}</em>{title}</h2>{md(body,key)}</section>'
 for p in sorted(Path('docs').glob('*.md')):
-    if p.name == '04-demonstration.md':
+    if p.name == '04-demonstration.md' or not re.match(r'^(?:[0-9]{2}-|m0[.])', p.name):
         continue
     title,body=p.read_text().split('\n',1)
     key=p.name[:2]
