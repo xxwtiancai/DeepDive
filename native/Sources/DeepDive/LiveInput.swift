@@ -185,6 +185,25 @@ struct LiveAction {
     overlay.clearInk()
     panel?.level = .floating
   }
+  // MiniSkydive api/skydive_session.py circle path, in screen points.
+  static func circlePoints(_ size: CGSize) -> [[Double]] {
+    let radius = min(size.width, size.height) * 0.12
+    return (0...36).map { i in
+      let angle = Double(i) * 2 * .pi / 36
+      let x = size.width / 2 + radius * cos(angle)
+      let y = size.height / 2 + radius * sin(angle)
+      return [(x * 10).rounded() / 10, (y * 10).rounded() / 10]
+    }
+  }
+  func drawCircle() throws {
+    install()
+    guard extent.width > 0, extent.height > 0 else { throw Issue("找不到主屏幕。") }
+    overlay.applyInk(
+      InkDrawInstruction(
+        shape: "pen", color: "gold", ttlMs: 6000, text: "", points: Self.circlePoints(extent),
+        frameWidth: extent.width, frameHeight: extent.height, width: 5,
+        x: extent.width / 2, y: extent.height / 2))
+  }
   func annotate(_ action: LiveAction, in frame: Shot) throws {
     install()
     let p = try action.location(in: frame)

@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import LocalAuthentication
 
 struct Decision: Codable {
   let action: String
@@ -46,7 +47,10 @@ struct Service: Equatable {
       kSecAttrAccount as String: origin,
     ]
   }
+  private static let keychainLock = NSLock()
   func saveKey(_ value: String) throws {
+    Self.keychainLock.lock()
+    defer { Self.keychainLock.unlock() }
     let data = Data(value.utf8)
     var q = keyQuery
     var status = SecItemUpdate(q as CFDictionary, [kSecValueData as String: data] as CFDictionary)
@@ -57,17 +61,58 @@ struct Service: Equatable {
     guard status == errSecSuccess else { throw Issue("钥匙串写入失败。") }
   }
   func clearKey() throws {
+    Self.keychainLock.lock()
+    defer { Self.keychainLock.unlock() }
     let s = SecItemDelete(keyQuery as CFDictionary)
     guard s == errSecSuccess || s == errSecItemNotFound else { throw Issue("钥匙串删除失败。") }
   }
-  func key() throws -> String? {
+  static let locked = "模型密钥需要授权。请在「设置 → 视觉模型」点「授权读取密钥」。本机指令不受影响。"
+
+  func readQuery(interactive: Bool) -> [String: Any] {
     var q = keyQuery
     q[kSecReturnData as String] = true
+    if !interactive {
+      let context = LAContext()
+      context.interactionNotAllowed = true
+      q[kSecUseAuthenticationContext as String] = context
+    }
+    return q
+  }
+
+  func key(interactive: Bool = false) throws -> String? {
+    Self.keychainLock.lock()
+    defer { Self.keychainLock.unlock() }
+    let q = readQuery(interactive: interactive)
+    // Existing credentials are in the file-based login keychain. Its legacy
+    // ACL prompts are separate from LAContext. Restore the previous policy
+    // immediately after the synchronous lookup, including on failure.
+    var allowed = DarwinBoolean(false)
+    if !interactive {
+      guard SecKeychainGetUserInteractionAllowed(&allowed) == errSecSuccess,
+        SecKeychainSetUserInteractionAllowed(false) == errSecSuccess
+      else { throw Issue(Self.locked) }
+    }
+    defer {
+      if !interactive { SecKeychainSetUserInteractionAllowed(allowed.boolValue) }
+    }
     var result: CFTypeRef?
     let status = SecItemCopyMatching(q as CFDictionary, &result)
-    if status == errSecItemNotFound { return nil }
-    guard status == errSecSuccess, let data = result as? Data else { throw Issue("无法读取钥匙串。") }
-    return String(data: data, encoding: .utf8)
+    return try decodeKey(status, result as? Data)
+  }
+
+  func decodeKey(_ status: OSStatus, _ data: Data?) throws -> String? {
+    if status == errSecItemNotFound {
+      if url.host?.lowercased() == "api.deepseek.com" {
+        throw Issue("未找到 DeepSeek 密钥。请在「设置 → 视觉模型」保存密钥。")
+      }
+      return nil
+    }
+    if [errSecInteractionNotAllowed, errSecAuthFailed, errSecUserCanceled].contains(status) {
+      throw Issue(Self.locked)
+    }
+    guard status == errSecSuccess, let data, let key = String(data: data, encoding: .utf8),
+      !key.isEmpty else { throw Issue("无法读取模型密钥。") }
+    return key
   }
 
   func propose(goal: String, trail: [String], image: Data, guidance: Bool) async throws -> Decision

@@ -75,12 +75,19 @@ enum Phase: Equatable {
       }
     }
   }
-  private var localOnly = false
+  @Published private(set) var canOfferPilot = false
+  var drawCircle: (CanvasTools) throws -> Void = { try $0.drawCircle() }
   private var entry: LocalEntry?
   private var voiceTargets: [Target?] = []
   private var directInput = false
   private var spokenInput = false
   private var sharedTask = false
+  private var singlePilotTask = false
+  private func returnToLocal() {
+    guard singlePilotTask else { return }
+    singlePilotTask = false
+    mode = .local
+  }
   var prepareEntry: (Target, String) async throws -> LocalEntry = LocalEntry.prepare
   var launch: (LocalDestination) async throws -> Target? = { try await $0.open() }
   var capture: (Target, CGWindowID?, Bool) async throws -> Shot = {
@@ -122,6 +129,41 @@ enum Phase: Equatable {
   @Published var watching = false
   private var submitted = false
 
+  // In-memory only. A pause stops the worker but does not revoke the grant
+  // for an explicit resume of precisely the same single-window operation.
+  private struct ShareGrant: Equatable {
+    let task: UUID
+    let goal: String
+    let mode: Mode
+    let service: Service
+    let reviewer: String
+    let app: Target
+    let window: CGWindowID
+    let automatic: Bool
+    let archive: Bool
+    let limit: Int
+  }
+  private var grant: ShareGrant?
+  var runPilot: (Pilot, Shot) async throws -> Void = { try await $0.start($1) }
+  private func scope(_ frame: Shot) -> ShareGrant? {
+    guard let active, let connection, target == frame.target, selection == nil,
+      sessionToken == nil, additional.isEmpty, !uncertain, mode != .local else { return nil }
+    if mode == .pilot {
+      // Never re-arm a consumed search or URL permission on a new worker.
+      guard !publicSearch, ActionRisk.searchTerm(goal) == nil,
+        !BrowserVisit.browser(frame.target.bundle) || BrowserVisit.approved(goal).isEmpty,
+        turn < stepLimit else { return nil }
+    }
+    return ShareGrant(task: active, goal: goal, mode: mode, service: connection,
+      reviewer: reviewModel, app: frame.target, window: frame.window, automatic: autoRun,
+      archive: archivesTask, limit: stepLimit)
+  }
+  var resumeTitle: String {
+    if uncertain { return "结束并手动核对" }
+    if grant != nil { return "继续任务" }
+    return mode == .local ? "重试" : "重新观察"
+  }
+
   var live: Bool { [.busy, .consent, .review, .guide, .paused, .verify].contains(phase) }
   var actions: Int { trail.count }
   var heading: String {
@@ -156,7 +198,7 @@ enum Phase: Equatable {
       mute()
       return
     }
-    if live { pause() }
+    if live && phase != .consent { pause() }
     if !live { phase = .idle }
     beginListening(continuous: true)
   }
@@ -281,6 +323,7 @@ enum Phase: Equatable {
   }
   func stop() {
     resetTask(keepMicrophone: false)
+    returnToLocal()
   }
   private func resetTask(keepMicrophone: Bool) {
     cancel()
@@ -308,6 +351,8 @@ enum Phase: Equatable {
     goal = ""
     directInput = false
     sharedTask = false
+    grant = nil
+    canOfferPilot = false
     phase = .idle
   }
   func pause() {
@@ -329,12 +374,13 @@ enum Phase: Equatable {
     store(uncertain ? "需核对" : "已暂停")
   }
   func takeover() {
-    if !watching && [.busy, .review, .consent].contains(phase) { pause() }
+    if !watching && [.busy, .review].contains(phase) { pause() }
   }
   func back() {
     if live {
       stop()
     } else {
+      returnToLocal()
       phase = .idle
       point(nil)
       shot = nil
@@ -344,6 +390,7 @@ enum Phase: Equatable {
     guard !uncertain, phase == .paused || !live else { return }
     additional.removeAll { $0.pid == app.pid }
     target = app
+    grant = nil
     shot = nil
     bound = nil
     selection = nil
@@ -356,8 +403,14 @@ enum Phase: Equatable {
   }
   func choose(_ new: Mode) {
     guard !live else { return }
+    singlePilotTask = false
     mode = new
-    localOnly = new == .local
+  }
+  func offerPilot() {
+    guard phase == .problem, canOfferPilot, mode == .local, draft == goal else { return }
+    mode = .pilot
+    start()
+    singlePilotTask = true
   }
   func start(_ input: String? = nil, spoken: Bool = false) {
     guard !uncertain else {
@@ -367,6 +420,14 @@ enum Phase: Equatable {
     let line = (input ?? draft).trimmingCharacters(in: .whitespacesAndNewlines)
     guard !line.isEmpty else {
       phase = .home
+      return
+    }
+    if !live { returnToLocal() }
+    if LocalCommand.greeting(line) {
+      guard !live else { return }
+      resetTask(keepMicrophone: continuousVoice)
+      draft = ""
+      finish(listening ? "我在听，请说指令。" : "你好，可以试试「打开计算器」。")
       return
     }
     if mode == .festival {
@@ -384,10 +445,12 @@ enum Phase: Equatable {
     let command = LocalCommand.clean(line)
     // A pending sharing prompt has not started a job. A fresh local command
     // may replace it, but must never become part of that model's context.
-    let direct = command.hasPrefix("输入") || LocalCommand.singleApp(command) != nil
-    let useLocal = mode == .pilot && direct &&
-      (!live || (!sharedTask && actions == 0 && pilot == nil && [.consent, .paused].contains(phase)))
-    let revise = !useLocal && live && !goal.isEmpty
+    let pending = !sharedTask && actions == 0 && pilot == nil && [.consent, .paused].contains(phase)
+    let useLocal = (mode == .pilot || mode == .act) && LocalCommand.direct(command)
+      && (!live || pending)
+    // Ambient speech is neither approval nor a revision of an unstarted job.
+    if spoken && phase == .consent && !useLocal { return }
+    let revise = !useLocal && live && !goal.isEmpty && !(pending && phase == .consent)
     let wasShared = sharedTask
     let previousID = active
     let oldGoal = goal
@@ -397,7 +460,7 @@ enum Phase: Equatable {
     let page = lastPage
     let apps = additional
     resetTask(keepMicrophone: continuousVoice || (revise && listening && handsFree))
-    if useLocal { mode = .local }
+    if useLocal { choose(.local) }
     sharedTask = revise && wasShared
     directInput = mode == .local && command.hasPrefix("输入")
     spokenInput = directInput && spoken
@@ -469,6 +532,18 @@ enum Phase: Equatable {
     func after(_ prefix: String) -> String? {
       guard line.hasPrefix(prefix) else { return nil }
       return String(line.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    if LocalCommand.clearsInk(line) {
+      canvas.clear()
+      finish("已清除屏幕标注。")
+      return
+    }
+    if LocalCommand.circle(line) {
+      do {
+        try drawCircle(canvas)
+        finish("已在主屏幕中央画圈，6 秒后消失。")
+      } catch { fail(error.localizedDescription) }
+      return
     }
     if let keyword = after("等待"), !keyword.isEmpty {
       guard let app = target else {
@@ -545,14 +620,11 @@ enum Phase: Equatable {
       inspect { [self] frame in
         finish(frame.text.isEmpty ? "当前窗口未识别到文字。" : frame.text)
       }
-    } else if !localOnly, (try? Service(endpoint, model)) != nil {
-      // A new, unrecognised task may reach the sharing preview only.
-      // An explicit local-only selection never changes mode.
-      mode = .pilot
-      store("进行中")
-      inspect()
     } else {
-      fail(localOnly ? "这条指令需要多步操作，请切换到「连续」。" : "这条指令需要模型。请先配置接口，或输入本机指令，例如「打开计算器」。")
+      canOfferPilot = (try? Service(endpoint, model)) != nil
+      fail(canOfferPilot
+        ? "本机没识别出这个操作。可以换个说法，或选择连续模式。"
+        : "本机没识别出这个操作。试试「打开计算器」或「输入 你好」。")
     }
   }
 
@@ -586,7 +658,7 @@ enum Phase: Equatable {
       }
     }
   }
-  private func inspect(_ handler: ((Shot) throws -> Void)? = nil) {
+  private func inspect(resuming: Bool = false, _ handler: ((Shot) throws -> Void)? = nil) {
     guard let t = target, t.app != nil else {
       fail("请先在悬浮栏选择一个打开的应用。")
       return
@@ -601,7 +673,12 @@ enum Phase: Equatable {
         try handler(frame)
         return
       }
+      if resuming, let grant, grant == scope(frame) {
+        beginShared(frame)
+        return
+      }
       if !submitted {
+        grant = nil
         status = "可拖动框选。将把图像、指令和最近操作发送至 \(connection?.url.host ?? "")。"
         if mode == .pilot {
           let apps = ([t] + additional.filter { $0.pid != t.pid }).map(\.name).joined(
@@ -625,6 +702,11 @@ enum Phase: Equatable {
   }
   func approveShare() {
     guard phase == .consent, let frame = shot else { return }
+    turn = 0
+    grant = scope(frame)
+    beginShared(frame)
+  }
+  private func beginShared(_ frame: Shot) {
     sharedTask = true
     if mode == .pilot, let service = connection {
       let job = Pilot(session: self, service: service, first: frame)
@@ -632,11 +714,23 @@ enum Phase: Equatable {
       status = "正在连接连续执行引擎…"
       phase = .busy
       shot = nil
-      turn = 0
       liveFrames = 0
       reviews = 0
+      let run = runPilot
       work = Task {
-        do { try await job.start(frame) } catch { job.halt(error.localizedDescription) }
+        do {
+          try Task.checkCancellation()
+          try await run(job, frame)
+        } catch {
+          guard job.active else { return }
+          if error.localizedDescription == Service.locked {
+            job.close()
+            pilot = nil
+            fail(Service.locked)
+          } else {
+            job.halt(error.localizedDescription)
+          }
+        }
       }
       return
     }
@@ -705,7 +799,7 @@ enum Phase: Equatable {
         return
       }
       submitted = false
-      if mode == .local { local(goal, spoken: spokenInput) } else { inspect() }
+      if mode == .local { local(goal, spoken: spokenInput) } else { inspect(resuming: true) }
     case .guide:
       trail.append("用户已按指引完成第 \(actions + 1) 步")
       store("进行中")
@@ -789,6 +883,7 @@ enum Phase: Equatable {
     return zip(thumb(a), thumb(b)).filter { abs(Int($0) - Int($1)) > 12 }.count < 10
   }
   func fail(_ text: String) {
+    grant = nil
     if listening && !continuousVoice { mute() }
     if draft.isEmpty && !submitted && !uncertain && actions == 0 && !goal.contains("\n更新：") {
       draft = goal
@@ -803,6 +898,7 @@ enum Phase: Equatable {
     store(uncertain ? "需核对" : "已中断")
   }
   func finish(_ text: String) {
+    grant = nil
     if listening && !continuousVoice { mute() }
     status = text
     phase = .result

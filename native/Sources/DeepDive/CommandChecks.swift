@@ -1,4 +1,6 @@
 import AppKit
+import LocalAuthentication
+import Security
 
 /// Press the actual SwiftUI button in an unpresented panel. No global events.
 @MainActor private func pressComposer(_ session: Session) async throws {
@@ -57,6 +59,9 @@ import AppKit
   s.back()
   var calls = 0
   var captures = 0
+  var window: CGWindowID = 7
+  var starts = 0
+  s.runPilot = { _, _ in starts += 1 }
   var windows = 0
   s.showLibrary = { _ in windows += 1 }
   s.launch = { _ in
@@ -69,7 +74,7 @@ import AppKit
       data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 4,
       space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)!
     return Shot(
-      target: target, window: 0, rect: CGRect(x: 0, y: 0, width: 4, height: 4),
+      target: target, window: window, rect: CGRect(x: 0, y: 0, width: 4, height: 4),
       image: ctx.makeImage()!, jpeg: Data(), marks: [])
   }
   func settle() async throws {
@@ -95,11 +100,40 @@ import AppKit
   s.draft = "打开不存在的应用-!@#"
   s.start()
   guard s.phase == .problem, !s.draft.isEmpty else { throw Issue("lost failed command") }
+  let provider = try Service(s.endpoint, s.model)
+  let contextKey = kSecUseAuthenticationContext as String
+  guard (provider.readQuery(interactive: false)[contextKey] as? LAContext)?.interactionNotAllowed == true,
+    provider.readQuery(interactive: true)[contextKey] == nil
+  else { throw Issue("unexpected authentication UI policy") }
+  do {
+    _ = try provider.decodeKey(errSecInteractionNotAllowed, nil)
+    throw Issue("ignored keychain denial")
+  } catch let error as Issue where error.message == Service.locked {}
+  var circles = 0
+  s.drawCircle = { _ in circles += 1 }
+  let points = CanvasTools.circlePoints(CGSize(width: 800, height: 600))
+  s.start("你好，你好。", spoken: true)
+  guard s.phase == .result, s.active == nil else { throw Issue("greeting started a task") }
+  s.start("在屏幕上画一个圆圈。", spoken: true)
+  guard circles == 1, points.count == 37, points.first == points.last,
+    s.phase == .result, !LocalCommand.clearsInk("清空文件夹") else { throw Issue("overlay route") }
+  s.start("清除标注")
+  guard s.phase == .result else { throw Issue("clear ink") }
   s.draft = "打开浏览器，然后整理资料。"
   s.start()
   try await settle()
+  guard s.phase == .problem, s.canOfferPilot, s.draft == s.goal, s.mode == .local,
+    captures == 0, starts == 0 else { throw Issue("automatic cloud fallback") }
+  s.offerPilot()
+  try await settle()
   guard s.phase == .consent, s.mode == .pilot, s.pilot == nil else {
     throw Issue("missing consent")
+  }
+  let pending = s.goal
+  s.takeover()
+  s.start("请继续说。", spoken: true)
+  guard s.phase == .consent, s.goal == pending, captures == 1, starts == 0 else {
+    throw Issue("permission preview changed on ambient input")
   }
   var values: [String] = []
   s.prepareEntry = { _, value in
@@ -107,7 +141,7 @@ import AppKit
       values.append(value)
     }
   }
-  s.start("帮我在输入框输入“你好”。", spoken: true)
+  s.start("在文本框里，帮我输入着，你好。", spoken: true)
   try await settle()
   guard s.phase == .result, values == ["你好"], s.mode == .local, !s.goal.contains("更新：") else {
     throw Issue("local entry stuck in sharing prompt")
@@ -124,10 +158,51 @@ import AppKit
   s.choose(.local)
   s.start("整理资料")
   guard s.phase == .problem, s.mode == .local else { throw Issue("local-only override ignored") }
-  s.endpoint = ""
+  guard try LocalCommand.literal("输入着，原文", spoken: false) == "着，原文",
+    try LocalCommand.literal("输入「着，原文」", spoken: true) == "着，原文"
+  else { throw Issue("over-normalized literal") }
+  s.choose(.act)
+  s.start("请帮我打开计算器")
+  try await settle()
+  guard s.phase == .result, s.mode == .local, captures == 1 else { throw Issue("act routed to cloud") }
   s.choose(.pilot)
-  guard windows == 0, captures == 1, calls == 3 else { throw Issue("unexpected side effect") }
-  print("Composer passed: local dispatch, retry, consent, explicit local mode, no settings popups")
+  s.start("整理资料")
+  try await settle()
+  guard s.phase == .consent, starts == 0 else { throw Issue("unapproved pilot") }
+  s.next()
+  func awaitJob(_ expected: Int) async throws {
+    for _ in 0..<100 where starts < expected { try await Task.sleep(for: .milliseconds(5)) }
+    guard s.phase == .busy, s.pilot != nil, starts == expected else { throw Issue("pilot count") }
+  }
+  try await awaitJob(1)
+  s.turn = 3
+  s.pause()
+  s.next()
+  try await awaitJob(2)
+  guard s.turn == 3 else { throw Issue("resume reset step limit") }
+  s.pause()
+  window += 1
+  s.next()
+  try await settle()
+  guard s.phase == .consent, starts == 2 else { throw Issue("shared a different window") }
+  s.next()
+  try await awaitJob(3)
+  s.pause()
+  s.endpoint += "/changed"
+  s.next()
+  try await settle()
+  guard s.phase == .consent, starts == 3 else { throw Issue("shared with a new endpoint") }
+  s.stop()
+  s.choose(.local)
+  s.start("整理资料")
+  s.offerPilot()
+  try await settle()
+  s.stop()
+  s.start("整理资料")
+  guard s.phase == .problem && s.mode == .local else { throw Issue("pilot became sticky") }
+  s.endpoint = ""
+  guard windows == 0, captures == 6, calls == 4 else { throw Issue("unexpected side effect") }
+  print("Composer passed: local-only routing, private input, explicit sharing, scoped resume, silent key policy")
 }
 
 @MainActor func checkSpokenCommands(_ session: Session, frame: Shot, commands: [(String, Data)])
@@ -192,6 +267,11 @@ import AppKit
   }
   print("One microphone click, silence and", routes.count, "ordered local commands passed")
   voice.submit(correction + silence)
+  try await waitFor("unrecognized local speech") { session.phase == .problem }
+  guard session.canOfferPilot, routes == local.map({ $0.0 }), session.listening else {
+    throw Issue("speech left local mode")
+  }
+  session.offerPilot()
   try await waitFor("sharing preview") { session.phase == .consent }
   let original = session.goal
   let taskID = session.active

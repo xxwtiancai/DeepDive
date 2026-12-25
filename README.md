@@ -16,7 +16,7 @@ No titles or sources supplied. DeepSeek Flash chooses the films and checks two s
 
 ## Run the desktop app
 
-Requires macOS 14 or newer and Xcode Command Line Tools with Swift 5.9+. Install uv or Python 3.11+ as well. The first build installs the continuous runtime dependencies. The app has a Chinese interface. Local commands need no model or API key.
+Requires macOS 14 or newer and Xcode Command Line Tools with Swift 5.9+. Install uv or Python 3.11+ as well. The first build installs the continuous runtime dependencies. The app has a Chinese interface. Local commands need no model or API key. Unrecognized local requests stay in the composer until you edit them or explicitly choose Continuous mode.
 
 ```sh
 git clone https://github.com/xxwtiancai/DeepDive.git
@@ -32,7 +32,7 @@ On Apple Silicon, install the optional [offline voice pack](docs/desktop.md#本�
 
 | Mode | What it does |
 |---|---|
-| 本机 · Local | Switch applications, recognize window text, locate labels, wait for text and review clicks, scrolls or text entry. |
+| 本机 · Local | Switch apps, draw a circle, recognize window text and fill ordinary empty fields. Review clicks, scrolls and sensitive input. |
 | 指引 · Guide | Ask a vision model where to go next. A temporary highlight points to the target. You perform the action. |
 | 操作 · Act | Review each proposed action. DeepDive checks the window again, dispatches an approved input and inspects the result. |
 | 连续 · Continuous | Approve the apps once per run. Routine actions proceed automatically. Risky or unclear actions require review. |

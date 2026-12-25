@@ -217,6 +217,12 @@ struct Library: View {
         SecureField("留空保留当前地址的密钥", text: $secret)
       }.textFieldStyle(.roundedBorder).controlSize(.large)
       HStack {
+        Button("授权读取密钥") {
+          do {
+            let found = try Service(address, provider).key(interactive: true) != nil
+            note = found ? "钥匙串已允许本次读取。未连接模型。" : "此地址还没有保存密钥。"
+          } catch { note = error.localizedDescription }
+        }.help("仅检查本机钥匙串，macOS 可能要求登录密码。")
         Button("移除密钥") {
           do {
             try Service(address, provider).clearKey()

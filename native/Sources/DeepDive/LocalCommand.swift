@@ -13,7 +13,7 @@ enum LocalCommand {
     // Only match a complete instruction addressed to the current field.
     // Never treat a named destination (e.g. a different app) as the focus.
     if let range = line.range(
-      of: #"^(?:在|往|向)?(?:当前|这个|已聚焦的|下面的)?(?:输入框|文本框|对话框|聊天框)(?:中|里|内)?[，, ]*(?:输入|填入|键入|写入|打出)"#,
+      of: #"^(?:在|往|向)?(?:当前|这个|已聚焦的|下面的)?(?:输入框|文本框|对话框|聊天框)(?:中|里|内)?(?:麻烦|请|你|帮我|给我|[，, ])*(?:输入|填入|键入|写入|打出)"#,
       options: .regularExpression)
     {
       return "输入" + line[range.upperBound...]
@@ -26,6 +26,10 @@ enum LocalCommand {
 
   static func literal(_ command: String, spoken: Bool) throws -> String {
     var value = command.dropFirst(2).trimmingCharacters(in: .whitespacesAndNewlines)
+    // Only strip speech scaffolding outside quotes. Typed literals stay verbatim.
+    if spoken, let prefix = value.range(of: #"^(?:着|一下)?[，,]\s*"#, options: .regularExpression) {
+      value.removeSubrange(prefix)
+    }
     if value.hasPrefix("：") || value.hasPrefix(":") {
       value = value.dropFirst().trimmingCharacters(in: .whitespaces)
     }
@@ -47,6 +51,31 @@ enum LocalCommand {
       !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     else { throw Issue("请指定要填入的文字，最多 1000 字。") }
     return value
+  }
+
+  static func greeting(_ raw: String) -> Bool {
+    raw.range(of: #"^(?:(?:你好|您好|在吗|你在吗|听得到吗|能听到吗|喂|嗨|hello|hi)[，,。.!！?？\s]*)+$"#,
+              options: [.regularExpression, .caseInsensitive]) != nil
+  }
+
+  // Adapted from MiniSkydive actions/parser.py match_instant_clear.
+  static func clearsInk(_ line: String) -> Bool {
+    line.range(
+      of: #"^(?:(?:清除|清空|清屏|擦掉|清掉|删掉)(?:一下)?(?:这朵花|这幅画|屏幕上的画|画笔|涂鸦|字幕|标注|画)|(?:please\s+)?clear\s+(?:the\s+)?(?:ink|drawing|overlay|captions|flower))(?:一下)?$"#,
+      options: [.regularExpression, .caseInsensitive]) != nil
+  }
+
+  static func circle(_ line: String) -> Bool {
+    line.range(
+      of: #"^(?:(?:在|往)?(?:屏幕|桌面)(?:上)?(?:正?中(?:央|间)|中心)?[，, ]*(?:帮我|给我)?)?画(?:一?个)?(?:圆圈|圈|圆形|圆)$"#,
+      options: .regularExpression) != nil
+  }
+
+  static func direct(_ line: String) -> Bool {
+    if line.hasPrefix("输入") || singleApp(line) != nil || circle(line) || clearsInk(line) {
+      return true
+    }
+    return ["向上滚动", "向下滚动", "读取窗口", "提取文字", "识别文字", "读取屏幕"].contains(line)
   }
 
   static func singleApp(_ line: String) -> String? {

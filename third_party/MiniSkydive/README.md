@@ -14,3 +14,5 @@ The P0 update extracts `_catmull_rom_smooth` unchanged from `actions/executor.py
 For dictation, `native/Sources/MiniSkydiveKit/Capture/MicCaptureEngine.swift` contains the default-device and input-channel probe extracted from the upstream file of the same name. `Checks.swift` adapts the missing-input regression from `app/Tests/MiniSkydiveTests/MiniSkydiveKitTests.swift` (issue #27). Both dictation providers use the probe. DeepDive keeps its own audio pipeline and adds an Objective-C boundary for AVFAudio errors during tap installation.
 
 `tools/app.sh` and `tools/sign-app.sh` adapt the staging and development signing identity selection from `app/scripts/bundle.sh`. DeepDive creates a per-user development identity when none is specified and uses a temporary signing keychain.
+
+Local ink commands adapt the standalone overlay-clear matcher from `actions/parser.py` and the 36-segment gold circle from `api/skydive_session.py` in `LocalCommand.swift` and `LiveInput.swift`. They render through the existing MiniSkydiveKit overlay.

@@ -557,7 +557,9 @@ struct Island: View {
       } else if s.phase == .problem {
         if AppPermission.isPermissionError(s.status) {
           quick("lock.shield", "系统权限") { s.showPermissions() }
-        } else if s.status != Dictation.noInput {
+        } else if s.canOfferPilot && s.draft == s.goal && s.mode == .local {
+          quick("arrow.right.circle", "用连续模式") { s.offerPilot() }
+        } else if s.mode != .local && s.status != Dictation.noInput {
           quick("gearshape", "打开设置") { s.showLibrary(true) }
         }
       } else if s.live {
@@ -567,7 +569,7 @@ struct Island: View {
         if s.live {
           s.next()
         } else {
-          let resumeTyping = s.phase == .problem && s.status == Dictation.noInput
+          let resumeTyping = s.phase == .problem && (s.status == Dictation.noInput || !s.draft.isEmpty)
           s.back()
           if resumeTyping { s.focusID = UUID() }
         }
@@ -588,6 +590,7 @@ struct Island: View {
   var primary: String {
     switch s.phase {
     case .problem where s.status == Dictation.noInput: return "继续打字"
+    case .problem where s.mode == .local && !s.draft.isEmpty: return "修改指令"
     case .guide: return "已操作，继续"
     case .review:
       if s.decision?.action == "calculate" { return "确认计算" }
@@ -606,7 +609,7 @@ struct Island: View {
     case .verify: return "确认完成"
     case .paused:
       if s.mode == .festival { return "继续调研" }
-      return s.uncertain ? "结束并手动核对" : "重新观察"
+      return s.resumeTitle
     default: return "收起"
     }
   }

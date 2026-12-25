@@ -40,6 +40,7 @@ private enum PlanInterruption: Error {
   private var repeated = 0
   private var replans = 0
   private var verified = false
+  private let startTurn: Int
   private var approvedTerm: String?
   private var seen = SeenCommands()
   private var allowedURLs: [String]
@@ -51,6 +52,7 @@ private enum PlanInterruption: Error {
   #endif
 
   init(session: Session, service: Service, first: Shot) {
+    startTurn = session.turn
     self.s = session
     self.service = service
     approvedTerm = session.autoRun ? ActionRisk.searchTerm(session.goal) : nil
@@ -123,7 +125,7 @@ private enum PlanInterruption: Error {
     config["slow"] = s.reviewModel
     config["token"] = token ?? ""
     config["url"] = service.origin
-    config["budget"] = s.stepLimit
+    config["budget"] = s.stepLimit - startTurn
     config["apps"] = scopes.map { $0.name }
     config["notes"] = s.notes
     config["publicSearch"] = publicSearch
@@ -205,7 +207,7 @@ private enum PlanInterruption: Error {
       // Keep precisely the observation the model received, even during a busy page animation.
       turnView = (msg["view"] as? String).flatMap { key in feed.cache[key].map { (key, $0) } }
       feed.bind(turnView?.0)
-      s.turn = msg["step"] as? Int ?? 0
+      s.turn = max(s.turn, startTurn + (msg["step"] as? Int ?? 0))
       s.status = "正在判断下一步 · \(current.name)"
     case "action":
       guard let key = msg["view"] as? String,

@@ -59,7 +59,7 @@
         s.dictation.fixturePCM = sample
         s.voice()
       } else {
-        s.start("帮我在输入框输入“你好”。")
+        s.start("在输入框里，帮我输入着，你好。", spoken: true)
       }
       for _ in 0..<700 where s.phase == .busy || s.phase == .idle {
         try await Task.sleep(for: .milliseconds(20))
