@@ -1,0 +1,250 @@
+import AVFoundation
+import Combine
+import Speech
+import SwiftUI
+
+@MainActor final class LibraryState: ObservableObject {
+  @Published var section = 0
+}
+
+struct Library: View {
+  @ObservedObject var s: Session
+  @ObservedObject var state: LibraryState
+  @ViewState private var query = ""
+  @ViewState private var selected: UUID?
+  @ViewState private var address = ""
+  @ViewState private var provider = ""
+  @ViewState private var secret = ""
+  @ViewState private var note = ""
+  @ViewState private var refresh = Date()
+  @ViewState private var clear = false
+  @Environment(\.dismiss) var dismiss
+  let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
+  var body: some View {
+    HStack(spacing: 0) {
+      VStack(alignment: .leading, spacing: 6) {
+        HStack(spacing: 8) {
+          DiveMark().frame(width: 30, height: 30).background(
+            RoundedRectangle(cornerRadius: 8).fill(.indigo.opacity(0.2)))
+          Text("DeepDive").font(.system(size: 17, weight: .bold, design: .rounded))
+        }.padding(.bottom, 22).padding(.leading, 8)
+        side(0, "clock.arrow.circlepath", "任务历史")
+        side(1, "slider.horizontal.3", "通用")
+        side(2, "sparkles", "视觉模型")
+        side(3, "lock.shield", "系统权限")
+        Spacer()
+        Text("DeepDive  0.2").foregroundStyle(.tertiary).font(.system(size: 11)).padding(10)
+      }.padding(.horizontal, 12).padding(.vertical, 24).frame(width: 171).background(
+        .ultraThinMaterial)
+      Divider()
+      VStack(alignment: .leading, spacing: 20) {
+        Text(["任务历史", "通用", "视觉模型", "系统权限"][state.section]).font(.system(size: 23, weight: .bold))
+        if !s.warning.isEmpty { Text(s.warning).foregroundStyle(.orange) }
+        switch state.section {
+        case 0: history
+        case 1: general
+        case 2: connection
+        default: permissions
+        }
+        Spacer(minLength: 0)
+      }.padding(26).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+    .frame(width: 748, height: 562)
+    .background(Color(nsColor: .windowBackgroundColor))
+    .onAppear {
+      address = s.endpoint
+      provider = s.model
+    }
+    .onChange(of: state.section) { _, _ in
+      secret = ""
+      note = ""
+    }
+  }
+  func side(_ i: Int, _ icon: String, _ title: String) -> some View {
+    Button {
+      state.section = i
+    } label: {
+      HStack(spacing: 10) {
+        Image(systemName: icon).frame(width: 17).foregroundStyle(
+          state.section == i ? Color.accentColor : Color.secondary)
+        Text(title).font(.system(size: 13, weight: .medium))
+        Spacer()
+      }.padding(.horizontal, 10).frame(height: 34).background(
+        RoundedRectangle(cornerRadius: 9)
+          .fill(.primary.opacity(state.section == i ? 0.09 : 0))
+      ).contentShape(Rectangle())
+    }.buttonStyle(.plain)
+  }
+
+  var history: some View {
+    VStack(spacing: 12) {
+      HStack {
+        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+        TextField("搜索任务、应用或操作", text: $query).textFieldStyle(.plain)
+      }.padding(10).background(RoundedRectangle(cornerRadius: 10).fill(.primary.opacity(0.05)))
+      let rows = s.records.filter {
+        query.isEmpty
+          || ([$0.goal, $0.app] + $0.trail).joined().localizedCaseInsensitiveContains(query)
+      }
+      if rows.isEmpty {
+        ContentUnavailableView(
+          query.isEmpty ? "还没有任务" : "没有匹配结果", systemImage: "clock.arrow.circlepath",
+          description: Text(query.isEmpty ? "开启本机历史后，可以从这里重新发起任务。" : "试试另一个关键词。"))
+      } else {
+        ScrollView {
+          LazyVStack(spacing: 0) {
+            ForEach(rows) { record in
+              VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                  Button {
+                    selected = selected == record.id ? nil : record.id
+                  } label: {
+                    HStack {
+                      Image(systemName: selected == record.id ? "chevron.down" : "chevron.right")
+                        .font(.caption).frame(width: 13)
+                      Text(record.goal).lineLimit(1).fontWeight(.medium)
+                      Spacer()
+                    }.contentShape(Rectangle())
+                  }.buttonStyle(.plain)
+                  Button("重新发起") {
+                    s.stop()
+                    s.target = s.candidates.first(where: { $0.name == record.app }) ?? s.target
+                    s.draft = record.goal
+                    s.phase = .home
+                    NSApp.keyWindow?.orderOut(nil)
+                    s.reveal()
+                  }.disabled(s.live)
+                  Button {
+                    s.remove(record.id)
+                  } label: {
+                    Image(systemName: "trash")
+                  }.buttonStyle(.borderless)
+                }
+                HStack {
+                  Text(record.app)
+                  Text(record.date, format: .dateTime.month().day().hour().minute())
+                  Spacer()
+                  Text(record.status == "进行中" && !s.live ? "已中断" : record.status)
+                  Text("\(record.trail.count) 步")
+                }.font(.caption).foregroundStyle(.secondary).padding(.leading, 21)
+                if selected == record.id {
+                  Text(([record.goal] + record.trail).joined(separator: "\n")).textSelection(
+                    .enabled
+                  ).padding(10)
+                }
+              }.padding(.vertical, 11)
+              Divider()
+            }
+          }
+        }
+      }
+    }
+  }
+  var general: some View {
+    Form {
+      Section("快捷键") {
+        LabeledContent("显示或收起悬浮栏", value: "⌥ Space")
+        LabeledContent("开始或结束听写", value: "⌥ ⇧ Space")
+        LabeledContent("立即停止", value: "⌃ ⌥ .")
+      }
+      Section("本机数据") {
+        Toggle("保存最近 100 条任务", isOn: $s.remember).onChange(of: s.remember) { _, flag in
+          UserDefaults.standard.set(flag, forKey: "remember")
+        }
+        Text("保存任务原文、应用名和步骤摘要。不要在指令中输入密码。截图和录音不写入历史。")
+          .font(.caption).foregroundStyle(.secondary)
+        Button("清除任务历史", role: .destructive) { clear = true }.disabled(s.live || s.records.isEmpty)
+          .alert("清除全部本机任务历史？", isPresented: $clear) {
+            Button("取消", role: .cancel) {}
+            Button("清除", role: .destructive) {
+              s.records = []
+              s.persist()
+            }
+          }
+      }
+      Section("本机指令") {
+        Text("打开 计算器  ·  提取文字  ·  定位 标题  ·  点击 确定\n输入 你好  ·  向下滚动  ·  等待 已完成").lineSpacing(5)
+      }
+    }.formStyle(.grouped).scrollContentBackground(.hidden)
+  }
+  var connection: some View {
+    VStack(alignment: .leading, spacing: 16) {
+      Text("兼容 Chat Completions 的视觉模型").fontWeight(.semibold)
+      Text("指引和操作模式会在你同意后发送所选窗口的截图。本机模式无需连接。").foregroundStyle(.secondary).fixedSize(
+        horizontal: false, vertical: true)
+      VStack(alignment: .leading, spacing: 8) {
+        Text("接口完整地址").font(.caption).foregroundStyle(.secondary)
+        TextField("https://example.com/v1/chat/completions", text: $address)
+        Text("模型名称").font(.caption).foregroundStyle(.secondary)
+        TextField("填写服务商提供的模型 ID", text: $provider)
+        Text("API 密钥 · 保存到本机钥匙串").font(.caption).foregroundStyle(.secondary)
+        SecureField("留空保留当前地址的密钥", text: $secret)
+      }.textFieldStyle(.roundedBorder).controlSize(.large)
+      HStack {
+        Button("移除密钥") {
+          do {
+            try Service(address, provider).clearKey()
+            secret = ""
+            note = "已移除该地址的密钥。"
+          } catch { note = error.localizedDescription }
+        }
+        Spacer()
+        Button("保存连接") {
+          do {
+            let svc = try Service(address, provider)
+            if !secret.isEmpty { try svc.saveKey(secret) }
+            secret = ""
+            s.endpoint = svc.origin
+            s.model = svc.model
+            UserDefaults.standard.set(s.endpoint, forKey: "endpoint")
+            UserDefaults.standard.set(s.model, forKey: "model")
+            note = "已保存。下次指引或操作时使用此连接。"
+          } catch { note = error.localizedDescription }
+        }.buttonStyle(.borderedProminent)
+      }.disabled(s.live)
+      Text(note).foregroundStyle(.secondary)
+    }
+  }
+  var permissions: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      permission("屏幕与系统音频录制", "读取目标窗口，不录制系统声音", CGPreflightScreenCaptureAccess(), "ScreenCapture")
+      permission("辅助功能", "点击、滚动和填入文字", AXIsProcessTrusted(), "Accessibility")
+      permission(
+        "麦克风", "点击波形按钮后才开启", AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
+        "Microphone")
+      permission(
+        "语音识别", "使用设备上的中文听写", SFSpeechRecognizer.authorizationStatus() == .authorized,
+        "SpeechRecognition")
+      Text("权限更改后可能需要退出并重新打开 DeepDive。").font(.caption).foregroundStyle(.secondary).padding(
+        .top, 15)
+    }.id(refresh).onReceive(timer) { refresh = $0 }
+  }
+  func permission(_ name: String, _ detail: String, _ granted: Bool, _ pane: String) -> some View {
+    VStack {
+      HStack(spacing: 14) {
+        Image(systemName: granted ? "checkmark.circle.fill" : "circle").foregroundStyle(
+          granted ? Color.green : Color.secondary)
+        VStack(alignment: .leading, spacing: 5) {
+          Text(name).fontWeight(.medium)
+          Text(detail).foregroundStyle(.secondary).font(.caption)
+        }
+        Spacer()
+        Button(granted ? "管理" : "授权") {
+          if !granted && pane == "ScreenCapture" { CGRequestScreenCaptureAccess() }
+          if !granted && pane == "Accessibility" {
+            _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+          }
+          if !granted && pane == "Microphone" {
+            AVCaptureDevice.requestAccess(for: .audio) { _ in }
+          }
+          if !granted && pane == "SpeechRecognition" {
+            SFSpeechRecognizer.requestAuthorization { _ in }
+          }
+          NSWorkspace.shared.open(
+            URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_\(pane)")!)
+        }
+      }.padding(.vertical, 12)
+      Divider()
+    }
+  }
+}

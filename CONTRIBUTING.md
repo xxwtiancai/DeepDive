@@ -1,6 +1,6 @@
 # Contributing to DeepDive
 
-The current milestone is reliable long-horizon operation on macOS. The reminder workbench is the first diagnostic. See [the measured baseline](docs/m0.md) and [the roadmap](DeepDive.md). Demonstration learning is deferred.
+The current milestone is reliable long-horizon operation on macOS. The main application is a Swift menu bar companion. The Python reminder workbench is a separate execution diagnostic. See [the measured baseline](docs/m0.md) and [the roadmap](DeepDive.md). Demonstration learning is deferred.
 
 ## Development
 
@@ -13,7 +13,7 @@ python -m pip install -e '.[dev]'
 make check
 ```
 
-On a Mac with a logged-in desktop and Command Line Tools, run `make test-native`. This opens two temporary AppKit windows. The optional [CI template](docs/ci.yml.example) builds the host on macOS and runs the deterministic Python tests on Linux. It is not active in this release. Model evaluation is optional and separate. Rebuild the offline design with `python tools/build_report.py` after editing its source Markdown.
+On a Mac with a logged-in desktop and Command Line Tools, run `make test-native`. This opens two temporary AppKit windows and runs Swift guard checks. Use `make run` to launch the app and `make test-desktop` to opt into the cross-process capture test on the workbench. The latter needs Screen Recording permission and uses a loopback model stub. The optional [CI template](docs/ci.yml.example) builds the host on macOS and runs the deterministic Python tests on Linux. It is not active in this release. Model evaluation is optional and separate. Rebuild the offline design with `python tools/build_report.py` after editing its source Markdown.
 
 ## Change review
 

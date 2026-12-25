@@ -4,5 +4,5 @@ import PackageDescription
 let package = Package(
   name: "DeepDiveHost",
   platforms: [.macOS(.v14)],
-  targets: [.executableTarget(name: "DeepDiveHost")]
+  targets: [.executableTarget(name: "DeepDiveHost"), .executableTarget(name: "DeepDive")]
 )

@@ -1,6 +1,13 @@
 PYTHON ?= python3
 export PYTHONPATH := src
-.PHONY: build check test test-native demo
+.DEFAULT_GOAL := app
+.PHONY: app run build check test test-native test-desktop demo workbench
+app:
+	bash tools/app.sh
+
+run demo: app
+	open build/DeepDive.app
+
 build:
 	swift build --package-path native
 
@@ -9,13 +16,17 @@ test:
 
 test-native: build
 	DEEPDIVE_NATIVE=1 $(PYTHON) -m unittest discover -s tests -v
+	native/.build/debug/DeepDive --check
 
-demo: build
+test-desktop: build
+	$(PYTHON) tools/test_desktop.py
+
+workbench: build
 	@set -e; task=runs/demo-$$(date +%Y%m%d-%H%M%S)-$$$$; \
 	$(PYTHON) -m deepdive init "$$task" --rows 18; \
 	$(PYTHON) -m deepdive run "$$task" --policy control; \
 	$(PYTHON) -m deepdive grade "$$task"
 
 check: test
-	ruff check src tests tools/compare.py
-	ruff format --check src tests tools/compare.py
+	ruff check src tests tools/compare.py tools/test_desktop.py
+	ruff format --check src tests tools/compare.py tools/test_desktop.py

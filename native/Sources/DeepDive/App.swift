@@ -1,0 +1,303 @@
+import AppKit
+import Carbon.HIToolbox
+import SwiftUI
+
+final class Floater: NSPanel {
+  override var canBecomeKey: Bool { true }
+  override var canBecomeMain: Bool { false }
+  override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+      let key = event.charactersIgnoringModifiers,
+      let action = ["a": "selectAll:", "x": "cut:", "c": "copy:", "v": "paste:", "z": "undo:"][key],
+      NSApp.sendAction(Selector(action), to: nil, from: self)
+    {
+      return true
+    }
+    return super.performKeyEquivalent(with: event)
+  }
+}
+
+@MainActor final class DesktopApp: NSObject, NSApplicationDelegate {
+  let s = Session()
+  let library = LibraryState()
+  let panel = Floater(
+    contentRect: NSRect(x: 0, y: 0, width: 468, height: 58),
+    styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
+  var host: NSHostingView<Island>!
+  var status: NSStatusItem!
+  var preferences: NSWindow?
+  var marker: NSPanel?
+  var keys: [EventHotKeyRef] = []
+  var monitors: [Any] = []
+  var observer: NSObjectProtocol?
+  var savedFrame: NSRect?
+  var testing: Bool { CommandLine.arguments.contains("--preview") }
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    panel.title = "DeepDive"
+    panel.level = .floating
+    panel.backgroundColor = .clear
+    panel.isOpaque = false
+    panel.isMovableByWindowBackground = true
+    panel.hidesOnDeactivate = false
+    panel.isReleasedWhenClosed = false
+    panel.hasShadow = true
+    panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+    panel.appearance = NSAppearance(named: .darkAqua)
+    host = NSHostingView(rootView: Island(s: s))
+    host.sizingOptions = [.intrinsicContentSize]
+    panel.contentView = host
+    s.layout = { [weak self] in DispatchQueue.main.async { self?.fit() } }
+    s.showLibrary = { [weak self] config in self?.showLibrary(section: config ? 2 : 0) }
+    s.reveal = { [weak self] in self?.show(true) }
+    s.point = { [weak self] box in self?.highlight(box) }
+    s.obstructs = { [weak self] pt in
+      guard let self, let screen = NSScreen.screens.first else { return true }
+      return self.panel.frame.contains(CGPoint(x: pt.x, y: screen.frame.height - pt.y))
+    }
+    center()
+    if testing {
+      panel.orderFrontRegardless()
+      Task { @MainActor in await self.preview() }
+      return
+    }
+    s.follow(NSWorkspace.shared.frontmostApplication)
+    observer = NSWorkspace.shared.notificationCenter.addObserver(
+      forName: NSWorkspace.didActivateApplicationNotification,
+      object: nil, queue: .main
+    ) { [weak self] note in
+      if let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication {
+        MainActor.assumeIsolated { self?.s.follow(app) }
+      }
+    }
+    menu()
+    shortcuts()
+    show(false)
+  }
+  func center() {
+    guard let screen = NSScreen.main?.visibleFrame else { return }
+    panel.setFrameOrigin(NSPoint(x: screen.midX - panel.frame.width / 2, y: screen.minY + 42))
+  }
+  func fit() {
+    host.invalidateIntrinsicContentSize()
+    host.layoutSubtreeIfNeeded()
+    var rect = panel.frame
+    rect.size = NSSize(width: 468, height: max(58, ceil(host.fittingSize.height)))
+    if let area = (panel.screen ?? NSScreen.main)?.visibleFrame {
+      rect.origin.x = min(max(area.minX + 5, rect.minX), area.maxX - rect.width - 5)
+      rect.origin.y = min(max(area.minY + 5, rect.minY), area.maxY - rect.height - 5)
+    }
+    panel.setFrame(rect, display: true)
+    panel.invalidateShadow()
+  }
+  func show(_ focus: Bool) {
+    if !panel.isVisible { s.follow(NSWorkspace.shared.frontmostApplication) }
+    fit()
+    if focus {
+      panel.makeKeyAndOrderFront(nil)
+      s.focusID = UUID()
+    } else {
+      panel.orderFrontRegardless()
+    }
+  }
+  @objc func toggle() {
+    if panel.isVisible && panel.isKeyWindow {
+      if s.live { s.pause() }
+      s.mute()
+      panel.orderOut(nil)
+    } else {
+      show(true)
+    }
+  }
+  @objc func stop() {
+    s.stop()
+    show(false)
+  }
+  @objc func listen() {
+    show(true)
+    s.voice()
+  }
+  @objc func settings() { showLibrary(section: 1) }
+  @objc func history() { showLibrary(section: 0) }
+  @objc func reset() {
+    center()
+    show(true)
+  }
+  @objc func hideBar() {
+    if panel.isVisible {
+      if s.live { s.pause() }
+      s.mute()
+      panel.orderOut(nil)
+    } else {
+      show(true)
+    }
+  }
+  func menu() {
+    status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    status.button?.image = NSImage(
+      systemSymbolName: "water.waves", accessibilityDescription: "DeepDive")
+    status.button?.toolTip = "DeepDive"
+    let m = NSMenu()
+    func item(_ name: String, _ action: Selector, _ key: String = "") {
+      m.addItem(withTitle: name, action: action, keyEquivalent: key).target = self
+    }
+    item("显示或隐藏 DeepDive    ⌥ Space", #selector(hideBar))
+    item("中文听写    ⌥ ⇧ Space", #selector(listen))
+    item("停止任务    ⌃ ⌥ .", #selector(stop))
+    m.addItem(.separator())
+    item("任务历史…", #selector(history))
+    item("设置…", #selector(settings), ",")
+    item("还原悬浮栏位置", #selector(reset))
+    m.addItem(.separator())
+    m.addItem(withTitle: "退出 DeepDive", action: #selector(NSApp.terminate(_:)), keyEquivalent: "q")
+    status.menu = m
+    let root = NSMenu()
+    let edit = NSMenu(title: "编辑")
+    for (label, action, key) in [
+      ("撤销", "undo:", "z"), ("剪切", "cut:", "x"), ("复制", "copy:", "c"), ("粘贴", "paste:", "v"),
+      ("全选", "selectAll:", "a"),
+    ] {
+      edit.addItem(withTitle: label, action: Selector(action), keyEquivalent: key)
+    }
+    let e = NSMenuItem()
+    e.submenu = edit
+    root.addItem(e)
+    NSApp.mainMenu = root
+  }
+  func shortcuts() {
+    var spec = EventTypeSpec(
+      eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+    InstallEventHandler(
+      GetApplicationEventTarget(),
+      { _, event, _ in
+        guard let event else { return OSStatus(eventNotHandledErr) }
+        var code = EventHotKeyID()
+        guard
+          GetEventParameter(
+            event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+            nil, MemoryLayout<EventHotKeyID>.size, nil, &code) == noErr,
+          code.signature == 0x4444_5031
+        else { return OSStatus(eventNotHandledErr) }
+        let id = code.id
+        DispatchQueue.main.async {
+          guard let delegate = NSApp.delegate as? DesktopApp else { return }
+          if id == 1 { delegate.toggle() }
+          if id == 2 { delegate.listen() }
+          if id == 3 { delegate.stop() }
+        }
+        return noErr
+      }, 1, &spec, nil, nil)
+    for (i, key, mask) in [
+      (1, kVK_Space, optionKey), (2, kVK_Space, optionKey | shiftKey),
+      (3, kVK_ANSI_Period, controlKey | optionKey),
+    ] {
+      var ref: EventHotKeyRef?
+      if RegisterEventHotKey(
+        UInt32(key), UInt32(mask), EventHotKeyID(signature: 0x4444_5031, id: UInt32(i)),
+        GetApplicationEventTarget(), 0, &ref) == noErr, let ref
+      {
+        keys.append(ref)
+      } else {
+        s.warning = "部分快捷键被占用，请使用菜单栏。"
+      }
+    }
+    if let global = NSEvent.addGlobalMonitorForEvents(
+      matching: [.keyDown, .leftMouseDown, .rightMouseDown, .scrollWheel],
+      handler: { [weak self] event in
+        guard event.cgEvent?.getIntegerValueField(.eventSourceUserData) != Desktop.eventTag else {
+          return
+        }
+        if event.type == .keyDown && event.keyCode == kVK_Escape {
+          self?.s.stop()
+        } else {
+          self?.s.takeover()
+        }
+      })
+    {
+      monitors.append(global)
+    }
+    if let local = NSEvent.addLocalMonitorForEvents(
+      matching: .keyDown,
+      handler: { [weak self] event in
+        if event.keyCode == kVK_Escape && event.window == self?.panel {
+          self?.s.stop()
+          return nil
+        }
+        return event
+      })
+    {
+      monitors.append(local)
+    }
+  }
+
+  func showLibrary(section: Int) {
+    if s.live { s.pause() }
+    s.mute()
+    library.section = section
+    if preferences == nil {
+      let w = NSWindow(
+        contentRect: NSRect(x: 0, y: 0, width: 748, height: 562),
+        styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
+      w.title = "DeepDive"
+      w.titlebarAppearsTransparent = true
+      w.isReleasedWhenClosed = false
+      w.contentView = NSHostingView(rootView: Library(s: s, state: library))
+      w.center()
+      preferences = w
+    }
+    NSApp.activate(ignoringOtherApps: true)
+    preferences?.makeKeyAndOrderFront(nil)
+  }
+
+  func highlight(_ box: CGRect?) {
+    marker?.orderOut(nil)
+    marker = nil
+    guard let box, let height = NSScreen.screens.first?.frame.height else { return }
+    var frame = box.insetBy(dx: -8, dy: -7)
+    frame.origin.y = height - frame.maxY
+    let overlay = NSPanel(
+      contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
+      defer: false)
+    overlay.ignoresMouseEvents = true
+    overlay.isOpaque = false
+    overlay.backgroundColor = .clear
+    overlay.level = .statusBar
+    overlay.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+    overlay.hidesOnDeactivate = false
+    overlay.contentView = NSHostingView(
+      rootView: RoundedRectangle(cornerRadius: 10)
+        .fill(.indigo.opacity(0.12)).overlay(
+          RoundedRectangle(cornerRadius: 10).strokeBorder(.cyan, lineWidth: 2.5)))
+    overlay.orderFrontRegardless()
+    marker = overlay
+    DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak overlay] in overlay?.orderOut(nil) }
+  }
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+    show(true)
+    return true
+  }
+  func applicationWillTerminate(_ note: Notification) {
+    if !testing { s.stop() }
+    for item in monitors { NSEvent.removeMonitor(item) }
+    for key in keys { UnregisterEventHotKey(key) }
+    if let observer { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
+  }
+}
+
+@main struct Entry {
+  @MainActor static func main() {
+    let app = NSApplication.shared
+    app.setActivationPolicy(.accessory)
+    if CommandLine.arguments.contains("--icon") {
+      renderIcon()
+      return
+    }
+    if CommandLine.arguments.contains("--check") {
+      Task { await diagnostics() }
+      app.run()
+      return
+    }
+    let delegate = DesktopApp()
+    app.delegate = delegate
+    withExtendedLifetime(delegate) { app.run() }
+  }
+}

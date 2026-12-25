@@ -1,9 +1,17 @@
 # Security and privacy
 
-DeepDive is an experimental local workbench. Use a trusted checkout, trusted local GGUF files and newly generated task directories. The current model sees synthetic rows or field names and the goal. The host handles only its own AppKit controls and writes synthetic reminders to the task directory. The directory also contains task text, initial state, SQLite history and lock files. Delete that directory after the run if the data is no longer needed.
+## Desktop app
 
-The normal runtime has no network provider, shell tool, real account integration or system-wide input injection. Local process isolation is limited. The grader is separate by convention, not an adversarial sandbox. Never provide credentials in a goal. The optional research scripts may access public research material when explicitly run.
+DeepDive.app is an experimental, supervised computer-use client. It runs locally as the logged-in user. Try it in a test account or on non-sensitive windows. Avoid using it with private, financial, destructive or account-security operations.
 
-Use the Stop button in the workbench or Ctrl+C in the launching terminal. A completed write may already exist. On restart the ledger checks the destination before continuing. If an effect is unresolved, investigate the local test directory. Do not discard just the ledger and blindly repeat the task.
+- **Capture.** ScreenCaptureKit reads one window on demand. The local wait command polls a window until its keyword appears, you stop it, or five minutes pass. A selected crop constrains the image sent to the provider. Full-window pixels may still be processed locally. Never assume the same crop will contain the same information after navigation.
+- **Providers.** Local mode uses no model service. Guide and Act send your task, recent step summaries and image data to the configured endpoint after per-task confirmation. Additional observations within that task can be sent without a new sharing prompt. Pausing revokes the current sharing session. Requests use HTTPS or loopback HTTP. Redirects are blocked. Credentials are stored in Keychain per endpoint. Provider retention and costs are outside this app's control.
+- **Input.** The model cannot call a shell or dispatch input directly. Guide disallows writes. Act proposals require confirmation. Model content and on-screen instructions are untrusted. Review target, coordinates and proposed text yourself. A prompt asking the model to avoid sensitive actions is not an enforcement boundary. A changed image does not prove a successful write.
+- **Stop.** Use the stop button or Control + Option + period. An already-posted system event cannot be recalled. Check the target before retrying. A global event monitor watches for manual takeover. It does not save keystrokes.
+- **Speech and history.** Dictation requires on-device recognition and starts on request. The app does not write microphone recordings or screenshot files during ordinary tasks. Up to 100 task goals, app names, step summaries and statuses are stored in plain text in `~/Library/Application Support/DeepDive/History.json` by default. Never enter credentials in a goal. Disable or clear history in settings. Disabling history does not erase prior entries. Remove stored keys separately in model settings.
 
-Please report vulnerabilities privately through GitHub's **Report a vulnerability** option if available. Do not post secrets or exploit details in public issues. Only the current main branch is maintained during the prototype phase.
+## Developer tools
+
+The Python reminder workbench uses generated data. Use trusted GGUF files and fresh task directories. Each directory contains task text, initial state, SQLite history and lock files. Delete the directory when done. Grading is separate by convention and is not an adversarial security boundary. Optional research scripts can access public materials. The opt-in desktop test uses a loopback HTTP stub with a synthetic window.
+
+Please report vulnerabilities privately through the repository's security reporting option if available. Do not post secrets, private screenshots or exploit details in public issues. Only the current main branch is maintained during the prototype phase.
