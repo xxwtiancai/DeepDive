@@ -167,7 +167,6 @@ struct LiveAction {
   func clear() {
     if overlay.model.drawModeActive { overlay.setDrawMode(false) }
     overlay.clearInk()
-    overlay.hideVirtualCursor()
     panel?.level = .floating
   }
   func annotate(_ action: LiveAction, in frame: Shot) throws {

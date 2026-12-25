@@ -20,6 +20,7 @@ test-native: build
 	native/.build/debug/DeepDive --check
 
 test-desktop: build
+	native/.build/debug/DeepDive --check --bar-fixture
 	native/.build/debug/DeepDive --check --border-fixture
 	native/.build/debug/DeepDive --check --pointer-fixture
 	$(PYTHON) tools/test_desktop.py

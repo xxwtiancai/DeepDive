@@ -19,6 +19,10 @@ import SwiftUI
     if !pass { throw Issue(message) }
   }
   #if DEBUG
+  if CommandLine.arguments.contains("--bar-fixture") {
+    try await checkFloatingBar()
+    return
+  }
   if let i = CommandLine.arguments.firstIndex(of: "--check-web-controls"),
      let raw = CommandLine.arguments.dropFirst(i + 1).first, let pid = Int32(raw),
      let application = NSRunningApplication(processIdentifier: pid) {

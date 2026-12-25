@@ -123,6 +123,7 @@ enum Phase: Equatable {
   var showLibrary: (Bool) -> Void = { _ in }
   var point: (CGRect?) -> Void = { _ in }
   var reveal: () -> Void = {}
+  var hideBar: () -> Void = {}
   var obstructs: (CGPoint) -> Bool = { _ in false }
   let dictation = Dictation()
   private var work: Task<Void, Never>?

@@ -164,7 +164,6 @@ private enum PlanInterruption: Error {
     waiting = nil
     feed.stop()
     engine.close()
-    s.canvas.overlay.hideVirtualCursor()
     s.point(nil)
     if s.handsFree && !s.receivingCorrection { s.mute() }
   }
@@ -446,7 +445,6 @@ private enum PlanInterruption: Error {
         try Keypad.layout(shot).keys[id] == pt, !s.obstructs(pt)
       else { throw Issue("按键已移动或被遮挡。") }
       try Desktop.validate(shot, pt)
-      s.canvas.overlay.showVirtualCursor(atDisplayPoint: pt)
       try await Task.sleep(for: .milliseconds(200))
       try check()
       guard try Keypad.layout(shot).keys[id] == pt, !s.obstructs(pt)
@@ -681,10 +679,9 @@ private enum PlanInterruption: Error {
       navigating || action.verb.hasSuffix("click") || action.verb == "scroll"
       || action.keys.contains("return") || action.keys.contains("enter")
     lastDispatch = fresh
-    if action.verb.contains("click") || action.verb == "move" {
+    if action.verb.contains("click") {
       s.canvas.install()
-      s.canvas.overlay.showVirtualCursor(atDisplayPoint: p, verb: action.verb)
-      if action.verb.contains("click") { s.canvas.overlay.showClickRipple(atDisplayPoint: p) }
+      s.canvas.overlay.showClickRipple(atDisplayPoint: p)
     }
   }
 }

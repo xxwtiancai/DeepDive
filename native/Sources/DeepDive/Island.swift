@@ -224,17 +224,39 @@ struct Island: View {
       .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: s.phase)
   }
 
+  private func toggleTools() {
+    if !s.live { s.phase = open ? .idle : .home }
+  }
+
+  private var hideButton: some View {
+    ToolButton(symbol: "minus", help: s.live ? "暂停并隐藏  ⌥空格" : "隐藏悬浮栏  ⌥空格", size: 26) {
+      s.hideBar()
+    }
+  }
+
   private var composer: some View {
     HStack(spacing: 7) {
-      Button {
-        if !s.live { s.phase = open ? .idle : .home }
-      } label: {
+      HStack(spacing: 5) {
+        VStack(spacing: 3) {
+          ForEach(0..<3) { _ in
+            HStack(spacing: 3) {
+              Circle().frame(width: 2.5, height: 2.5)
+              Circle().frame(width: 2.5, height: 2.5)
+            }
+          }
+        }.foregroundStyle(.white.opacity(logoHover ? 0.86 : 0.42))
         DiveMark().frame(width: 34, height: 34).shadow(
           color: ice.opacity(logoHover ? 0.55 : 0.24), radius: 6
-        )
-        .scaleEffect(logoHover ? 1.08 : 1).contentShape(Rectangle())
-      }.buttonStyle(.plain).focusable(false).accessibilityLabel("DeepDive 快捷操作").help("快捷操作")
-        .onHover { logoHover = $0 }.animation(.spring(duration: 0.3), value: logoHover)
+        ).scaleEffect(logoHover && !reduceMotion ? 1.06 : 1)
+      }
+      .frame(height: 44)
+      .overlay { BarHandle(click: toggleTools) }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("DeepDive 快捷操作")
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction { toggleTools() }
+      .help("拖动悬浮栏 · 点按展开或收起")
+      .onHover { logoHover = $0 }.animation(.easeOut(duration: 0.14), value: logoHover)
       if s.listening {
         HStack(spacing: 2) {
           ForEach(0..<7) { i in
@@ -260,6 +282,7 @@ struct Island: View {
         if hasInput { s.start() } else if !s.live { s.phase = .home }
       }
       .accessibilityLabel("任务指令")
+      if !open { hideButton }
       if s.live {
         if s.phase != .paused { ToolButton(symbol: "pause.fill", help: "暂停") { s.pause() } }
         ToolButton(symbol: "stop.fill", help: "停止  ⌃⌥.", destructive: true) { s.stop() }
@@ -334,6 +357,7 @@ struct Island: View {
         }
         ToolButton(symbol: "gearshape", help: "设置", size: 26) { s.showLibrary(true) }
       }
+      hideButton
       ToolButton(symbol: "xmark", help: s.live ? "结束任务" : "收起", size: 26) { s.back() }
     }
   }

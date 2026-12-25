@@ -155,7 +155,7 @@ struct Library: View {
   var general: some View {
     Form {
       Section("快捷键") {
-        LabeledContent("显示或收起悬浮栏", value: "⌥ Space")
+        LabeledContent("显示或隐藏悬浮栏", value: "⌥ Space")
         LabeledContent("开始或结束听写", value: "⌥ ⇧ Space")
         LabeledContent("立即停止", value: "⌃ ⌥ .")
       }

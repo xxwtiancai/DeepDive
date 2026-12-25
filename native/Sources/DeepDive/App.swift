@@ -4,9 +4,44 @@ import FreefallKit
 import SwiftUI
 
 final class Floater: NSPanel {
+  private static let positionKey = "DeepDive.barOrigin"
+  var preferredOrigin: NSPoint?
+  var dismissBar: () -> Void = {}
+  var positionStore: UserDefaults? = .standard
+
+  func rememberPosition() {
+    preferredOrigin = frame.origin
+    positionStore?.set(NSStringFromPoint(frame.origin), forKey: Self.positionKey)
+  }
+
+  func restorePosition() {
+    guard let text = positionStore?.string(forKey: Self.positionKey) else { return }
+    let origin = NSPointFromString(text)
+    guard let screen = NSScreen.screens.first(where: { $0.frame.contains(origin) }) else { return }
+    preferredOrigin = origin
+    place(at: origin, on: screen)
+  }
+
+  func place(at origin: NSPoint, on screen: NSScreen?, size: NSSize? = nil) {
+    var rect = NSRect(origin: origin, size: size ?? frame.size)
+    if let area = (screen ?? NSScreen.main)?.visibleFrame.insetBy(dx: 5, dy: 5) {
+      rect.origin.x = max(area.minX, min(rect.minX, area.maxX - rect.width))
+      rect.origin.y = max(area.minY, min(rect.minY, area.maxY - rect.height))
+    }
+    guard rect != frame else { return }
+    setFrame(rect, display: true)
+    invalidateShadow()
+  }
+
   override var canBecomeKey: Bool { true }
   override var canBecomeMain: Bool { false }
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+      event.charactersIgnoringModifiers == "h"
+    {
+      dismissBar()
+      return true
+    }
     if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
       let key = event.charactersIgnoringModifiers,
       let action = ["a": "selectAll:", "x": "cut:", "c": "copy:", "v": "paste:", "z": "undo:"][key],
@@ -76,32 +111,12 @@ final class Floater: NSPanel {
   var testing: Bool { CommandLine.arguments.contains("--preview") }
   func applicationDidFinishLaunching(_ notification: Notification) {
     if !testing {
-      ManualAccessibility.manualStateFile = Journal.file.deletingLastPathComponent().appendingPathComponent("Accessibility.json")
+      ManualAccessibility.manualStateFile = Journal.file.deletingLastPathComponent()
+        .appendingPathComponent("Accessibility.json")
       ManualAccessibility.restoreAfterCrash()
     }
-    panel.title = "DeepDive"
-    panel.level = .floating
-    panel.backgroundColor = .clear
-    panel.isOpaque = false
-    s.canvas.panel = panel
-    panel.isMovableByWindowBackground = true
-    panel.hidesOnDeactivate = false
-    panel.isReleasedWhenClosed = false
-    panel.hasShadow = true
-    panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-    panel.appearance = NSAppearance(named: .darkAqua)
-    host = NSHostingView(rootView: Island(s: s))
-    host.sizingOptions = [.intrinsicContentSize]
-    panel.contentView = host
-    s.layout = { [weak self] in DispatchQueue.main.async { self?.fit() } }
-    s.showLibrary = { [weak self] config in self?.showLibrary(section: config ? 2 : 0) }
-    s.reveal = { [weak self] in self?.show(true) }
-    s.point = { [weak self] box in self?.highlight(box) }
-    s.obstructs = { [weak self] pt in
-      guard let self, let screen = NSScreen.screens.first else { return true }
-      return self.panel.frame.contains(CGPoint(x: pt.x, y: screen.frame.height - pt.y))
-    }
-    center()
+    configurePanel(
+      defaults: testing || CommandLine.arguments.contains("--panel-origin") ? nil : .standard)
     // Optional starting position in AppKit screen points. fit() keeps the panel visible.
     let args = CommandLine.arguments
     if let i = args.firstIndex(of: "--panel-origin"), args.indices.contains(i + 2),
@@ -152,6 +167,36 @@ final class Floater: NSPanel {
     show(false)
     if CommandLine.arguments.contains("--permissions") { showLibrary(section: 3) }
   }
+  func configurePanel(defaults: UserDefaults?) {
+    panel.title = "DeepDive"
+    panel.level = .floating
+    panel.backgroundColor = .clear
+    panel.isOpaque = false
+    s.canvas.panel = panel
+    panel.isMovableByWindowBackground = false
+    panel.positionStore = defaults
+    panel.dismissBar = { [weak self] in self?.hideBar() }
+    s.hideBar = panel.dismissBar
+    panel.hidesOnDeactivate = false
+    panel.isReleasedWhenClosed = false
+    panel.hasShadow = true
+    panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+    panel.appearance = NSAppearance(named: .darkAqua)
+    host = NSHostingView(rootView: Island(s: s))
+    host.sizingOptions = [.intrinsicContentSize]
+    panel.contentView = host
+    s.layout = { [weak self] in DispatchQueue.main.async { self?.fit() } }
+    s.showLibrary = { [weak self] config in self?.showLibrary(section: config ? 2 : 0) }
+    s.reveal = { [weak self] in self?.show(true) }
+    s.point = { [weak self] box in self?.highlight(box) }
+    s.obstructs = { [weak self] pt in
+      guard let self, self.panel.isVisible else { return false }
+      guard let screen = NSScreen.screens.first else { return true }
+      return self.panel.frame.contains(CGPoint(x: pt.x, y: screen.frame.height - pt.y))
+    }
+    center()
+    panel.restorePosition()
+  }
   func center() {
     guard let screen = NSScreen.main?.visibleFrame else { return }
     panel.setFrameOrigin(NSPoint(x: screen.midX - panel.frame.width / 2, y: screen.minY + 42))
@@ -159,18 +204,20 @@ final class Floater: NSPanel {
   func fit() {
     host.invalidateIntrinsicContentSize()
     host.layoutSubtreeIfNeeded()
-    var rect = panel.frame
-    rect.size = NSSize(width: 468, height: max(58, ceil(host.fittingSize.height)))
-    if let area = (panel.screen ?? NSScreen.main)?.visibleFrame {
-      rect.origin.x = min(max(area.minX + 5, rect.minX), area.maxX - rect.width - 5)
-      rect.origin.y = min(max(area.minY + 5, rect.minY), area.maxY - rect.height - 5)
-    }
-    guard rect != panel.frame else { return }
-    panel.setFrame(rect, display: true)
-    panel.invalidateShadow()
+    let size = NSSize(width: 468, height: max(58, ceil(host.fittingSize.height)))
+    // Expanding near the top edge must not permanently move the collapsed bar.
+    let anchor = panel.preferredOrigin ?? panel.frame.origin
+    let screen = NSScreen.screens.first { $0.frame.contains(anchor) } ?? panel.screen
+    panel.place(at: anchor, on: screen, size: size)
+  }
+  func applicationDidChangeScreenParameters(_ notification: Notification) {
+    if host != nil { fit() }
   }
   func show(_ focus: Bool) {
-    if !panel.isVisible { s.follow(NSWorkspace.shared.frontmostApplication) }
+    if !panel.isVisible {
+      s.follow(NSWorkspace.shared.frontmostApplication)
+      s.canvas.overlay.suspendPresentation(false)
+    }
     fit()
     if focus {
       panel.makeKeyAndOrderFront(nil)
@@ -180,13 +227,7 @@ final class Floater: NSPanel {
     }
   }
   @objc func toggle() {
-    if panel.isVisible && panel.isKeyWindow {
-      if s.live { s.pause() }
-      s.mute()
-      panel.orderOut(nil)
-    } else {
-      show(true)
-    }
+    if panel.isVisible { hideBar() } else { show(true) }
   }
   @objc func stop() {
     s.stop()
@@ -197,6 +238,7 @@ final class Floater: NSPanel {
     s.voice()
   }
   @objc func draw() {
+    if !panel.isVisible { show(false) }
     s.pause()
     s.canvas.draw()
   }
@@ -205,16 +247,17 @@ final class Floater: NSPanel {
   @objc func history() { showLibrary(section: 0) }
   @objc func reset() {
     center()
+    panel.rememberPosition()
     show(true)
   }
-  @objc func hideBar() {
-    if panel.isVisible {
-      if s.live { s.pause() }
-      s.mute()
-      panel.orderOut(nil)
-    } else {
-      show(true)
-    }
+  func hideBar() {
+    guard panel.isVisible else { return }
+    if s.live { s.pause() }
+    s.mute()
+    highlight(nil)
+    s.canvas.overlay.suspendPresentation(true)
+    panel.level = .floating
+    panel.orderOut(nil)
   }
   func menu() {
     status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -225,7 +268,7 @@ final class Floater: NSPanel {
     func item(_ name: String, _ action: Selector, _ key: String = "") {
       m.addItem(withTitle: name, action: action, keyEquivalent: key).target = self
     }
-    item("显示或隐藏 DeepDive    ⌥ Space", #selector(hideBar))
+    item("显示或隐藏 DeepDive    ⌥ Space", #selector(toggle))
     item("中文听写    ⌥ ⇧ Space", #selector(listen))
     item("停止任务    ⌃ ⌥ .", #selector(stop))
     m.addItem(.separator())
@@ -307,7 +350,7 @@ final class Floater: NSPanel {
           self?.s.takeover()
         }
         if event.keyCode == kVK_Escape && event.window == self?.panel {
-          self?.s.stop()
+          if self?.s.phase == .idle { self?.hideBar() } else { self?.s.stop() }
           return nil
         }
         return event
