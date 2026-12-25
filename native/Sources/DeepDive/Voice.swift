@@ -244,10 +244,10 @@ private final class SystemAudio: @unchecked Sendable {
     }
     let id = token
     Task { @MainActor [self] in
-      let mic = await AVCaptureDevice.requestAccess(for: .audio)
+      let mic = await AppPermission.microphone.authorizeAudio()
       guard id == token else { return }
       guard mic else {
-        finished("请在系统设置中允许麦克风访问。")
+        finished(AppPermission.microphoneMessage)
         return
       }
       guard hasInput() else {
@@ -261,12 +261,10 @@ private final class SystemAudio: @unchecked Sendable {
         }
         return
       }
-      let state = await withCheckedContinuation { c in
-        SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0) }
-      }
+      let allowed = await AppPermission.speech.authorizeAudio()
       guard id == token else { return }
-      guard state == .authorized else {
-        finished("请允许语音识别。")
+      guard allowed else {
+        finished(AppPermission.speechMessage)
         return
       }
       guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "zh-CN")),

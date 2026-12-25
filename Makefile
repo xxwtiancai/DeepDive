@@ -14,7 +14,10 @@ build:
 test:
 	$(PYTHON) -m unittest discover -s tests -v
 
-.PHONY: test-composer
+.PHONY: test-composer test-signing
+test-signing: app
+	$(PYTHON) tools/test_signing.py
+
 test-composer: build
 	native/.build/debug/DeepDive --check --check-no-input
 
@@ -37,8 +40,8 @@ workbench: build
 	$(PYTHON) -m deepdive grade "$$task"
 
 check: test
-	ruff check src tests tools/compare.py tools/test_desktop.py tools/test_pilot.py tools/test_voice.py engine/worker.py engine/checks.py engine/voice.py engine/festival.py engine/test_festival.py engine/webstudy.py engine/programme.py
-	ruff format --check src tests tools/compare.py tools/test_desktop.py tools/test_pilot.py tools/test_voice.py engine/worker.py engine/checks.py engine/voice.py engine/festival.py engine/test_festival.py engine/webstudy.py engine/programme.py
+	ruff check src tests tools/compare.py tools/test_desktop.py tools/test_pilot.py tools/test_voice.py tools/test_signing.py engine/worker.py engine/checks.py engine/voice.py engine/festival.py engine/test_festival.py engine/webstudy.py engine/programme.py
+	ruff format --check src tests tools/compare.py tools/test_desktop.py tools/test_pilot.py tools/test_voice.py tools/test_signing.py engine/worker.py engine/checks.py engine/voice.py engine/festival.py engine/test_festival.py engine/webstudy.py engine/programme.py
 
 .PHONY: test-pilot test-engine
 test-engine:

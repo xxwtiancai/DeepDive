@@ -555,7 +555,11 @@ struct Island: View {
           }
         }
       } else if s.phase == .problem {
-        quick("gearshape", "打开设置") { s.showLibrary(true) }
+        if AppPermission.isPermissionError(s.status) {
+          quick("lock.shield", "系统权限") { s.showPermissions() }
+        } else if s.status != Dictation.noInput {
+          quick("gearshape", "打开设置") { s.showLibrary(true) }
+        }
       } else if s.live {
         quick("xmark", "停止") { s.stop() }
       }

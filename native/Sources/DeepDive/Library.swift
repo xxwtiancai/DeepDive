@@ -18,10 +18,11 @@ struct Library: View {
   @ViewState private var provider = ""
   @ViewState private var secret = ""
   @ViewState private var note = ""
-  @ViewState private var refresh = Date()
+  @ViewState private var access: [AppPermission: AppPermission.Action] = [:]
+  @ViewState private var requested = Set<AppPermission>()
+  @ViewState private var requesting = false
   @ViewState private var clear = false
   @Environment(\.dismiss) var dismiss
-  let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
   var body: some View {
     HStack(spacing: 0) {
       VStack(alignment: .leading, spacing: 6) {
@@ -242,27 +243,66 @@ struct Library: View {
       Text(note).foregroundStyle(.secondary)
     }
   }
+  private func refreshPermissions() {
+    for item in AppPermission.allCases where item != .speech || !s.dictation.useLocal {
+      access[item] = item.action(requested: requested.contains(item))
+    }
+  }
+
+  private func handlePermission(_ item: AppPermission) {
+    guard !requesting else { return }
+    // Recheck on click. Never open System Settings alongside a system prompt.
+    switch item.action(requested: requested.contains(item)) {
+    case .granted: refreshPermissions()
+    case .settings:
+      if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_\(item.rawValue)") {
+        NSWorkspace.shared.open(url)
+      }
+    case .request:
+      requesting = true
+      requested.insert(item)
+      Task { @MainActor in
+        defer { requesting = false; refreshPermissions() }
+        switch item {
+        case .screen: _ = CGRequestScreenCaptureAccess()
+        case .accessibility:
+          _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        case .microphone, .speech: _ = await item.authorizeAudio()
+        }
+      }
+    }
+  }
+
   var permissions: some View {
     VStack(alignment: .leading, spacing: 0) {
-      permission("屏幕与系统音频录制", "读取目标窗口，不录制系统声音", CGPreflightScreenCaptureAccess(), "ScreenCapture")
-      permission("辅助功能", "点击、滚动和填入文字", AXIsProcessTrusted(), "Accessibility")
-      permission(
-        "麦克风", "使用听写或语音打断时开启", AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
-        "Microphone")
+      permission("屏幕与系统音频录制", "读取目标窗口，不录制系统声音", .screen)
+      permission("辅助功能", "点击、滚动和填入文字", .accessibility)
+      permission("麦克风", "使用听写或语音打断时开启", .microphone)
       if !LocalSpeech.available || systemDictation {
-        permission(
-          "语音识别", "使用设备上的中文听写", SFSpeechRecognizer.authorizationStatus() == .authorized,
-          "SpeechRecognition")
+        permission("语音识别", "使用设备上的中文听写", .speech)
       } else {
-        Label("Qwen3-ASR 本地识别无需系统听写权限", systemImage: "checkmark.circle.fill").font(.caption)
-          .foregroundStyle(.secondary)
+        Label("Qwen3-ASR 本地识别无需系统听写权限", systemImage: "checkmark.circle.fill")
+          .font(.caption).foregroundStyle(.secondary).padding(.top, 8)
       }
-      Text("权限更改后可能需要退出并重新打开 DeepDive。").font(.caption).foregroundStyle(.secondary).padding(
-        .top, 15)
-    }.id(refresh).onReceive(timer) { refresh = $0 }
+      HStack {
+        Text(Bundle.main.bundleURL.path).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+        Spacer()
+        Button("重新检测") { refreshPermissions() }.disabled(requesting)
+      }.font(.caption).foregroundStyle(.secondary).padding(.top, 15)
+      if access.values.contains(where: { $0 != .granted }) {
+        Text("若系统已打开开关，请先完全退出再打开上面这份应用。旧签名的同名条目可能仍留在系统设置中。")
+          .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+          .padding(.top, 8)
+      }
+    }.onAppear { refreshPermissions() }
+      .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+        refreshPermissions()
+      }
   }
-  func permission(_ name: String, _ detail: String, _ granted: Bool, _ pane: String) -> some View {
-    VStack {
+
+  func permission(_ name: String, _ detail: String, _ item: AppPermission) -> some View {
+    let granted = access[item] == .granted
+    return VStack {
       HStack(spacing: 14) {
         Image(systemName: granted ? "checkmark.circle.fill" : "circle").foregroundStyle(
           granted ? Color.green : Color.secondary)
@@ -271,19 +311,12 @@ struct Library: View {
           Text(detail).foregroundStyle(.secondary).font(.caption)
         }
         Spacer()
-        Button(granted ? "管理" : "授权") {
-          if !granted && pane == "ScreenCapture" { CGRequestScreenCaptureAccess() }
-          if !granted && pane == "Accessibility" {
-            _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
-          }
-          if !granted && pane == "Microphone" {
-            AVCaptureDevice.requestAccess(for: .audio) { _ in }
-          }
-          if !granted && pane == "SpeechRecognition" {
-            SFSpeechRecognizer.requestAuthorization { _ in }
-          }
-          NSWorkspace.shared.open(
-            URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_\(pane)")!)
+        if granted {
+          Text("已允许").foregroundStyle(.secondary)
+        } else {
+          Button(access[item] == .settings ? "系统设置" : "请求授权") {
+            handlePermission(item)
+          }.disabled(requesting || access[item] == nil)
         }
       }.padding(.vertical, 12)
       Divider()

@@ -191,6 +191,7 @@ final class Floater: NSPanel {
     host.sizingOptions = [.intrinsicContentSize]
     panel.contentView = host
     s.layout = { [weak self] in DispatchQueue.main.async { self?.fit() } }
+    s.showPermissions = { [weak self] in self?.showLibrary(section: 3) }
     s.showLibrary = { [weak self] config in self?.showLibrary(section: config ? 2 : 0) }
     s.reveal = { [weak self] in self?.show(true) }
     s.point = { [weak self] box in self?.highlight(box) }

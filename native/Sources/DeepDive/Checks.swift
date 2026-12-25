@@ -33,6 +33,19 @@ import SwiftUI
     try expect(noMic.phase == .idle && noMic.draft == "保留草稿", "lost typed draft")
   }
   if CommandLine.arguments.contains("--check-no-input") {
+    try expect(AppPermission.desktopAction(granted: true, requested: false) == .granted &&
+      AppPermission.desktopAction(granted: true, requested: true) == .granted &&
+      AppPermission.desktopAction(granted: false, requested: false) == .request &&
+      AppPermission.desktopAction(granted: false, requested: true) == .settings &&
+      !AppPermission.isPermissionError(Dictation.noInput), "desktop permission state")
+    try expect(AppPermission.audioAction(.authorized) == .granted &&
+      AppPermission.speechAction(.authorized) == .granted &&
+      AppPermission.audioAction(.notDetermined) == .request &&
+      AppPermission.speechAction(.notDetermined) == .request &&
+      AppPermission.audioAction(.denied) == .settings &&
+      AppPermission.speechAction(.denied) == .settings &&
+      AppPermission.audioAction(.restricted) == .settings &&
+      AppPermission.speechAction(.restricted) == .settings, "audio permission state")
     try await checkComposer()
     let available = MicCaptureEngine.systemHasDefaultAudioInputDevice()
     print("No-input regression passed 10 times. Default input available:", available)
@@ -159,9 +172,9 @@ import SwiftUI
     print(
       "DeepSeek:", configured, "same review model:", s.reviewModel.isEmpty, "steps:", s.stepLimit)
     print("Qwen + Silero:", s.dictation.useLocal)
-    print(
-      "Screen capture:", CGPreflightScreenCaptureAccess(), "AX:", AXIsProcessTrusted(),
-      "mic authorized:", AVCaptureDevice.authorizationStatus(for: .audio) == .authorized)
+    // A shell-launched child can inherit the terminal's responsibility.
+    // Do not report its permission checks as grants for the Finder app.
+    print("Check permissions inside the launched app under 系统权限:", Bundle.main.bundleURL.path)
     return
   }
   if let index = CommandLine.arguments.firstIndex(of: "--voice-fixture") {

@@ -92,6 +92,7 @@ enum Phase: Equatable {
   @Published var warning = ""
   @Published var focusID = UUID()
   var layout: () -> Void = {}
+  var showPermissions: () -> Void = {}
   var showLibrary: (Bool) -> Void = { _ in }
   var point: (CGRect?) -> Void = { _ in }
   var reveal: () -> Void = {}

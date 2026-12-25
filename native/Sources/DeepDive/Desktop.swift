@@ -69,7 +69,7 @@ enum Desktop {
     async throws -> Shot
   {
     guard target.app != nil else { throw Issue("应用已退出或重新启动。") }
-    guard CGPreflightScreenCaptureAccess() else { throw Issue("需要屏幕录制权限。请在设置中授权后重新打开 DeepDive。") }
+    guard CGPreflightScreenCaptureAccess() else { throw Issue(AppPermission.screenMessage) }
     let content = try await SCShareableContent.excludingDesktopWindows(
       true, onScreenWindowsOnly: true)
     try Task.checkCancellation()
@@ -234,7 +234,7 @@ enum Desktop {
 
   // Reject a switched window, covered target or changed control just before dispatch.
   @MainActor static func validate(_ shot: Shot, _ point: CGPoint) throws {
-    guard AXIsProcessTrusted() else { throw Issue("操作需要辅助功能权限，仍可使用指引。") }
+    guard AXIsProcessTrusted() else { throw Issue(AppPermission.accessibilityMessage) }
     guard shot.rect.contains(point),
       NSWorkspace.shared.frontmostApplication?.processIdentifier == shot.target.pid,
       let windows = CGWindowListCopyWindowInfo(
