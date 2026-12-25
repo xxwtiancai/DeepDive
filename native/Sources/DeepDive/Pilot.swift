@@ -170,7 +170,7 @@ private enum PlanInterruption: Error {
     feed.stop()
     engine.close()
     s.point(nil)
-    if s.handsFree && !s.receivingCorrection { s.mute() }
+    if s.handsFree && !s.continuousVoice && !s.receivingCorrection { s.mute() }
   }
   func halt(_ reason: String) {
     guard active else { return }

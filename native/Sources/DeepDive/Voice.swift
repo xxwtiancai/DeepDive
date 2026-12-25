@@ -5,6 +5,25 @@ import CoreAudio
 import MiniSkydiveKit
 import Speech
 
+// Keep the tap installed as Speech finishes a request. The next request
+// buffers incoming audio until the previous final is delivered.
+private final class SystemAudio: @unchecked Sendable {
+  private let lock = NSLock()
+  private var request: SFSpeechAudioBufferRecognitionRequest?
+  func append(_ buffer: AVAudioPCMBuffer) {
+    lock.lock()
+    defer { lock.unlock() }
+    request?.append(buffer)
+  }
+  func replace(with next: SFSpeechAudioBufferRecognitionRequest?) {
+    lock.lock()
+    let last = request
+    request = next
+    lock.unlock()
+    last?.endAudio()
+  }
+}
+
 @MainActor final class Dictation {
   private lazy var engine = AVAudioEngine()
   var inputAvailable: Bool { hasInput() }
@@ -76,27 +95,70 @@ import Speech
   private var tapped = false
   var decoding: () -> Void = {}
   private var silence: Task<Void, Never>?
-  func end() {
-    closeMic()
-    if local.active {
-      decoding()
-      local.end()
-    } else if let request = input {
-      decoding()
-      input = nil
-      request.endAudio()
-      silence?.cancel()
-      timeout?.cancel()
-      let id = token
-      timeout = Task { @MainActor [weak self] in
-        do { try await Task.sleep(for: .seconds(5)) } catch { return }
-        guard let self, self.token == id else { return }
-        self.stop()
-        self.finished("未收到最终识别结果，请检查文字后再发送。")
+  private let systemAudio = SystemAudio()
+  private var systemTurn = UUID()
+  private func nextRequest() -> SFSpeechAudioBufferRecognitionRequest {
+    let request = SFSpeechAudioBufferRecognitionRequest()
+    request.requiresOnDeviceRecognition = true
+    request.shouldReportPartialResults = true
+    systemAudio.replace(with: request)
+    input = request
+    return request
+  }
+  private func finishSystemTurn(_ turn: UUID) {
+    guard systemTurn == turn else { return }
+    decoding()
+    _ = nextRequest()
+    silence?.cancel()
+    timeout?.cancel()
+    timeout = Task { @MainActor [weak self] in
+      do { try await Task.sleep(for: .seconds(5)) } catch { return }
+      guard let self, self.systemTurn == turn else { return }
+      self.stop()
+      self.finished("未收到最终识别结果，已关闭听写。")
+    }
+  }
+  private func recognize(
+    _ recognizer: SFSpeechRecognizer, _ request: SFSpeechAudioBufferRecognitionRequest
+  ) {
+    let turn = UUID()
+    systemTurn = turn
+    var heard = false
+    recognition = recognizer.recognitionTask(with: request) { [weak self] result, error in
+      DispatchQueue.main.async {
+        guard let self, self.systemTurn == turn else { return }
+        let text = result?.bestTranscription.formattedString ?? ""
+        if !heard && !text.isEmpty {
+          heard = true
+          self.speechBegan()
+          guard self.systemTurn == turn else { return }
+        }
+        if result?.isFinal == true || error != nil {
+          self.silence?.cancel()
+          self.timeout?.cancel()
+          // Speech reports 1110 for an empty recognition window.
+          let noSpeech = !heard && (error as NSError?)?.code == 1110
+          if error != nil && !noSpeech {
+            self.stop()
+            self.finished("系统听写中断，请重新开启麦克风。")
+            return
+          }
+          let next = self.input === request ? self.nextRequest() : self.input
+          guard let next else { return }
+          self.recognize(recognizer, next)
+          self.changed(text)
+        } else if !text.isEmpty && self.input === request {
+          self.silence?.cancel()
+          self.silence = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .milliseconds(1400)) } catch { return }
+            self?.finishSystemTurn(turn)
+          }
+        }
       }
-    } else if recognition == nil {
-      stop()
-      finished("听写已取消。")
+    }
+    timeout = Task { @MainActor [weak self] in
+      do { try await Task.sleep(for: .seconds(45)) } catch { return }
+      self?.finishSystemTurn(turn)
     }
   }
   private func closeMic() {
@@ -108,24 +170,22 @@ import Speech
   }
   private func transcribe(_ id: UUID, rate: Double) throws {
     try local.begin(
-      rate: rate,
+      rate: rate, streaming: true,
       speech: { [weak self] in
         if self?.token == id { self?.speechBegan() }
       },
       decoding: { [weak self] in
         if self?.token == id {
-          self?.closeMic()
           self?.decoding()
-          self?.level(0)
         }
       },
       result: { [weak self] text, error in
         guard let self, self.token == id else { return }
-        self.closeMic()
-        if let text, !text.isEmpty { self.changed(text) }
-        if self.token == id {
+        if let error {
           self.stop()
           self.finished(error)
+        } else {
+          self.changed(text ?? "")
         }
       })
   }
@@ -216,14 +276,12 @@ import Speech
         finished("此设备暂不支持本地中文听写。可继续键入。")
         return
       }
-      let request = SFSpeechAudioBufferRecognitionRequest()
-      request.requiresOnDeviceRecognition = true
-      request.shouldReportPartialResults = true
+      let request = nextRequest()
       do {
         let (node, format) = try microphone()
-        input = request
+        let audio = systemAudio
         try install(node, format) { [weak self] buffer, _ in
-          request.append(buffer)
+          audio.append(buffer)
           if let samples = buffer.floatChannelData?[0], buffer.frameLength > 0 {
             let n = Int(buffer.frameLength)
             var power: Float = 0
@@ -237,27 +295,7 @@ import Speech
         finished(error.localizedDescription)
         return
       }
-      recognition = recognizer.recognitionTask(with: request) { [weak self] result, error in
-        DispatchQueue.main.async {
-          guard let self, self.token == id else { return }
-          if let result {
-            self.changed(result.bestTranscription.formattedString)
-            guard self.token == id else { return }
-            if !result.isFinal && self.input != nil {
-              self.silence?.cancel()
-              self.silence = Task { @MainActor [weak self] in
-                do { try await Task.sleep(for: .milliseconds(1400)) } catch { return }
-                guard let self, self.token == id else { return }
-                self.end()
-              }
-            }
-          }
-          if error != nil || result?.isFinal == true {
-            self.stop()
-            self.finished(error == nil ? nil : "听写已结束，可编辑文字。")
-          }
-        }
-      }
+      recognize(recognizer, request)
       do {
         engine.prepare()
         try engine.start()
@@ -266,24 +304,18 @@ import Speech
         finished("无法启动麦克风。")
         return
       }
-      timeout = Task { @MainActor [self] in
-        do { try await Task.sleep(for: .seconds(45)) } catch { return }
-        guard token == id else { return }
-        end()
-      }
     }
   }
 
   func stop() {
     token = UUID()
+    systemTurn = UUID()
     silence?.cancel()
     timeout?.cancel()
     closeMic()
     local.stop()
-    if input != nil {
-      input?.endAudio()
-      input = nil
-    }
+    systemAudio.replace(with: nil)
+    input = nil
     recognition?.cancel()
     recognition = nil
   }
@@ -309,7 +341,8 @@ import Speech
   private(set) var ready = false
   private var ending = false
   func begin(
-    rate: Double, speech: @escaping () -> Void, decoding: @escaping () -> Void,
+    rate: Double, streaming: Bool = false, speech: @escaping () -> Void,
+    decoding: @escaping () -> Void,
     result: @escaping (String?, String?) -> Void
   ) throws {
     stop()
@@ -330,16 +363,38 @@ import Speech
       guard let self, self.generation == token else { return }
       if self.active { fail() } else { self.unload() }
     }
+    var pending = 0
+    func watchdog() {
+      timer?.cancel()
+      timer = Task {
+        do { try await Task.sleep(for: .seconds(30)) } catch { return }
+        fail()
+      }
+    }
     engine.receive = { [weak self] packet in
       guard let self, self.generation == token, self.active else { return }
       switch packet["kind"] as? String {
-      case "ready": self.ready = true
+      case "ready":
+        self.ready = true
+        if streaming { self.timer?.cancel() }
       case "speech": speech()
       case "decoding":
-        self.ending = true
+        if streaming {
+          pending += 1
+          if pending == 1 { watchdog() }
+        } else {
+          self.ending = true
+        }
         decoding()
       case "transcript":
         let text = packet["text"] as? String ?? ""
+        if streaming {
+          pending -= 1
+          self.timer?.cancel()
+          if pending > 0 { watchdog() }
+          result(text, nil)
+          return
+        }
         self.active = false
         self.ready = false
         self.timer?.cancel()
@@ -360,7 +415,11 @@ import Speech
         throw error
       }
     }
-    engine.write(["rate": rate])
+    engine.write(["rate": rate, "stream": streaming])
+    if streaming {
+      watchdog()
+      return
+    }
     timer = Task {
       do { try await Task.sleep(for: .seconds(45)) } catch { return }
       guard generation == token else { return }

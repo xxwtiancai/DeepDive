@@ -111,7 +111,7 @@ import AppKit
   print("Composer passed: local dispatch, retry, consent, explicit local mode, no settings popups")
 }
 
-@MainActor func checkSpokenCommand(_ session: Session, frame: Shot, sample: Data, kind: String)
+@MainActor func checkSpokenCommands(_ session: Session, frame: Shot, commands: [(String, Data)])
   async throws
 {
   session.stop()
@@ -138,23 +138,84 @@ import AppKit
     routes.append("consent")
     return frame
   }
-  session.dictation.fixturePCM = sample
-  defer { session.dictation.fixturePCM = nil }
-  try await pressComposer(session)
-  if kind == "silence" { session.voice() }  // End an empty recording explicitly.
-  for _ in 0..<1500 where session.listening || session.phase == .busy {
-    try await Task.sleep(for: .milliseconds(20))
+  guard let silence = commands.first(where: { $0.0 == "silence" })?.1,
+    let correction = commands.first(where: { $0.0 == "consent" })?.1
+  else { throw Issue("missing voice fixtures") }
+  let local = commands.filter { !["silence", "consent"].contains($0.0) }
+  guard local.count >= 2 else { throw Issue("need two spoken commands") }
+  let voice = session.dictation.local
+  session.dictation.fixturePCM = silence
+  defer {
+    session.dictation.fixturePCM = nil
+    session.stop()
   }
-  if kind == "silence" {
-    guard routes.isEmpty, session.phase == .problem, session.goal.isEmpty else {
-      throw Issue("empty utterance dispatched")
+  func waitFor(_ note: String, _ ready: () -> Bool) async throws {
+    for _ in 0..<1000 {
+      if !session.listening || !voice.active { throw Issue("listener closed: " + note) }
+      if ready() { return }
+      try await Task.sleep(for: .milliseconds(20))
     }
-  } else {
-    let expected: Phase = kind == "consent" ? .consent : .result
-    guard routes == [kind], session.phase == expected, session.draft.isEmpty, !session.goal.isEmpty,
-      session.pilot == nil
-    else { throw Issue("spoken command did not reach expected destination once") }
+    throw Issue("voice timeout: " + note)
   }
-  print("Voice composer passed:", kind == "consent" || kind == "silence" ? kind : "local command")
-  session.stop()
+  try await pressComposer(session)
+  try await waitFor("silence") { voice.ready }
+  guard routes.isEmpty, session.phase == .idle else { throw Issue("silence dispatched") }
+  // Two endpoints in a single write. No reactivation, end signal or waits
+  // between the commands, including while MLX decodes the first one.
+  voice.submit(local[0].1 + silence + local[1].1 + silence)
+  try await waitFor("back-to-back commands") { routes.count >= 2 && session.phase == .result }
+  for (index, command) in local.enumerated().dropFirst(2) {
+    voice.submit(command.1 + silence)
+    try await waitFor("another command") { routes.count > index && session.phase == .result }
+  }
+  guard routes == local.map({ $0.0 }), session.draft.isEmpty else {
+    throw Issue("duplicate, reordered or incorrect voice commands")
+  }
+  print("One microphone click, silence and", routes.count, "ordered local commands passed")
+  voice.submit(correction + silence)
+  try await waitFor("sharing preview") { session.phase == .consent }
+  let original = session.goal
+  let taskID = session.active
+  guard !original.isEmpty, session.pilot == nil else { throw Issue("shared before consent") }
+  // Simulate an active task with no connection, screenshots, or real inputs.
+  session.phase = .busy
+  session.pilot = Pilot(
+    session: session, service: try Service(session.endpoint, session.model), first: frame)
+  session.handsFree = true
+  session.listenForCorrection()
+  var pausedAtDecode = false
+  let previous = session.dictation.decoding
+  session.dictation.decoding = {
+    pausedAtDecode = session.phase == .paused && session.pilot == nil
+    previous()
+  }
+  voice.submit(correction + silence)
+  try await waitFor("interruption") { session.phase == .consent }
+  guard pausedAtDecode, session.goal == original + "\n更新：" + original,
+    taskID == session.active, routes == local.map({ $0.0 }) + ["consent", "consent"]
+  else { throw Issue("interruption lost task or missed pause") }
+  print("Paused before decode, retained task identity, rechecked sharing and kept listening")
+  let count = routes.count
+  voice.submit(local[0].1 + silence)
+  session.voice()
+  try await Task.sleep(for: .milliseconds(350))
+  guard !session.listening, !voice.active, routes.count == count, session.phase == .consent
+  else { throw Issue("muting dispatched late audio or changed the task") }
+  print("Muted without dispatching queued speech")
+
+  // A typed task with the hands-free option has a shorter microphone
+  // lifetime. It survives a correction, then closes at task completion.
+  session.phase = .busy
+  session.pilot = Pilot(
+    session: session, service: try Service(session.endpoint, session.model), first: frame)
+  session.listenForCorrection()
+  try await waitFor("task microphone") { voice.ready }
+  voice.submit(correction + silence)
+  try await waitFor("hands-free revision") { session.phase == .consent }
+  guard session.active == taskID, !session.continuousVoice, routes.count == count + 1 else {
+    throw Issue("task-scoped microphone lost the revision")
+  }
+  session.finish("offline")
+  guard !session.listening && !voice.active else { throw Issue("task microphone leaked") }
+  print("Task microphone retained across correction and released on completion")
 }

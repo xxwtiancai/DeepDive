@@ -1,9 +1,10 @@
-"""On-device, single-utterance Silero + MLX worker. Only the parent has a microphone."""
+"""On-device, streaming Silero + MLX worker. Only the parent has a microphone."""
 
 import base64
 import json
 import os
 import sys
+import threading
 import time
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
@@ -20,8 +21,12 @@ OUT = sys.stdout
 sys.stdout = sys.stderr
 
 
+output_lock = threading.Lock()
+
+
 def send(kind, **fields):
-    print(json.dumps({"kind": kind, **fields}, ensure_ascii=False), file=OUT, flush=True)
+    with output_lock:
+        print(json.dumps({"kind": kind, **fields}, ensure_ascii=False), file=OUT, flush=True)
 
 
 def load():
@@ -51,6 +56,11 @@ class Speech:
         self.state = np.zeros((2, 1, 128), dtype=np.float32)
         self.context = np.zeros(64, dtype=np.float32)
         self.pending = np.empty(0, dtype=np.float32)
+        self.reset_utterance()
+
+    def reset_utterance(self):
+        # Keep the resampler, incomplete frame, and detector context alive
+        # across endpoints. A packet can span more than one utterance.
         self.pre = deque(maxlen=12)
         self.active = False
         self.positive = self.quiet = self.frames = 0
@@ -85,8 +95,10 @@ class Speech:
                 self.speech.append(part)
                 self.quiet = self.quiet + 1 if score < 0.35 else 0
                 if self.quiet >= 25 or len(self.speech) >= 1400:
-                    return True
-        return final
+                    yield np.concatenate(self.speech)
+                    self.reset_utterance()
+        if final:
+            yield np.concatenate(self.speech) if self.active else None
 
 
 def main():
@@ -100,26 +112,42 @@ def main():
             send("installed")
             return
         session = None
+        slots = threading.BoundedSemaphore(3)
+
+        # Like MiniSkydive's _spawn_asr_job, leave the microphone reader free
+        # for the next speech_start. A single MLX worker preserves final order.
+        def transcribe(audio):
+            started = time.monotonic()
+            text = decode(model, audio) if audio is not None else ""
+            send("transcript", text=text, elapsed_ms=round(1000 * (time.monotonic() - started)))
+
+        def complete(job):
+            slots.release()
+            if job.exception() is not None:
+                send("error")
+
         for line in sys.stdin.buffer:
             packet = json.loads(line)
             if "rate" in packet:
+                streaming = bool(packet.get("stream"))
                 session = Speech(vad, packet["rate"])
                 send("ready")
                 continue
             if session is None:
                 continue
             pcm = np.frombuffer(base64.b64decode(packet.get("pcm", ""), validate=True), dtype="<f4")
-            if session.accept(pcm, final=bool(packet.get("end"))):
+            final = bool(packet.get("end"))
+            for audio in session.accept(pcm, final=final):
+                if not slots.acquire(blocking=False):
+                    send("overload")
+                    return
                 send("decoding")
-                started = time.monotonic()
-                text = ""
-                if session.active:
-                    audio = np.concatenate(session.speech)
-                    text = pool.submit(decode, model, audio).result()
-                    del audio
-                session = None
-                send("transcript", text=text, elapsed_ms=round(1000 * (time.monotonic() - started)))
-                del pcm, text, packet, line
+                pool.submit(transcribe, audio).add_done_callback(complete)
+                del audio
+                if not streaming or final:
+                    session = None
+                    break
+            del pcm, packet, line
 
 
 if __name__ == "__main__":

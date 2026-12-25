@@ -26,7 +26,7 @@ make run
 
 This builds an ad hoc signed app at `build/DeepDive.app` and opens it. Drag the grip or logo to move the bar. Click the logo to expand it. Click **−** to hide it or press **⌥ Space** to toggle it. Hiding pauses active tasks. Try `打开 计算器` to open Calculator or `提取文字` to read the selected window.
 
-On Apple Silicon, install the optional [offline voice pack](docs/desktop.md#本地语音) with `make voice` using uv. It runs Qwen3-ASR 1.7B and Silero VAD locally. Press **⌥ ⇧ Space** to dictate. Speech submits automatically when you start with an empty field. With a draft, dictation appends text for review.
+On Apple Silicon, install the optional [offline voice pack](docs/desktop.md#本地语音) with `make voice` using uv. It runs Qwen3-ASR 1.7B and Silero VAD locally. Press **⌥ ⇧ Space** to start continuous listening. Each utterance submits automatically when the field is empty. With a draft, dictation appends text for review. Press the shortcut again or hide the bar to mute.
 
 <p align="center"><img src="docs/assets/tools.png" width="468" alt="Expanded bar with app picker, local commands, guidance and review modes"></p>
 

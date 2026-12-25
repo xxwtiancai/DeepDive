@@ -269,7 +269,7 @@ struct Island: View {
         "", text: $s.draft,
         prompt: Text(
           s.listening
-            ? (s.decoding ? "正在识别…" : s.live ? "正在听…" : "正在听，说完自动运行…")
+            ? (s.decoding ? "正在识别…" : s.live ? "持续聆听中，可随时插话…" : "持续聆听中，说完自动运行…")
             : s.live
               ? "补充或修改任务…"
               : s.isLong
@@ -279,7 +279,7 @@ struct Island: View {
       )
       .textFieldStyle(.plain).focused($typing).font(.system(size: 15, weight: .regular))
       .padding(.leading, 5).onSubmit {
-        if s.listening && !s.live { s.voice() } else if hasInput { s.start() } else if !s.live { s.phase = .home }
+        if hasInput { s.start() } else if !s.live && !s.listening { s.phase = .home }
       }
       .accessibilityLabel("任务指令")
       if !open { hideButton }
@@ -291,15 +291,16 @@ struct Island: View {
         ToolButton(symbol: "slider.horizontal.3", help: "模式与工具") { s.phase = .home }
         Rectangle().fill(.white.opacity(0.15)).frame(width: 1, height: 18).padding(.horizontal, 3)
       }
-      if hasInput && !s.listening {
-        if !s.live { ToolButton(symbol: s.microphoneAvailable ? "mic" : "mic.slash", help: s.microphoneAvailable ? "听写并追加到草稿" : "未连接麦克风") { s.voice() } }
+      if hasInput {
+        if !s.live && !s.listening { ToolButton(symbol: s.microphoneAvailable ? "mic" : "mic.slash", help: s.microphoneAvailable ? "听写并追加到草稿" : "未连接麦克风") { s.voice() } }
         ToolButton(symbol: "arrow.up", help: "运行  ↩", bright: true, size: 36) { s.start() }
-      } else if !s.live || s.listening {
+      }
+      if s.listening || (!s.live && !hasInput) {
         ToolButton(
-          symbol: s.listening ? "stop.fill" : (s.microphoneAvailable ? "waveform" : "mic.slash"),
-          help: s.listening ? "结束听写" : (s.microphoneAvailable ? "中文听写，说完自动运行  ⌥⇧Space" : "未连接麦克风，点按查看说明"), bright: true, size: 36
+          symbol: s.listening ? "mic.slash.fill" : (s.microphoneAvailable ? "waveform" : "mic.slash"),
+          help: s.listening ? "停止持续聆听  ⌥⇧Space" : (s.microphoneAvailable ? "开启持续聆听，说完自动运行  ⌥⇧Space" : "未连接麦克风，点按查看说明"), bright: true, size: 36
         ) { s.voice() }
-      } else {
+      } else if !hasInput {
         ToolButton(symbol: "mic", help: "听写补充说明") { s.voice() }
       }
     }.frame(height: 58).padding(.leading, 15).padding(.trailing, 11)

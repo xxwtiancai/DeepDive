@@ -187,12 +187,13 @@ import SwiftUI
         separatedBy: CharacterSet.punctuationCharacters.union(.whitespacesAndNewlines)
       ).joined()
     }
+    var commands: [(String, Data)] = []
     for clip in clips {
       guard let encoded = clip["pcm"], let sample = Data(base64Encoded: encoded),
         let expected = clip["text"]
       else { throw Issue("fixture format") }
       if let route = clip["route"] {
-        try await checkSpokenCommand(session, frame: frame, sample: sample, kind: route)
+        commands.append((route, sample))
         continue
       }
       session.handsFree = true
@@ -225,6 +226,7 @@ import SwiftUI
       print("Voice fixture:", clip["name"] ?? "sample", "passed")
       session.stop()
     }
+    try await checkSpokenCommands(session, frame: frame, commands: commands)
     return
   }
   if CommandLine.arguments.contains("--pointer-fixture") {

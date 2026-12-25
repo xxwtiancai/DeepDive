@@ -40,62 +40,17 @@ enum Phase: Equatable {
   @Published var reviews = 0
   @Published var milestones = "" { didSet { layout() } }
   var receivingCorrection = false
-  private var silence: Task<Void, Never>?
+  // An explicitly opened mic belongs to the user, not to a single Pilot job.
+  private(set) var continuousVoice = false
   func interruptForSpeech() {
-    guard pilot != nil, handsFree else { return }
+    guard pilot != nil, handsFree || continuousVoice else { return }
     receivingCorrection = true
     pause()
     status = "已暂停操作，正在听你的补充…"
   }
   func listenForCorrection() {
-    guard pilot != nil, handsFree else { return }
-    listening = true
-    dictation.decoding = {}
-    dictation.speechBegan = { [weak self] in self?.interruptForSpeech() }
-    dictation.level = { [weak self] in self?.volume = $0 }
-    dictation.changed = { [weak self] text in
-      guard let self, !text.isEmpty else { return }
-      self.interruptForSpeech()
-      guard self.receivingCorrection else { return }
-      self.draft = text
-      self.silence?.cancel()
-      self.silence = Task {
-        do { try await Task.sleep(for: .milliseconds(1150)) } catch { return }
-        self.finishCorrection()
-      }
-    }
-    dictation.finished = { [weak self] error in
-      guard let self else { return }
-      self.listening = false
-      if let error {
-        self.mute()
-        self.pause()
-        self.status = error
-      } else if self.receivingCorrection {
-        if self.draft.isEmpty {
-          self.mute()
-          self.status = "未识别到指令，已保持暂停。"
-        } else {
-          self.finishCorrection()
-        }
-      } else if self.pilot != nil {
-        self.listenForCorrection()
-      }
-    }
-    dictation.begin()
-  }
-  func finishCorrection() {
-    guard receivingCorrection else { return }
-    mute()
-    switch draft.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)) {
-    case "停止", "结束任务", "取消任务":
-      draft = ""
-      stop()
-    case "暂停", "等一下", "停一下", "先停一下", "先暂停", "暂停一下":
-      draft = ""
-      status = "语音已暂停任务。"
-    default: if !uncertain { start() }
-    }
+    guard pilot != nil, handsFree, !listening else { return }
+    beginListening(continuous: false)
   }
   @Published var goal = ""
   var sessionToken: String?
@@ -191,50 +146,65 @@ enum Phase: Equatable {
   }
   func voice() {
     if listening {
-      if pilot != nil {
-        pause()
-        return
-      }
-      if !decoding { dictation.end() }
+      mute()
       return
     }
     if live { pause() }
-    microphoneAvailable = dictation.inputAvailable
     if !live { phase = .idle }
-    let prefix = draft
-    var transcript = ""
-    dictation.speechBegan = {}
+    beginListening(continuous: true)
+  }
+
+  private func beginListening(continuous: Bool) {
+    continuousVoice = continuous
+    microphoneAvailable = dictation.inputAvailable
     listening = true
     decoding = false
+    dictation.speechBegan = { [weak self] in self?.interruptForSpeech() }
     dictation.decoding = { [weak self] in self?.decoding = true }
-    dictation.changed = { [weak self] words in
-      guard let self, self.listening, self.draft == prefix + transcript else { return }
-      transcript = words
-      self.draft = prefix + words
-    }
     dictation.level = { [weak self] in self?.volume = $0 }
+    dictation.changed = { [weak self] words in self?.acceptUtterance(words) }
     dictation.finished = { [weak self] error in
       guard let self, self.listening else { return }
-      self.listening = false
-      self.decoding = false
-      self.volume = 0
-      guard self.draft == prefix + transcript else { return }
-      if let error {
-        self.status = error
-        if !self.live { self.phase = .problem }
-      } else if transcript.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)).isEmpty {
-        self.draft = prefix
-        self.status = "没有听清，请再说一次或继续打字。"
-        if !self.live { self.phase = .problem }
-      } else if prefix.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-        self.start()
-      }
+      self.mute()
+      if self.live { self.pause() } else { self.phase = .problem }
+      self.status = error ?? "听写中断，请重新开启麦克风。"
     }
     dictation.begin()
   }
-  func mute() {
+
+  private func acceptUtterance(_ words: String) {
+    guard listening else { return }
+    decoding = false
+    let text = words.trimmingCharacters(in: .whitespacesAndNewlines)
+    let command = text.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+    let correction = receivingCorrection
     receivingCorrection = false
-    silence?.cancel()
+    switch command {
+    case "":
+      if correction { status = "未识别到指令，已保持暂停。" }
+    case "停止听写", "结束听写", "关闭麦克风", "停止收音":
+      mute()
+    case "停止", "结束任务", "取消任务":
+      stop()
+    case "暂停", "等一下", "停一下", "先停一下", "先暂停", "暂停一下":
+      if live {
+        pause()
+        status = "语音已暂停任务。"
+      }
+    default:
+      // Never send a draft, silently approve a pending action, or replay
+      // a write whose result is still unknown.
+      if uncertain || (!draft.isEmpty && !(phase == .problem && draft == goal)) {
+        draft += text
+      } else if continuousVoice || correction || (handsFree && live) {
+        start(text)
+      }
+    }
+  }
+
+  func mute() {
+    continuousVoice = false
+    receivingCorrection = false
     dictation.stop()
     dictation.decoding = {}
     decoding = false
@@ -291,8 +261,11 @@ enum Phase: Equatable {
     persist()
   }
   func stop() {
+    resetTask(keepMicrophone: false)
+  }
+  private func resetTask(keepMicrophone: Bool) {
     cancel()
-    mute()
+    if !keepMicrophone { mute() }
     if live { store(uncertain ? "需核对" : "已停止") }
     selection = nil
     connection = nil
@@ -379,7 +352,7 @@ enum Phase: Equatable {
       if let festival, live {
         festival.resume(line)
       } else {
-        stop()
+        resetTask(keepMicrophone: continuousVoice)
         draft = ""
         goal = line
         phase = .consent
@@ -395,7 +368,7 @@ enum Phase: Equatable {
     let keptNotes = notes
     let page = lastPage
     let apps = additional
-    stop()
+    resetTask(keepMicrophone: continuousVoice || (revise && listening && handsFree))
     if mode == .pilot {
       additional = apps
       if revise {
@@ -578,7 +551,7 @@ enum Phase: Equatable {
             + (search.map { "允许向\(t.name)提交搜索词「\($0)」。" } ?? "")
             + "本轮最多 \(stepLimit) 步。可切换 \(apps)，发送窗口图像、任务及近期记录至 \(connection?.url.host ?? "")。"
             + (autoRun ? "自动导航、计算、访达搜索及填写空白文稿。风险或不明操作先确认。" : "输入前逐步确认。")
-            + (handsFree ? "本地持续听写开启。" : "")
+            + (handsFree || continuousVoice ? "本地持续听写开启。" : "")
         }
         phase = .consent
       } else {
@@ -748,6 +721,7 @@ enum Phase: Equatable {
     return zip(thumb(a), thumb(b)).filter { abs(Int($0) - Int($1)) > 12 }.count < 10
   }
   func fail(_ text: String) {
+    if listening && !continuousVoice { mute() }
     if draft.isEmpty && !submitted && !uncertain && actions == 0 && !goal.contains("\n更新：") {
       draft = goal
     }
@@ -761,6 +735,7 @@ enum Phase: Equatable {
     store(uncertain ? "需核对" : "已中断")
   }
   func finish(_ text: String) {
+    if listening && !continuousVoice { mute() }
     status = text
     phase = .result
     store("已完成")
