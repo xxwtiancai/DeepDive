@@ -213,6 +213,8 @@ struct CourierCase {
   s.phase = .busy
   s.pilot = job
   job.labWindow = id
+  let recording = try await CourierRecording(window: lab.window)
+  recording?.observe(lab, s)
   let start = Date()
   print("Courier seed", seed, "window", id)
   fflush(stdout)
@@ -220,6 +222,7 @@ struct CourierCase {
   var approvals = 0
   var reason = "timeout"
   while Date().timeIntervalSince(start) < 300 {
+    recording?.observe(lab, s)
     if lab.interrupted || !NSApp.isActive {
       reason = "external input or loss of focus"
       break
@@ -270,6 +273,11 @@ struct CourierCase {
     String(
       decoding: try JSONSerialization.data(withJSONObject: report, options: [.sortedKeys]),
       as: UTF8.self))
+  if let recording {
+    recording.observe(lab, s, score: report["score"] as? Int)
+    try await Task.sleep(for: .seconds(4))
+    try await recording.stop()
+  }
   if !passed { throw Issue("Courier did not pass") }
 }
 
@@ -291,6 +299,8 @@ struct CourierCase {
   }
   let lab = CourierWindow(test)
   defer { lab.window.orderOut(nil) }
+  try await Task.sleep(for: .milliseconds(650))
+  let recording = try await CourierRecording(window: lab.window)
   for n in [0, 2, 19, 20, 21, 22, 23, 24] {
     lab.clicks = Array(correct.prefix(n))
     lab.render()
@@ -308,4 +318,5 @@ struct CourierCase {
       else { throw Issue("wrong location for \(button.title)") }
     }
   }
+  try await recording?.stop()
 }
