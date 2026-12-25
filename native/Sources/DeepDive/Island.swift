@@ -143,15 +143,7 @@ struct Island: View {
     )
     .overlay {
       if s.phase == .busy && !reduceMotion {
-        TimelineView(.animation(minimumInterval: 1 / 30)) { time in
-          let angle = Angle.degrees(
-            time.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.5) * 360
-              / 3.5)
-          shape.strokeBorder(
-            AngularGradient(
-              colors: [.clear, lilac, ice, .clear, .clear, ice, lilac, .clear], center: .center,
-              angle: angle), lineWidth: 1.7)
-        }.allowsHitTesting(false)
+        ActivityBorder().allowsHitTesting(false).accessibilityHidden(true)
       }
     }
     .environment(\.colorScheme, .dark)

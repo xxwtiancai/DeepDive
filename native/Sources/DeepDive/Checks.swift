@@ -32,6 +32,49 @@ import SwiftUI
     try expect(layout.keys.count == Keypad.buttons.count, "incomplete keypad")
     return
   }
+  if CommandLine.arguments.contains("--border-fixture") {
+    let app = DesktopApp()
+    let session = app.s
+    session.remember = false
+    session.mode = .pilot
+    session.phase = .busy
+    session.goal = "边框动效测试"
+    session.status = "正在检查动效…"
+    app.panel.backgroundColor = .clear
+    app.panel.isOpaque = false
+    app.panel.level = .floating
+    let view = NSHostingView(rootView: Island(s: session))
+    app.host = view
+    app.panel.contentView = view
+    app.center()
+    app.show(false)
+    defer { app.panel.orderOut(nil) }
+    func tracks(_ layer: CALayer) -> [CAKeyframeAnimation] {
+      let own = (layer.animation(forKey: "lap") as? CAKeyframeAnimation).map { [$0] } ?? []
+      return own + (layer.sublayers ?? []).flatMap(tracks)
+    }
+    try await Task.sleep(for: .milliseconds(300))
+    guard let root = view.layer else { throw Issue("missing host layer") }
+    let current = tracks(root)
+    if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+      try expect(current.isEmpty, "motion enabled with Reduce Motion")
+      return
+    }
+    try expect(
+      current.count == 2 && current.allSatisfy { $0.calculationMode == .paced },
+      "missing paced tracks")
+    for i in 1...12 {
+      session.liveFrames = i
+      session.status = "正在检查动效 · 第 \(i) 次更新"
+      app.fit()
+      try await Task.sleep(for: .milliseconds(105))
+      try expect(tracks(root).map(\.beginTime) == current.map(\.beginTime), "animation restarted")
+    }
+    session.phase = .result
+    try await Task.sleep(for: .milliseconds(250))
+    try expect(tracks(root).isEmpty, "border still running")
+    return
+  }
   if CommandLine.arguments.contains("--courier-fixture") {
     try await checkCourier()
     return
