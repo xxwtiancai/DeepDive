@@ -17,6 +17,7 @@ struct LiveAction {
   static let navigation = [
     "tab", "shift+tab", "up", "down", "left", "right", "pageup", "pagedown", "home", "end",
   ]
+  static let browserKeys = ["cmd+[", "cmd+]", "cmd+shift+[", "cmd+shift+]"]
   static let shortcuts = [
     "cmd+f", "cmd+l", "cmd+a", "cmd+c", "cmd+z", "cmd+s", "cmd+shift+z", "escape", "return",
     "enter", "space", "backspace",
@@ -59,7 +60,7 @@ struct LiveAction {
       description = "滚动 \(dx), \(dy)"
     case "press", "hotkey":
       let key = keys.joined(separator: "+")
-      guard (Self.navigation + Self.shortcuts).contains(key) else { throw Issue("已阻止未授权快捷键。") }
+      guard (Self.navigation + Self.shortcuts + Self.browserKeys).contains(key) else { throw Issue("已阻止未授权快捷键。") }
       description = "按键 " + key
     case "calculate":
       description =

@@ -237,6 +237,10 @@ def parse_action_line(raw_line: str) -> ActionCommand | None:
     # Handle string-argument verbs BEFORE shlex.split so contractions (It's) or unclosed quotes never drop replies!
     parts = line.split(None, 1)
     first_verb = parts[0].lower()
+    if first_verb in ("press", "click") and len(parts) == 2 and parts[1].startswith("#"):
+        from freefall.commands import press_number
+        n = press_number(parts[1])
+        return ActionCommand(verb="click_element", args={"text": str(n)}, raw=line) if n else None
     overlay_verb = _OVERLAY_ALIASES.get(first_verb, first_verb)
     if overlay_verb in _OVERLAY_OPTIONS:
         try:

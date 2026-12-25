@@ -429,7 +429,83 @@ async def upstream():
     assert deleted == ["/_dedup_session/" + local.images.session_id]
 
 
+async def integration():
+    from types import SimpleNamespace as NS
+    from unittest.mock import AsyncMock, patch
+
+    from freefall.progress import Progress
+    from freefall.provider import BLIP_MAX_WAIT_S, Delta, ProviderError, blip_delay
+    from freefall.stream_guard import StreamGuard
+    from miniskydive.actions.parser import LineActionParser
+    from miniskydive.agent.runtime import _check_effect
+    from worker import Bridge
+
+    parser = LineActionParser()
+    press, click, write = parser.feed('press #3\nclick #3\ntype "hello"\n')
+    assert press.verb == click.verb == "click_element" and press.args == click.args == {"text": "3"}
+    assert blip_delay(ProviderError(status=401)) is None
+    assert blip_delay(ProviderError(status=429, retry_after=300)) == BLIP_MAX_WAIT_S
+    guard = StreamGuard()
+    assert guard.feed(Delta("press #", 0)) == "press #"
+    assert guard.feed(Delta("press #3\n", 0, 1)) == "3\n"
+    assert not guard.feed(Delta("press #4\n", 0, 2)) and guard.diverged
+    progress = Progress()
+    for _ in range(5):
+        assert progress.begin(press, "Chrome")
+        progress.finish(True)
+    assert progress.begin(write, "TextEdit")
+    progress.finish(True)
+    assert not progress.begin(write, "TextEdit")
+    assert "hello" not in repr(progress.confirmed)
+    assert progress.begin(write, "Notes")
+    bridge = Bridge()
+    bridge.app_names = ["Chrome", "TextEdit"]
+    bridge.notes = ["correction"]
+    bridge.runtime = NS(llm=NS(), cfg=NS(agent=NS(coord_space="pixel")))
+    shot = {
+        "jpeg": "eA==",
+        "width": 100,
+        "height": 100,
+        "sequence": 1,
+        "view": "v1",
+        "app": "Chrome",
+    }
+    first = bridge.frame(
+        dict(
+            shot,
+            elements=[
+                {
+                    "n": 3,
+                    "x": 0,
+                    "y": 0,
+                    "w": 10,
+                    "h": 10,
+                    "role": "AXLink",
+                    "title": "source.example",
+                }
+            ],
+        )
+    )
+    with patch("worker.send"):
+        bridge.bind(first, 1)
+        assert all(
+            x in bridge.runtime.llm.turn_context
+            for x in ("source.example", "TextEdit", "correction")
+        )
+        bridge.call = AsyncMock(side_effect=[{}, dict(shot, sequence=2, view="v2", changed=False)])
+        assert (await bridge.execute(press, first)).ok
+        assert not (await bridge.execute(click, first)).ok
+        second = await bridge.fresh(2)
+        assert bridge.last_effect and bridge.call.await_count == 2
+        decision = NS(task_completed=True)
+        assert not _check_effect(decision, bridge.last_effect, []).task_completed
+        bridge.bind(second, 2)
+        assert "source.example" not in bridge.runtime.llm.turn_context
+        assert "No visible" in bridge.runtime.llm.turn_context
+
+
 if __name__ == "__main__":
+    asyncio.run(integration())
     asyncio.run(upstream())
     asyncio.run(long_run())
     asyncio.run(check())

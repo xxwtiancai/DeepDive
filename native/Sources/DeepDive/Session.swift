@@ -1,4 +1,5 @@
 import AppKit
+import FreefallKit
 import SwiftUI
 
 enum Mode: String, CaseIterable {
@@ -97,7 +98,14 @@ enum Phase: Equatable {
   }
   @Published var goal = ""
   var sessionToken: String?
-  var workingNotes = ""
+  var notes: [String] = []
+  var workingNotes: String { notes.joined(separator: "\n") }
+  func rememberObservation(_ text: String, source: String? = nil) {
+    guard let clean = NoteFilter.clean(text) else { return }
+    let entry = "[" + (source ?? target?.name ?? "窗口") + "] " + clean
+    notes = Array((notes.filter { $0 != entry } + [entry]).suffix(5))
+    store(uncertain ? "需核对" : "进行中")
+  }
   @Published var lastPage = ""
   @Published var listening = false
   @Published var volume: CGFloat = 0
@@ -215,7 +223,11 @@ enum Phase: Equatable {
     let item = Record(
       id: active, goal: mode == .local && goal.hasPrefix("输入") ? "输入（内容已隐藏）" : goal,
       app: target?.name ?? "", status: state,
-      trail: trail, summary: milestones, continuous: mode == .pilot)
+      trail: trail, summary: milestones, continuous: mode == .pilot,
+      primaryBundle: mode == .pilot ? target?.bundle : nil,
+      appBundles: mode == .pilot ? additional.map { $0.bundle }.filter { !$0.isEmpty } : nil,
+      notes: mode == .pilot ? notes : nil, lastPage: mode == .pilot ? lastPage : nil,
+      pendingInput: uncertain)
     records.removeAll { $0.id == active }
     records.insert(item, at: 0)
     while records.count > 100 { discardArchive(records.removeLast().id) }
@@ -262,7 +274,7 @@ enum Phase: Equatable {
     decision = nil
     status = ""
     trail = []
-    workingNotes = ""
+    notes = []
     lastPage = ""
     goal = ""
     phase = .idle
@@ -299,6 +311,7 @@ enum Phase: Equatable {
   }
   func switchTarget(_ app: Target) {
     guard !uncertain, phase == .paused || !live else { return }
+    additional.removeAll { $0.pid == app.pid }
     target = app
     shot = nil
     bound = nil
@@ -342,7 +355,7 @@ enum Phase: Equatable {
     let oldGoal = goal
     let keep = trail
     let prior = milestones
-    let notes = workingNotes
+    let keptNotes = notes
     let page = lastPage
     let apps = additional
     stop()
@@ -350,7 +363,7 @@ enum Phase: Equatable {
       additional = apps
       if revise {
         milestones = prior
-        workingNotes = notes
+        notes = keptNotes
         lastPage = page
       }
     }
@@ -372,10 +385,25 @@ enum Phase: Equatable {
     goal = item.goal
     trail = item.trail
     milestones = item.summary
-    target = candidates.first(where: { $0.name == item.app })
+    notes = Array((item.notes ?? []).suffix(5))
+    lastPage = item.lastPage ?? ""
+    let available = candidates
+    func unique(_ bundle: String) -> Target? {
+      let matches = available.filter { $0.bundle == bundle && !bundle.isEmpty }
+      return matches.count == 1 ? matches.first : nil
+    }
+    if let bundle = item.primaryBundle, !bundle.isEmpty {
+      target = unique(bundle)
+    } else {
+      let matches = available.filter { $0.name == item.app }
+      target = matches.count == 1 ? matches.first : nil
+    }
+    additional = (item.appBundles ?? []).compactMap(unique).filter { $0.pid != target?.pid }
     submitted = false
     draft = ""
-    status = "请核对目标应用和上次进度。继续时将重新观察并申请共享。"
+    status = target == nil || additional.count != (item.appBundles?.count ?? 0)
+      ? "部分应用已退出或有多个实例，请重新选择。继续时将重新申请共享。"
+      : "请核对目标应用和上次进度。继续时将重新观察并申请共享。"
     phase = .paused
   }
   func openApp(_ name: String) {

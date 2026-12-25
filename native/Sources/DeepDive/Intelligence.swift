@@ -151,8 +151,14 @@ struct Record: Codable, Identifiable {
   var trail: [String] = []
   var summary = ""
   var continuous: Bool?
+  // Optional for pre-migration journals. Never persist PIDs or window permissions.
+  var primaryBundle: String?
+  var appBundles: [String]?
+  var notes: [String]?
+  var lastPage: String?
+  var pendingInput: Bool?
   var canResume: Bool {
-    continuous == true && ["复核中", "已暂停", "进行中", "待核对"].contains(status)
+    continuous == true && pendingInput != true && ["复核中", "已暂停", "进行中", "已中断"].contains(status)
   }
 }
 

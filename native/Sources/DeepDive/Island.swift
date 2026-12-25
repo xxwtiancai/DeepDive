@@ -208,8 +208,9 @@ struct Island: View {
                   .lineSpacing(3)
               }
               if s.phase == .consent && s.canOfferSearch {
-                Toggle("允许模型自拟公开搜索词并发送给 Google、Bing 或 DuckDuckGo", isOn: $s.publicSearch)
+                Toggle("允许自主搜索并打开公开链接，向模型共享链接标题、域名与页面地址", isOn: $s.publicSearch)
                   .toggleStyle(.checkbox).font(.caption)
+                Text("搜索词会发送到 Google、Bing 或 DuckDuckGo。").font(.caption2).foregroundStyle(.secondary)
               }
               if s.phase == .verify && !s.milestones.isEmpty {
                 Text(s.milestones).font(.caption).foregroundStyle(.secondary)

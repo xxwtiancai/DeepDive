@@ -104,6 +104,7 @@ typealias Packet = [String: Any]
   var frames = 0
   var bytes = 0
   private var generation = UUID()
+  var publicSearch = false
   private var history = FrameHistory()
   private var sequences: [String: UInt32] = [:]
   private var plannedSeq: UInt32?
@@ -150,8 +151,11 @@ typealias Packet = [String: Any]
     }
     frames += 1
     bytes += frame.jpeg.count
+    let shareLinks = publicSearch && BrowserVisit.browser(frame.target.bundle)
     return [
-      "view": key, "controls": table?.controls ?? [], "jpeg": frame.jpeg.base64EncodedString(),
+      "view": key, "sequence": seq, "elements": table?.wire(publicSearch: shareLinks) ?? [],
+      "page": shareLinks ? (table?.page ?? "") : "", "truncated": table?.complete == false,
+      "jpeg": frame.jpeg.base64EncodedString(),
       "width": frame.image.width,
       "height": frame.image.height, "app": frame.target.name,
       "focused_blank_editor": ActionCheck.focusedBlankEditor(frame),
@@ -159,6 +163,9 @@ typealias Packet = [String: Any]
   }
   func watch(_ anchor: Shot) async throws {
     stop()
+    if anchor.target.app != nil && AXIsProcessTrusted() {
+      ManualAccessibility.enableManualAccessibility(pid: anchor.target.pid)
+    }
     let token = generation
     let source = ScreenCaptureEngine()
     stream = source
@@ -207,7 +214,10 @@ typealias Packet = [String: Any]
   }
   func stop() {
     generation = UUID()
-    if let stream { Task { await stream.stop() } }
+    if let stream {
+      ManualAccessibility.restoreManualAccessibility()
+      Task { await stream.stop() }
+    }
     stream = nil
     revision = UUID()
     history = FrameHistory()

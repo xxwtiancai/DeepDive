@@ -1,4 +1,5 @@
 import AVFoundation
+import FreefallKit
 import AppKit
 import SwiftUI
 
@@ -17,6 +18,38 @@ import SwiftUI
   func expect(_ pass: Bool, _ message: String) throws {
     if !pass { throw Issue(message) }
   }
+  #if DEBUG
+  if let i = CommandLine.arguments.firstIndex(of: "--check-web-controls"),
+     let raw = CommandLine.arguments.dropFirst(i + 1).first, let pid = Int32(raw),
+     let application = NSRunningApplication(processIdentifier: pid) {
+    let target = Target(application)
+    guard BrowserVisit.browser(target.bundle), AXIsProcessTrusted() else { throw Issue("browser or AX unavailable") }
+    ManualAccessibility.enableManualAccessibility(pid: pid)
+    defer { ManualAccessibility.restoreManualAccessibility() }
+    for _ in 0..<10 {
+      try await Task.sleep(for:.milliseconds(240))
+      let frame = try await Desktop.capture(target, recognize: false)
+      let table = await Task.detached { WindowElements.read(frame) }.value
+      let links = table?.entries.filter { $0.info.role == "AXLink" } ?? []
+      let actionable = links.filter { BrowserVisit.observedLink($0, in: frame) != nil }
+      print("controls",table?.entries.count ?? 0,"links",links.count,"resolved",actionable.count)
+      if !actionable.isEmpty, let table {
+        let privateRows = table.wire(publicSearch: false)
+        try expect(privateRows.allSatisfy { $0["title"] == nil && $0["id"] == nil }, "AX leak")
+        try expect(table.wire(publicSearch: true).contains { $0["title"] != nil }, "missing public links")
+        return
+      }
+    }
+    throw Issue("No actionable visible HTTPS link")
+  }
+  #endif
+  for text in ["https://example.org/logout", "https://example.org/path?token=1",
+    "https://example.org/approve.dmg", "https://example.org/%64elete", "https://example.org/redirect"] {
+    let page = try BrowserVisit(text)
+    try expect(!page.articleCandidate, "action link classified as article")
+  }
+  let paper = try BrowserVisit("https://example.org/articles/history")
+  try expect(paper.articleCandidate && !paper.routine(in: [],publicSearch: true), "unobserved article link")
   let query = try BrowserVisit("https://www.bing.com/search?q=public+query")
   try expect(!query.routine(in: []) && query.routine(in: [], publicSearch: true), "search consent")
   for url in ["https://example.com/search?q=public", "https://www.google.com/search?q=term&next=here",
@@ -335,12 +368,24 @@ import SwiftUI
   let checkpoint = Record(
     goal: "Inspect", app: "fixture", status: "已暂停", trail: ["step"], summary: "pending",
     continuous: true)
+  var interrupted = checkpoint
+  interrupted.status = "已中断"
+  interrupted.notes = ["fact one", "fact two"]
+  interrupted.lastPage = "example.org"
+  let encoded = try JSONEncoder().encode(interrupted)
+  resumed.restore(try JSONDecoder().decode(Record.self,from:encoded))
+  try expect(resumed.notes.count == 2 && resumed.lastPage == "example.org", "lost checkpoint evidence")
+  resumed.stop()
+  interrupted.pendingInput = true
+  try expect(!interrupted.canResume, "resume pending input")
   resumed.restore(checkpoint)
   try expect(
     resumed.phase == .paused && resumed.pilot == nil && resumed.goal == checkpoint.goal
       && resumed.trail == checkpoint.trail && resumed.milestones == "pending", "manual checkpoint")
   resumed.target = Target(.current)
-  resumed.workingNotes = "first finding"
+  resumed.rememberObservation("first finding", source: "Chrome")
+  try expect(resumed.workingNotes == "[Chrome] first finding", "memo followed destination app")
+  resumed.notes = ["first finding"]
   resumed.lastPage = "example.org"
   resumed.start("add sources")
   try expect(resumed.workingNotes == "first finding" && resumed.lastPage == "example.org"

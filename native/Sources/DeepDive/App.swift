@@ -75,6 +75,10 @@ final class Floater: NSPanel {
   var savedFrame: NSRect?
   var testing: Bool { CommandLine.arguments.contains("--preview") }
   func applicationDidFinishLaunching(_ notification: Notification) {
+    if !testing {
+      ManualAccessibility.manualStateFile = Journal.file.deletingLastPathComponent().appendingPathComponent("Accessibility.json")
+      ManualAccessibility.restoreAfterCrash()
+    }
     panel.title = "DeepDive"
     panel.level = .floating
     panel.backgroundColor = .clear

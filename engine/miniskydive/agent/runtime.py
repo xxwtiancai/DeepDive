@@ -37,6 +37,15 @@ _FAST_OUTPUT = (
 )
 
 
+def _check_effect(decision, no_change, step_results):
+    """Apply the host's action receipts before recording either reflection."""
+    if (no_change or any(not r.ok for r in step_results)) and decision.task_completed:
+        decision.task_completed = False
+        decision.should_continue = True
+        decision.next_action_plan = "Verify the actual destination from a fresh observation. Do not repeat an unverified write."
+    return decision
+
+
 class SkyDiveRuntime:
     def __init__(
         self,
@@ -1076,9 +1085,14 @@ class SkyDiveRuntime:
                 self.memory.record_usage(fast_usage)
                 raw_action_text = "".join(raw_chunks).strip() or "noop"
                 for line in raw_action_text.splitlines():
-                    if line.lower().startswith("# memo"):
-                        memo = line[6:].lstrip(": ").strip()[:900]
-                        await self._emit("working.memo", text=memo)
+                    # MiniSkydive's # state comments carry observations through waits.
+                    for tag in ("# memo", "# state:"):
+                        if line.lower().startswith(tag):
+                            note = line[len(tag):].lstrip(": ").strip()[:900]
+                            if note:
+                                memo = note
+                                await self._emit("working.memo", text=memo)
+                            break
                 self.history.log_actions(step, raw_action_text, step_results, ttft_ms=ttft_ms)
 
                 # Early partial-speech speculative step: execute at most 1 safe prep action,
@@ -1169,6 +1183,10 @@ class SkyDiveRuntime:
                         "(screen stream lagged behind your last action). Do NOT blindly repeat a toggle action "
                         "such as pressing space or clicking play/pause; emit `wait 600` and re-check first.\n"
                     )
+                # Freefall _settle: a receipt without a visible effect is not completion.
+                no_change = getattr(self.executor, "last_effect", None)
+                if no_change:
+                    post_action_stale_note = no_change + "\n"
                 marker_pt: tuple[int, int] | None = None
                 if post_frame is not None and had_gui_action and not is_pure_wait:
                     post_frame, marker_pt = self._annotate_pointer_marker(
@@ -1196,12 +1214,18 @@ class SkyDiveRuntime:
                         if len(recent_signatures) > 8:
                             recent_signatures = recent_signatures[-8:]
                     cycle_len = _detect_cycle(recent_signatures) if had_gui_action else 0
+                    # Freefall _after_repeat: repeated scrolling or Next can be progress.
+                    if cycle_len == 1 and getattr(self.executor, "last_moved", None) is True:
+                        cycle_len = 0
                     repeated_same_action = cycle_len > 0
 
                 fast_emitted_done = any(r.command.verb == "done" for r in step_results)
                 fast_stopped = (
                     (not step_results)
                     or any(not r.ok for r in step_results)
+                    # Freefall _settle gives a non-final turn another observation.
+                    # Keep the correction in the fast loop unless a cycle or error
+                    # requires reflection. A same-turn done is still vetoed below.
                     or fast_emitted_done
                     or fast_escalated
                     or (not had_gui_action)
@@ -1388,7 +1412,7 @@ class SkyDiveRuntime:
                         st = self.memory.stats()
                         self.history.log_eviction(st["evicted_turns"], st["kept_turns"], st["estimated_tokens"])
 
-                    decision = report.decision
+                    decision = _check_effect(report.decision, no_change, step_results)
                     self._last_reflection = decision
                     self.history.log_reflection(
                         step,
@@ -1435,7 +1459,7 @@ class SkyDiveRuntime:
                         if report.evicted_before_call:
                             st = self.memory.stats()
                             self.history.log_eviction(st["evicted_turns"], st["kept_turns"], st["estimated_tokens"])
-                        decision = report.decision
+                        decision = _check_effect(report.decision, no_change, step_results)
                         self._last_reflection = decision
                         self.history.log_reflection(
                             step,

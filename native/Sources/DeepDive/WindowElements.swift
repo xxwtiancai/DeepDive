@@ -1,13 +1,14 @@
 import AppKit
 import FreefallKit
 
-/// Only control numbers, roles and screen geometry leave the Swift host.
+/// Public exploration can also share visible link names and source locations.
 /// Keep the Freefall handles and names local, bound to a single observation.
 typealias WindowEntry = ElementEntry<AXNode>
 struct WindowElements {
   let entries: [WindowEntry]
   let windows: Int
   let complete: Bool
+  var page: String = ""
 
   static func read(_ frame: Shot) -> Self? {
     guard AXIsProcessTrusted(), frame.target.app != nil else { return nil }
@@ -17,49 +18,96 @@ struct WindowElements {
     let windows = app.windows
     let candidates = windows.filter { $0.frame == frame.rect }
     guard candidates.count == 1, let root = candidates.first else { return nil }
-    var queue: [(AXNode, String?)] = [(root, nil)]
+    // Freefall LiveSupport.AXSearch.collect scoped to the captured window.
+    let m = Mapping(
+      shotW: frame.image.width, shotH: frame.image.height,
+      display: DisplayGeometry(
+        id: frame.window, x: frame.rect.minX, y: frame.rect.minY,
+        widthPt: frame.rect.width, heightPt: frame.rect.height, scale: 1))
+    var stack: [(AXNode, String, String?)] = [(root, root.role, nil)]
     var found = [WindowEntry]()
+    var seen = 0
     let start = ContinuousClock.now
-    var index = 0
     var complete = true
-    while index < queue.count {
-      guard index < 480, start.duration(to: .now) < .milliseconds(110) else {
+    var page = ""
+    let browser = BrowserVisit.browser(frame.target.bundle)
+    while let (node, role, inherited) = stack.popLast() {
+      guard seen < 1500, start.duration(to: .now) < .milliseconds(300) else {
         complete = false
         break
       }
-      let (node, inherited) = queue[index]
-      index += 1
-      guard node.pid == pid, !node.isSecure else { continue }
-      let role = node.role
-      let layer = ElementContext.layer(role: role, subrole: node.subrole) ?? inherited
-      if AXNode.pressRoles.contains(role) || AXNode.textRoles.contains(role),
-        let rect = node.frame, !rect.isEmpty, frame.rect.contains(rect),
-        let snap = ElementReader.snapshot(node), snap.pid == pid
+      seen += 1
+      let subrole = node.subrole
+      guard !ElementContext.isSecure(role: role, subrole: subrole), node.pid == pid else {
+        continue
+      }
+      if browser, role == "AXWebArea", page.isEmpty,
+        let box = node.frame, frame.rect.intersects(box),
+        let address = BrowserVisit.address(node), let visit = try? BrowserVisit(address)
       {
-        let sx = Double(frame.image.width) / frame.rect.width
-        let sy = Double(frame.image.height) / frame.rect.height
+        page = visit.articleCandidate ? address : visit.url.host ?? ""
+      }
+      let layer = ElementContext.layer(role: role, subrole: subrole) ?? inherited
+      if AXNode.pressRoles.contains(role) || AXNode.textRoles.contains(role),
+        let rect = node.frame, rect.width > 1, rect.height > 1, frame.rect.contains(rect),
+        let r = shotRect(rect, m), let snap = ElementReader.snapshot(node), snap.pid == pid
+      {
         let info = AXElementInfo(
-          role: role, title: snap.name,
+          role: reportedRole(role: role, subrole: subrole), title: snap.name,
+          id: browser && role == "AXLink" ? BrowserVisit.address(node) : nil,
           value: ["AXCheckBox", "AXRadioButton", "AXTab", "AXDisclosureTriangle"].contains(role)
             ? node.value : nil,
-          x: Int((rect.minX - frame.rect.minX) * sx), y: Int((rect.minY - frame.rect.minY) * sy),
-          w: Int(rect.width * sx), h: Int(rect.height * sy), layer: layer)
+          x: r.x, y: r.y, w: r.w, h: r.h, layer: layer)
         found.append(WindowEntry(info: info, actionable: true, snapshot: snap, ref: node))
       }
-      let children = node.children
-      if queue.count + children.count > 480 { complete = false }
-      queue.append(contentsOf: children.prefix(480 - queue.count).map { ($0, layer) })
+      if !AXNode.textRoles.contains(role) {
+        // SecureFieldMask.scanSecure puts web areas ahead of siblings.
+        var tagged: [(AXNode, String, String?)] = []
+        for child in node.children.prefix(1500).reversed() {
+          if start.duration(to: .now) >= .milliseconds(300) {
+            complete = false
+            break
+          }
+          AXUIElementSetMessagingTimeout(child.element, 0.08)
+          tagged.append((child, child.role, layer))
+        }
+        stack += tagged.filter { $0.1 != "AXWebArea" } + tagged.filter { $0.1 == "AXWebArea" }
+      }
     }
     let (entries, cut) = ElementOrdering.numbered(found, limit: 64)
     guard !entries.isEmpty else { return nil }
-    return Self(entries: entries, windows: windows.count, complete: complete && !cut)
+    return Self(entries: entries, windows: windows.count, complete: complete && !cut, page: page)
   }
 
-  var controls: [String] {
+  public static func reportedRole(role: String, subrole: String) -> String {
+    role == "AXTextField" && subrole == "AXSearchField" ? "AXSearchField" : role
+  }
+
+  static func shotRect(_ f: CGRect, _ m: Mapping) -> (x: Int, y: Int, w: Int, h: Int)? {
+    guard let p0 = m.toShot(f.minX, f.minY),
+      let p1 = m.toShot(
+        min(f.maxX, m.display.x + m.display.widthPt - 0.5),
+        min(f.maxY, m.display.y + m.display.heightPt - 0.5))
+    else { return nil }
+    return (p0.x, p0.y, max(1, p1.x - p0.x), max(1, p1.y - p0.y))
+  }
+
+  func wire(publicSearch: Bool) -> [Packet] {
     entries.compactMap { item in
       let info = item.info
       guard let n = info.n, item.snapshot.enabled else { return nil }
-      return "\(n) \(info.role) \(info.x),\(info.y),\(info.w),\(info.h)"
+      var row: Packet = [
+        "n": n, "role": info.role, "x": info.x, "y": info.y, "w": info.w, "h": info.h,
+      ]
+      if let layer = info.layer { row["layer"] = layer }
+      if publicSearch, info.role == "AXLink", let raw = info.id, let visit = try? BrowserVisit(raw)
+      {
+        let name =
+          item.snapshot.name.components(separatedBy: "\u{1F}").prefix(2).first { !$0.isEmpty } ?? ""
+        let title = NoteFilter.clean(String(name.prefix(90))) ?? ""
+        row["title"] = [visit.url.host ?? "", title].joined(separator: " ")
+      }
+      return row
     }
   }
 

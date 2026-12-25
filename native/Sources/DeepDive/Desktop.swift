@@ -1,4 +1,5 @@
 import AppKit
+import FreefallKit
 import ScreenCaptureKit
 import Vision
 
@@ -79,9 +80,24 @@ enum Desktop {
     let frontToBack =
       CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
       as? [[String: Any]] ?? []
-    let front = frontToBack.compactMap { info in
+    var front = frontToBack.compactMap { info in
       candidates.first { $0.windowID == info[kCGWindowNumber as String] as? UInt32 }
     }.first
+    // Browser translation bubbles are layer-zero panels. Resolve the AX main
+    // window only when the front panel is not itself a standard window.
+    if BrowserVisit.browser(target.bundle), AXIsProcessTrusted(), let panel = front,
+      candidates.count > 1, panel.frame.height < 200 {
+      let app = AXNode.application(pid: target.pid)
+      AXUIElementSetMessagingTimeout(app.element, 0.08)
+      if !app.windows.contains(where: { $0.frame == panel.frame && $0.subrole == "AXStandardWindow" }),
+        let value = app.attr(kAXMainWindowAttribute), CFGetTypeID(value) == AXUIElementGetTypeID() {
+        let main = AXNode(value as! AXUIElement)
+        let matches = candidates.filter { $0.frame == main.frame }
+        if matches.count == 1, main.pid == target.pid, main.subrole == "AXStandardWindow" {
+          front = matches.first
+        }
+      }
+    }
     guard let chosen = front,
       expected == nil || expected == chosen.windowID
     else { throw Issue("窗口已切换、关闭或最小化。") }

@@ -2,7 +2,18 @@ import AppKit
 import FreefallKit
 import MiniSkydiveKit
 
-private enum PlanInterruption: Error { case stale }
+private enum PlanInterruption: Error {
+  case stale, missingLabel, duplicate, unknownApp
+  var feedback: String {
+    switch self {
+    case .stale: return "Target changed or unavailable."
+    case .missingLabel:
+      return "Label missing or ambiguous. Use a visible control number or another route."
+    case .duplicate: return "This action had no visible effect. Try another target or strategy."
+    case .unknownApp: return "No unique authorized app matches. Use an exact authorized name."
+    }
+  }
+}
 
 /// A single authorized run owns the child process, stream and any pending approval.
 @MainActor final class Pilot {
@@ -23,12 +34,14 @@ private enum PlanInterruption: Error { case stale }
   private var turnView: (String, Shot)?
   private var previous: (String, Date, CGImage)?
   private var lastDispatch: Shot?
+  private var watchEffect = false
+  private var navigating = false
   private var lastReply = ""
   private var repeated = 0
   private var replans = 0
   private var verified = false
   private var approvedTerm: String?
-  private let allowedURLs: [String]
+  private var allowedURLs: [String]
   private let publicSearch: Bool
   private var pendingReason = ""
   private var approvedWindows: [pid_t: CGWindowID] = [:]
@@ -93,6 +106,7 @@ private enum PlanInterruption: Error { case stale }
       }
     }
     if labWindow != nil && (token ?? "").isEmpty { throw Issue("Missing DeepSeek key") }
+    feed.publicSearch = publicSearch
     try engine.start()
     try await feed.watch(frame)
     try check()
@@ -109,6 +123,8 @@ private enum PlanInterruption: Error { case stale }
     config["token"] = token ?? ""
     config["url"] = service.origin
     config["budget"] = s.stepLimit
+    config["apps"] = scopes.map { $0.name }
+    config["notes"] = s.notes
     if labWindow != nil || s.sessionToken != nil { config["metered"] = true }
     if s.archivesTask, let id = s.active, labWindow == nil {
       let apps = scopes.map { $0.bundle.isEmpty ? "pid-\($0.pid)" : $0.bundle }
@@ -123,11 +139,13 @@ private enum PlanInterruption: Error { case stale }
     if publicSearch {
       instructions += """
 
-      Public research authorized in the selected browser. Choose and refine search terms yourself when needed.
-      Use open_url with https://www.google.com/search?q=... or https://www.bing.com/search?q=... or https://duckduckgo.com/?q=...
-      Use 1–40 public letters, digits and spaces. Encode spaces with + and non-ASCII with UTF-8 percent escapes.
-      Never include private or local data. Compare independent sources, check the original pages and retain citations in the memo.
-      """
+        Public research authorized in the selected browser. Choose and refine search terms yourself when needed.
+        Use open_url with https://www.google.com/search?q=... or https://www.bing.com/search?q=... or https://duckduckgo.com/?q=...
+        Use 1–40 public letters, digits and spaces. Encode spaces with + and non-ASCII with UTF-8 percent escapes.
+        Select visible search results via press #N. The host resolves their current destinations.
+        Prefer original independent sources. Use cmd+shift+[ or cmd+shift+] to revisit tabs, cmd+[ or cmd+] for history via hotkey.
+        Never include private or local data. Compare independent sources, check the original pages and retain citations in the memo.
+        """
     }
     if !allowedURLs.isEmpty {
       instructions +=
@@ -162,6 +180,14 @@ private enum PlanInterruption: Error { case stale }
     waiting.resume()
   }
 
+  private func replan(_ failure: PlanInterruption, request: Int) throws {
+    try check()
+    guard replans < 2, !s.uncertain else { throw Issue("目标连续变化，已暂停，未重放操作。") }
+    replans += 1
+    s.status = "目标已变化，正在重新观察…"
+    engine.write(["request": request, "ok": true, "replan": true, "reason": failure.feedback])
+  }
+
   func handle(_ msg: Packet) async throws {
     try check()
     switch msg["kind"] as? String {
@@ -179,11 +205,18 @@ private enum PlanInterruption: Error { case stale }
       s.status = "正在判断下一步 · \(current.name)"
     case "action":
       guard let key = msg["view"] as? String,
-        let original = turnView?.0 == key ? turnView?.1 : feed.cache[key],
-        original.window == window, original.target.pid == current.pid,
         let request = msg["request"] as? Int, let verb = msg["verb"] as? String,
         let args = msg["args"] as? Packet
-      else { throw Issue("观察已过期，已暂停而未重放操作。") }
+      else { throw Issue("缺少操作或观察编号。") }
+      guard let (boundKey, original) = turnView, key == boundKey,
+        original.window == window, original.target.pid == current.pid
+      else {
+        // Motion may have evicted a frame before the planner bound the turn.
+        // No input was sent for this request. Never borrow a different frame.
+        guard lastDispatch == nil else { throw Issue("尚未核实上次操作，已暂停。") }
+        try replan(.stale, request: request)
+        return
+      }
       if let labWindow {
         guard original.window == labWindow, original.target.pid == getpid(),
           ["click", "click_text"].contains(verb)
@@ -201,17 +234,24 @@ private enum PlanInterruption: Error { case stale }
             entry.snapshot.enabled, let center = entry.snapshot.center
           else { throw PlanInterruption.stale }
           selected = entry
-          action = try LiveAction(
-            "click",
-            [
-              "x": Int((center.x - original.rect.minX) * 1000 / original.rect.width),
-              "y": Int((center.y - original.rect.minY) * 1000 / original.rect.height),
-            ], apps: scopes)
+          var args: Packet = [
+            "x": Int((center.x - original.rect.minX) * 1000 / original.rect.width),
+            "y": Int((center.y - original.rect.minY) * 1000 / original.rect.height),
+          ]
+          if publicSearch, let link = BrowserVisit.observedLink(entry, in: original) {
+            args["text"] = link.url.absoluteString
+            action = try LiveAction("open_url", args, apps: scopes)
+          } else {
+            action = try LiveAction("click", args, apps: scopes)
+          }
         } else if verb == "click_text" {
           guard let text = args["text"] as? String, !text.isEmpty, text.count <= 120 else {
             throw Issue("缺少按钮文字。")
           }
-          let box = try await Desktop.textBox(text, in: original)
+          guard let box = try? await Desktop.textBox(text, in: original) else {
+            try check()
+            throw PlanInterruption.missingLabel
+          }
           try check()
           action = try LiveAction(
             "click",
@@ -220,34 +260,44 @@ private enum PlanInterruption: Error { case stale }
               "y": Int((box.midY - original.rect.minY) * 1000 / original.rect.height),
             ], apps: scopes)
         } else {
+          if verb == "open_app", let name = args["text"] as? String,
+            scopes.filter({
+              $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame || $0.bundle == name
+            }).count != 1
+          {
+            throw PlanInterruption.unknownApp
+          }
           action = try LiveAction(verb, args, apps: scopes)
         }
         try await dispatch(action, original, selected: selected)
         try check()
         if action.physical { replans = 0 }
         engine.write(["request": request, "ok": true])
-      } catch PlanInterruption.stale {
-        try check()
-        guard replans < 2, !s.uncertain else { throw Issue("目标连续变化，已暂停，未重放操作。") }
-        replans += 1
-        s.status = "目标已变化，正在重新观察…"
-        engine.write(["request": request, "ok": true, "replan": true])
+      } catch let failure as PlanInterruption {
+        try replan(failure, request: request)
       }
     case "capture":
       guard let request = msg["request"] as? Int else { throw Issue("缺少观察编号。") }
-      let fresh = try await Desktop.capture(current, expected: window, recognize: false)
+      handling = true
+      defer { handling = false }
+      let (fresh, change) = try await settledCapture()
       try check()
-      if let past = lastDispatch {
-        let changed = past.window != fresh.window || !Session.similar(past.image, fresh.image)
+      if let changed = change {
         repeated = changed ? 0 : repeated + 1
-        if s.uncertain && !changed { throw Issue("未检测到可核实的画面变化。请检查实际状态，避免重复提交。") }
+        if s.uncertain && !changed { throw Issue("无法核实上次写入，已暂停。请检查目标，勿重复提交。") }
         if repeated >= 3 { throw Issue("连续三次没有进展。") }
+      }
+      if lastDispatch != nil {
         s.uncertain = false
         s.store("进行中")
         lastDispatch = nil
       }
       var reply = try await feed.observe(fresh)
       try check()
+      if let change { reply["changed"] = change }
+      if let page = reply["page"] as? String, !page.isEmpty {
+        s.lastPage = String(page.prefix(120))
+      }
       reply["ok"] = true
       reply["request"] = request
       s.liveFrames = feed.frames
@@ -256,7 +306,10 @@ private enum PlanInterruption: Error { case stale }
       let data = msg["data"] as? Packet ?? [:]
       switch msg["name"] as? String {
       case "working.memo":
-        if let note = data["text"] as? String { s.workingNotes = String(note.prefix(900)) }
+        // A streamed open_app can finish before the memo event arrives.
+        if let note = data["text"] as? String, let source = turnView?.1.target.name {
+          s.rememberObservation(note, source: source)
+        }
       case "assistant.reply":
         lastReply = String((data["text"] as? String ?? "").prefix(1200))
         s.status = lastReply
@@ -317,6 +370,34 @@ private enum PlanInterruption: Error { case stale }
       }
       s.finish(summary)
     default: throw Issue("引擎消息无法识别。")
+    }
+  }
+
+  // Freefall brain/loop.py _settle and screen_moved. Only observation is retried.
+  // Never reissue the input, follow a different PID or adopt a different window.
+  private func settledCapture() async throws -> (Shot, Bool?) {
+    let deadline = ContinuousClock.now + .milliseconds(1500)
+    var previous: Shot?
+    while true {
+      try check()
+      let shot: Shot
+      do {
+        shot = try await Desktop.capture(current, expected: window, recognize: false)
+      } catch {
+        try check()
+        guard current.app != nil, ContinuousClock.now < deadline else { throw error }
+        try await Task.sleep(for: .milliseconds(140))
+        continue
+      }
+      try check()
+      guard let past = lastDispatch, watchEffect || s.uncertain else { return (shot, nil) }
+      let moved = past.window != shot.window || !Session.similar(past.image, shot.image)
+      if ContinuousClock.now >= deadline { return (shot, moved) }
+      if moved && (!navigating || previous.map({ Session.similar($0.image, shot.image) }) == true) {
+        return (shot, true)
+      }
+      previous = shot
+      try await Task.sleep(for: .milliseconds(145))
     }
   }
 
@@ -471,9 +552,20 @@ private enum PlanInterruption: Error { case stale }
     }
     let p = try action.location(in: original)
     let label = "\(current.name) · \(action.description)"
+    let link = selected != nil && action.verb == "open_url"
+    func valid(_ shot: Shot, _ check: ActionCheck) -> Bool {
+      guard let selected else { return true }
+      if link {
+        return publicSearch
+          && BrowserVisit.observedLink(selected, in: shot)?.url.absoluteString == action.text
+      }
+      return WindowElements.valid(selected, hit: check.control)
+    }
+    let destinations = allowedURLs + (link ? [action.text] : [])
     let assessment = try action.assess(
-      in: original, approvedTerm: approvedTerm, allowedURLs: allowedURLs, publicSearch: publicSearch)
-    if let selected, !WindowElements.valid(selected, hit: assessment.control) {
+      in: original, approvedTerm: approvedTerm, allowedURLs: destinations,
+      publicSearch: publicSearch)
+    if !valid(original, assessment) {
       throw PlanInterruption.stale
     }
     var reason = ""
@@ -517,6 +609,7 @@ private enum PlanInterruption: Error { case stale }
         try await fixtureDispatch(action, original)
         try check()
         s.trail.append(label)
+        watchEffect = true
         lastDispatch = original
         return
       }
@@ -529,17 +622,18 @@ private enum PlanInterruption: Error { case stale }
     let fresh = try await Desktop.capture(current, expected: window, recognize: false)
     try check()
     let currentCheck = try action.assess(
-      in: fresh, approvedTerm: approvedTerm, allowedURLs: allowedURLs, publicSearch: publicSearch)
+      in: fresh, approvedTerm: approvedTerm, allowedURLs: destinations, publicSearch: publicSearch)
     guard !s.obstructs(p), fresh.target == original.target, fresh.window == original.window,
       fresh.rect == original.rect
     else { throw Issue("目标窗口变动或被遮挡。") }
-    let controlOK = selected.map { WindowElements.valid($0, hit: currentCheck.control) } ?? true
-    let stale = action.verb.hasSuffix("click") && feed.stale(x: action.x, y: action.y, on: original)
+    let controlOK = valid(fresh, currentCheck)
+    let stale =
+      (link || action.verb.hasSuffix("click")) && feed.stale(x: action.x, y: action.y, on: original)
     let unchanged = Self.matches(fresh, original, verb: action.verb)
     guard !stale, unchanged || selected != nil, controlOK, assessment.sameTarget(as: currentCheck)
     else {
       if auto, currentCheck.risk == .routine,
-        ["click", "scroll", "move", "press", "hotkey"].contains(action.verb)
+        link || ["click", "scroll", "move", "press", "hotkey"].contains(action.verb)
       {
         throw PlanInterruption.stale
       }
@@ -551,6 +645,11 @@ private enum PlanInterruption: Error { case stale }
       action.verb != "scroll",
       Session.similar(image, fresh.image)
     {
+      if auto && !s.uncertain
+        && ["open_url", "click", "move", "press", "hotkey"].contains(action.verb)
+      {
+        throw PlanInterruption.duplicate
+      }
       throw Issue("已拦截重复操作。")
     }
     previous = (signature, Date(), fresh.image)
@@ -567,18 +666,20 @@ private enum PlanInterruption: Error { case stale }
     try check()
     if action.verb == "open_url" {
       let page = try BrowserVisit(action.text)
+      if link && !allowedURLs.contains(action.text) { allowedURLs.append(action.text) }
       s.lastPage = page.title
       s.trail.append(
         "打开 " + (page.routine(in: allowedURLs) ? action.text : (page.url.host ?? "网页")))
-      // Navigation is asynchronous. Reobserve the original window, never adopt a new one.
-      try await Task.sleep(for: .milliseconds(2150))
-      try check()
-      _ = try await Desktop.capture(current, expected: window, recognize: false)
-      try check()
     } else {
       s.trail.append("\(label) · \(action.x),\(action.y)")
     }
     s.store(s.uncertain ? "需核对" : "进行中")
+    navigating =
+      action.verb == "open_url"
+      || LiveAction.browserKeys.contains(action.keys.joined(separator: "+"))
+    watchEffect =
+      navigating || action.verb.hasSuffix("click") || action.verb == "scroll"
+      || action.keys.contains("return") || action.keys.contains("enter")
     lastDispatch = fresh
     if action.verb.contains("click") || action.verb == "move" {
       s.canvas.install()

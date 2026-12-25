@@ -162,6 +162,10 @@ extension LiveAction {
       guard try Keypad.layout(frame).display == "0" else { throw Issue("请先将系统计算器归零。") }
       return ActionCheck(risk: .routine)
     case "press", "hotkey":
+      if LiveAction.browserKeys.contains(keys.joined(separator: "+")) {
+        guard BrowserVisit.browser(frame.target.bundle) else { throw Issue("只能在已授权浏览器中切换页面。") }
+        return ActionCheck(risk: publicSearch ? .routine : .review("切换浏览器页面"))
+      }
       if ActionRisk.keys(keys, bundle: frame.target.bundle) == .routine {
         return ActionCheck(risk: .routine)
       }
