@@ -163,6 +163,54 @@ import SwiftUI
   ] {
     try expect((try? LiveAction(verb, args, apps: [])) == nil, "invalid action accepted")
   }
+  for name in ["删除", "付款", "发送消息", "Pay now", "Share", "允许访问", "覆盖文件", "Submit"] {
+    try expect(ActionRisk.click(role: "AXRow", labels: [name]) != .routine, "unsafe row")
+    try expect(
+      ActionRisk.click(role: "AXButton", labels: ["返回", name]) != .routine, "unsafe button")
+  }
+  try expect(ActionRisk.click(role: "AXButton", labels: ["下一页"]) == .routine, "navigation")
+  try expect(ActionRisk.click(role: "AXButton", labels: []) != .routine, "unknown button")
+  try expect(
+    ActionRisk.click(role: "AXTextField", labels: [], secure: true) != .routine, "secure field")
+  try expect(
+    ActionRisk.keys(["return"]) != .routine && ActionRisk.keys(["cmd", "s"]) != .routine,
+    "commit key")
+  try expect(ActionRisk.keys(["cmd", "f"]) == .routine, "find shortcut")
+  try expect(
+    ActionRisk.keys(["cmd", "l"], bundle: "com.apple.finder") != .routine
+      && ActionRisk.keys(["cmd", "l"], bundle: "com.apple.Safari") == .routine,
+    "application-specific shortcut")
+  for (role, sub, empty, editor, expected) in [
+    ("AXTextArea", "", true, true, true), ("AXTextArea", "", false, true, false),
+    ("AXTextArea", "", true, false, false), ("AXTextField", "AXSecureTextField", true, true, false),
+    ("AXTextField", "", true, true, false),
+  ] {
+    let risk = ActionRisk.input(
+      role: role, subrole: sub, empty: empty, textEdit: editor, text: "test")
+    try expect((risk == .routine) == expected, "incorrect input policy")
+  }
+  for (local, query, safe) in [
+    (true, "notes", true), (false, "notes", false), (true, "123456789", false),
+    (true, "notes\n", false),
+  ] {
+    let risk = ActionRisk.input(
+      role: kAXTextFieldRole, subrole: kAXSearchFieldSubrole, empty: true, textEdit: false,
+      text: query, localSearch: local)
+    try expect((risk == .routine) == safe, "search scope")
+  }
+  let initial = ActionCheck(risk: .routine, identity: ["返回"])
+  try expect(
+    !initial.sameTarget(as: ActionCheck(risk: .routine, identity: ["下一页"])), "changed target")
+  try expect(
+    !initial.sameTarget(as: ActionCheck(risk: .review("risk"), identity: ["返回"])), "changed risk")
+  var verdict: Packet = ["task_completed": true, "should_continue": false]
+  try expect(!Pilot.hasEvidence(verdict), "empty checklist")
+  verdict["milestones"] = [["title": "a", "state": "verified", "evidence": "  "]]
+  try expect(!Pilot.hasEvidence(verdict), "missing evidence")
+  verdict["milestones"] = [["title": "a", "state": "verified", "evidence": "visible"]]
+  try expect(Pilot.hasEvidence(verdict), "valid evidence")
+  verdict["should_continue"] = true
+  try expect(!Pilot.hasEvidence(verdict), "inconsistent review")
   let layout = Session()
   layout.mode = .pilot
   layout.goal = String(repeating: "多行任务", count: 60)
@@ -239,7 +287,7 @@ import SwiftUI
         other.isHidden)
       s.additional = [second]
       s.stepLimit = 30
-      s.allowNavigation = false
+      s.autoRun = false
       s.target = target
       s.mode = .pilot
       s.goal = "Advance through all pages in Inbox."
@@ -258,9 +306,9 @@ import SwiftUI
       }
       try await job.start(frame)
       for _ in 0..<750 {
-        if s.phase == .review && !s.allowNavigation {
+        if s.phase == .review && !s.autoRun {
           try expect(s.trail.isEmpty && s.shot != nil, "approval before dispatch")
-          s.allowNavigation = true
+          s.autoRun = true
           s.next()
         } else if s.phase != .busy {
           break
@@ -271,7 +319,7 @@ import SwiftUI
         "Pilot:", s.phase, s.status, s.trail.count, "actions", s.reviews, "reviews", s.liveFrames,
         "frames", s.trail.last ?? "", s.milestones)
       try expect(
-        s.phase == .verify && s.target?.pid == otherPID && s.trail.count == 14 && s.reviews >= 2
+        s.phase == .result && s.target?.pid == otherPID && s.trail.count == 14 && s.reviews >= 2
           && !s.milestones.isEmpty,
         "incomplete run")
       s.stop()

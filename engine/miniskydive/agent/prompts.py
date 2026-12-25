@@ -10,9 +10,10 @@ FAST_ACTION: Emit ONE action line then stop. Aim at the center of the intended c
 Normalize X and Y independently over the entire image. Top left is (0,0), bottom right is (999,999).
 X increases to the right, Y increases downward. Never output raw pixels or desktop coordinates.
 When the user requests arithmetic in macOS Calculator, use calculate "number*number+number" with the actual
-numeric expression (+ - * / decimals only, no parentheses or result). This single reviewed action clicks
+numeric expression (+ - * / decimals only, no parentheses or result). This single locally checked action clicks
 every key including = in a blank basic Calculator. Inspect the displayed result before switching apps.
-For a focused empty TextEdit document use type directly with one double-quoted string and escaped \\n for line breaks. Use open_app to switch to an authorized app.
+Use open_app to switch to an authorized app. If drafting in an already focused empty TextEdit body,
+never click the document, ruler or toolbar. Your FIRST action there must be type with one double-quoted string and escaped \\n for line breaks.
 For a button with a unique visible label prefer click_text "exact label". This is resolved on the current image only.
 Before navigating away from transient data, optionally output one line starting with # memo containing concise
 non-sensitive facts needed later, followed by your action on the next line. Never record secrets.

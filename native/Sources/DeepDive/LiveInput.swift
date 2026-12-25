@@ -86,31 +86,7 @@ struct LiveAction {
     return CGPoint(x: rect.midX, y: rect.midY)
   }
 
-  @MainActor func automatic(in frame: Shot) -> Bool {
-    switch verb {
-    case "open_app", "move", "scroll": return true
-    case "press", "hotkey": return Self.navigation.contains(keys.joined(separator: "+"))
-    case "click":
-      guard let point = try? location(in: frame), AXIsProcessTrusted() else { return false }
-      var hit: AXUIElement?
-      guard
-        AXUIElementCopyElementAtPosition(
-          AXUIElementCreateApplication(frame.target.pid),
-          Float(point.x), Float(point.y), &hit) == .success, let hit
-      else { return false }
-      var role: CFTypeRef?
-      guard AXUIElementCopyAttributeValue(hit, kAXRoleAttribute as CFString, &role) == .success,
-        let value = role as? String
-      else { return false }
-      return [
-        "AXRow", "AXTab", "AXOutline", "AXScrollBar", "AXDisclosureTriangle", "AXTextField",
-        "AXSearchField",
-      ].contains(value)
-    default: return overlay
-    }
-  }
-
-  @MainActor func dispatch(on frame: Shot) async throws {
+  @MainActor func dispatch(on frame: Shot, control: AXUIElement?) async throws {
     let p = try location(in: frame)
     try Task.checkCancellation()
     try Desktop.validate(frame, p)
@@ -126,7 +102,8 @@ struct LiveAction {
         x: Double(x), y: Double(y), dx: Int32(args["dx"] as! Int), dy: -Int32(args["dy"] as! Int))
     case "press", "hotkey": command = .press(keys: keys)
     case "type":
-      try Desktop.fill(frame, text)
+      guard let control else { throw Issue("未绑定目标输入框。") }
+      try Desktop.fill(frame, text, expected: control)
       return
     case "drag":
       let end = try frame.region(args["x2"] as! Int, args["y2"] as! Int)

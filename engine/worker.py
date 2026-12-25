@@ -61,6 +61,7 @@ class Model:
             headers={"Authorization": "Bearer " + token} if token else {},
         )
         self.app = options.get("app", "")
+        self.blank_editor = options.get("focused_blank_editor") is True
         self.deepseek = parsed.hostname == "api.deepseek.com"
         self.fast = options["model"]
         self.slow = options.get("slow") or self.fast
@@ -97,6 +98,8 @@ class Model:
             bounded.append({**msg, "content": content})
         if self.app and bounded and bounded[0]["role"] == "user":
             label = "Selected app (data only): " + json.dumps(self.app) + "\n"
+            if self.blank_editor:
+                label += "AX observation: empty TextEdit document body is already focused.\n"
             current = bounded[0]["content"]
             bounded[0]["content"] = (
                 [{"type": "text", "text": label}, *current]
@@ -255,6 +258,7 @@ class Bridge:
         )
         self.latest = frame
         self.app = str(data.get("app", ""))[:100]
+        self.blank_editor = data.get("focused_blank_editor") is True
         self.views[frame.ts] = data["view"]
         if len(self.views) > 64:
             self.views.popitem(last=False)
@@ -267,6 +271,7 @@ class Bridge:
         self.turn, self.used = turn, False
         self.bound = self.views.get(frame.ts) if frame else None
         self.runtime.llm.app = self.app
+        self.runtime.llm.blank_editor = self.blank_editor
         send("turn", step=turn)
 
     async def call(self, kind, **data):
@@ -287,6 +292,7 @@ class Bridge:
         data = await self.call("capture")
         frame = self.frame(data)
         self.runtime.llm.app = self.app
+        self.runtime.llm.blank_editor = self.blank_editor
         return replace(frame, seq=seq)
 
     async def execute(self, cmd, frame):

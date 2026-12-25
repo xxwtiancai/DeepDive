@@ -298,7 +298,7 @@ struct Island: View {
       if s.phase == .consent && s.selection != nil {
         Button("清除框选") { s.selection = nil }.buttonStyle(.plain).foregroundStyle(ice)
       }
-      if s.mode == .pilot && s.live && !s.milestones.isEmpty {
+      if s.mode == .pilot && (s.live || s.phase == .result) && !s.milestones.isEmpty {
         Button {
           showPlan.toggle()
         } label: {
@@ -433,7 +433,7 @@ struct Island: View {
             }
           }.buttonStyle(.plain).focusable(false)
           Spacer()
-          Toggle("自动导航", isOn: $s.allowNavigation)
+          Toggle("自动执行", isOn: $s.autoRun)
           Toggle("语音打断", isOn: $s.handsFree)
         }.toggleStyle(.switch).controlSize(.small).font(.system(size: 12))
       } else {
@@ -539,7 +539,7 @@ struct Island: View {
       default: return "确认向下滚动"
       }
     case .consent:
-      if s.mode == .pilot { return "授权并连续执行" }
+      if s.mode == .pilot { return "授权并开始" }
       return s.selection == nil ? "共享此窗口" : "只共享框选区"
     case .verify: return "确认完成"
     case .paused: return s.uncertain ? "结束并手动核对" : "重新观察"

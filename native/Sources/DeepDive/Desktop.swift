@@ -208,7 +208,7 @@ enum Desktop {
   }
 
   // Use the focused AX field, never the system clipboard or simulated Return.
-  @MainActor static func fill(_ shot: Shot, _ value: String) throws {
+  @MainActor static func fill(_ shot: Shot, _ value: String, expected: AXUIElement? = nil) throws {
     let app = AXUIElementCreateApplication(shot.target.pid)
     func attr(_ object: AXUIElement, _ name: String) -> CFTypeRef? {
       var v: CFTypeRef?
@@ -221,6 +221,7 @@ enum Desktop {
       CFGetTypeID(raw) == AXUIElementGetTypeID()
     else { throw Issue("请先聚焦普通文本框。") }
     let field = raw as! AXUIElement
+    if let expected, !CFEqual(expected, field) { throw Issue("输入焦点已改变。") }
     guard let role = attr(field, kAXRoleAttribute) as? String,
       [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(role),
       (attr(field, kAXSubroleAttribute) as? String) != kAXSecureTextFieldSubrole,

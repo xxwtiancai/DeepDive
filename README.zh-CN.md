@@ -8,9 +8,9 @@
 </div>
 
 <p align="center">
-<a href="https://xxwtiancai.github.io/DeepDive/"><img width="800" src="docs/assets/desktop.jpg" alt="观看 macOS 桌面实录 · 25 秒"></a><br>
-<a href="https://xxwtiancai.github.io/DeepDive/"><strong>▶ 观看 macOS 桌面实录 · 25 秒</strong></a>　·　<a href="https://xxwtiancai.github.io/DeepDive/assets/deepdive.mp4?v=2">MP4</a><br>
-DeepSeek Flash 操作计算器，将费用明细写入文本编辑，再核对总价。
+<a href="https://xxwtiancai.github.io/DeepDive/"><img width="800" src="docs/assets/desktop.jpg" alt="观看 macOS 桌面实录 · 21 秒"></a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/"><strong>▶ 观看 macOS 桌面实录 · 21 秒</strong></a>　·　<a href="https://xxwtiancai.github.io/DeepDive/assets/deepdive.mp4?v=3">MP4</a><br>
+一次授权后，DeepSeek Flash 操作计算器，将费用明细写入文本编辑，自动复核总价。
 </p>
 
 ## 开始使用
@@ -34,9 +34,9 @@ Apple Silicon Mac 可用 uv 执行 `make voice` 安装[本地语音包](docs/des
 | 本机 | 打开或切换应用，提取、定位、等待文字，确认后点击、滚动或填入空白文本框 |
 | 指引 | 根据画面和目标给出下一步，在窗口中标出位置，由你执行 |
 | 操作 | 每步先预览。确认后重新检查窗口，执行一次输入，再观察结果 |
-| 连续 | 自动推进导航，按需请求输入确认，分段复核目标，保存可恢复的任务进度 |
+| 连续 | 一次授权后连续执行，遇到风险或不明操作再确认，逐项复核后返回结果 |
 
-<p align="center"><img src="docs/assets/pilot.png" width="468" alt="连续模式的授权应用、自动导航与语音打断"></p>
+<p align="center"><img src="docs/assets/pilot.png" width="468" alt="连续模式的授权应用、自动执行与语音打断"></p>
 
 **试用连续模式**　打开设置中的「视觉模型」，填写完整接口地址和模型 ID。选择「连续」与起始应用，按需添加其他已经打开的应用。例如让它逐页查看一份公开清单，列出未完成项并给出所在页码。先在非敏感窗口中试用。授权后将持续发送所选窗口图像，可能产生多次 API 费用。**⌃ ⌥ .** 可立即停止。
 

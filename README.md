@@ -8,9 +8,9 @@
 </div>
 
 <p align="center">
-<a href="https://xxwtiancai.github.io/DeepDive/"><img width="800" src="docs/assets/desktop.jpg" alt="Watch the macOS demo · 0:25"></a><br>
-<a href="https://xxwtiancai.github.io/DeepDive/"><strong>▶ Watch the macOS demo · 0:25</strong></a>　·　<a href="https://xxwtiancai.github.io/DeepDive/assets/deepdive.mp4?v=2">MP4</a><br>
-DeepSeek Flash uses Calculator, writes an itemized total in TextEdit and checks the result.
+<a href="https://xxwtiancai.github.io/DeepDive/"><img width="800" src="docs/assets/desktop.jpg" alt="Watch the macOS demo · 0:21"></a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/"><strong>▶ Watch the macOS demo · 0:21</strong></a>　·　<a href="https://xxwtiancai.github.io/DeepDive/assets/deepdive.mp4?v=3">MP4</a><br>
+With one approval, DeepSeek Flash uses Calculator, writes an itemized breakdown in TextEdit and verifies the total.
 </p>
 
 ## Run the desktop app
@@ -34,7 +34,7 @@ On Apple Silicon, install the optional [offline voice pack](docs/desktop.md#本�
 | 本机 · Local | Switch applications, recognize window text, locate labels, wait for text and review clicks, scrolls or text entry. |
 | 指引 · Guide | Ask a vision model where to go next. A temporary highlight points to the target. You perform the action. |
 | 操作 · Act | Review each proposed action. DeepDive checks the window again, dispatches an approved input and inspects the result. |
-| 连续 · Continuous | Navigate approved apps, check in for input, review progress against deliverables and resume a paused task. |
+| 连续 · Continuous | Approve the apps once per run. Routine actions proceed automatically. Risky or unclear actions require review. |
 
 <p align="center"><img src="docs/assets/pilot.png" width="468" alt="Continuous task controls"></p>
 

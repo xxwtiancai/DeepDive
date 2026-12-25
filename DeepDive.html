@@ -18,7 +18,7 @@
 <main>
 <header><small>DESIGN REVIEW　/　2026.12.25</small><h1>DeepDive</h1><h2>macOS 长程计算机操作方案</h2><figure style="margin:0 0 26px">
 <video controls playsinline preload="metadata" aria-label="DeepDive 跨应用桌面实录" style="display:block;width:100%;aspect-ratio:16/9;border-radius:12px;background:#101826" poster="docs/assets/desktop.jpg" src="docs/assets/deepdive.mp4"></video>
-<figcaption><a href="https://xxwtiancai.github.io/DeepDive/">macOS 桌面实录 · 25 秒</a>　DeepSeek Flash 操作计算器，将费用明细写入文本编辑，再核对总价。</figcaption>
+<figcaption><a href="https://xxwtiancai.github.io/DeepDive/">macOS 桌面实录 · 21 秒</a>　一次授权后，DeepSeek Flash 操作计算器，将费用明细写入文本编辑，自动复核总价。</figcaption>
 </figure><p><strong>用户给一个目标，DeepDive 自己查清现场、制定计划、跨应用操作、核对交付，并在中断后接着做。</strong> 首版最重要的指标是陌生长任务在没有人工代做时的严格成功率。一次示范学习和流程回放留到第二阶段。把录制器、示范数据、工作流库全部移除，第一阶段仍须独立运行。</p>
 <p><strong>M0.1 实现进度。</strong> 现已用本地小模型在两扇自有 AppKit 窗口完成首批诊断。逐行策略 0/6，结构化策略 4/6，两个 DONE 目标因模型条件与原指令冲突而停止。90 行 TODO 任务调用模型 3 次、执行 132 次控件动作。详见<a href="#source-m0-jsonl">配对结果</a>。这些实验使用合成数据，未接入第三方应用。以下架构与里程碑描述研发目标。</p>
 <p><strong>可行性判断。</strong> 可以用现有多模态模型和 macOS 原生接口开发受限原型，无需自行训练大模型。最难的是判断源数据是否已经读全、跨应用关联是否正确、写入结果能否核实。若界面没有提供足够证据，系统只能交付部分结果并说明缺口。Courier 实测中，DeepSeek Flash 在单个模拟窗口连续点击 25 次，完成了分拣和派送。真实跨应用任务仍需单独验证。</p></header>

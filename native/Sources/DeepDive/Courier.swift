@@ -186,7 +186,7 @@ struct CourierCase {
   s.remember = false
   s.mode = .pilot
   s.stepLimit = 30
-  s.allowNavigation = false
+  s.autoRun = false
   s.reviewModel = ""
   let test = CourierCase(seed: seed)
   let lab = CourierWindow(test)
@@ -250,7 +250,7 @@ struct CourierCase {
   }
   var report = test.grade(lab.clicks)
   let passed =
-    report["strict"] as? Bool == true && s.phase == .verify
+    report["strict"] as? Bool == true && s.phase == .result
     && approvals == lab.clicks.count && s.trail.count == lab.clicks.count && s.reviews > 0
   report["passed"] = passed
   report["seed"] = seed

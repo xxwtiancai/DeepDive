@@ -113,6 +113,7 @@ typealias Packet = [String: Any]
     return [
       "view": key, "jpeg": frame.jpeg.base64EncodedString(), "width": frame.image.width,
       "height": frame.image.height, "app": frame.target.name,
+      "focused_blank_editor": ActionCheck.focusedBlankEditor(frame),
     ]
   }
   func watch(_ anchor: Shot) async throws {

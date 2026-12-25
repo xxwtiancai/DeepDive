@@ -21,7 +21,7 @@ import MiniSkydiveKit
   private var lastDispatch: Shot?
   private var lastReply = ""
   private var repeated = 0
-  private var confirmed = false
+  private var verified = false
   private var pendingReason = ""
   private var approvedWindows: [pid_t: CGWindowID] = [:]
   #if DEBUG
@@ -116,7 +116,6 @@ import MiniSkydiveKit
   func approve() {
     guard active, let waiting else { return }
     self.waiting = nil
-    confirmed = true
     waiting.resume()
   }
 
@@ -143,6 +142,7 @@ import MiniSkydiveKit
           ["click", "click_text"].contains(verb)
         else { throw Issue("Only lab clicks allowed") }
       }
+      verified = false
       handling = true
       let action: LiveAction
       if verb == "click_text" {
@@ -196,6 +196,7 @@ import MiniSkydiveKit
         s.reviews += 1
       case "reflection.json":
         let decision = data["decision"] as? Packet ?? [:]
+        verified = Self.hasEvidence(decision)
         let plan = decision["next_action_plan"] as? String ?? ""
         let rows = (decision["milestones"] as? [Packet] ?? []).compactMap { item -> String? in
           guard let title = item["title"] as? String else { return nil }
@@ -229,14 +230,34 @@ import MiniSkydiveKit
               : "引擎未完成，检查模型的流式输出与复核响应。")
         return
       }
+      guard verified, lastDispatch == nil else {
+        halt("尚未取得全部交付项的复核证据，已暂停。")
+        return
+      }
       close()
       s.pilot = nil
-      s.status =
+      let summary =
         answer.isEmpty
         ? (lastReply.isEmpty ? "模型已复核，请检查交付。" : lastReply) : String(answer.prefix(1200))
-      s.phase = .verify
-      s.store("待核对")
+      if s.sessionToken != nil {
+        print("verified", s.trail.count, "actions", s.reviews, "reviews")
+        fflush(stdout)
+      }
+      s.finish(summary)
     default: throw Issue("引擎消息无法识别。")
+    }
+  }
+
+  static func hasEvidence(_ decision: Packet) -> Bool {
+    guard decision["task_completed"] as? Bool == true,
+      decision["should_continue"] as? Bool == false,
+      let items = decision["milestones"] as? [Packet], !items.isEmpty
+    else { return false }
+    return items.allSatisfy { item in
+      item["state"] as? String == "verified"
+        && ["title", "evidence"].allSatisfy {
+          (item[$0] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+        }
     }
   }
 
@@ -330,8 +351,9 @@ import MiniSkydiveKit
         if waiting { s.status = "等待 " + app.name + " 的窗口就绪…" }
         try await Task.sleep(for: .milliseconds(waiting ? 270 : 150))
         try check()
-        guard let frame = try? await Desktop.capture(
-          app, expected: approvedWindows[app.pid], recognize: false)
+        guard
+          let frame = try? await Desktop.capture(
+            app, expected: approvedWindows[app.pid], recognize: false)
         else {
           previousWindow = nil
           continue
@@ -358,22 +380,26 @@ import MiniSkydiveKit
       s.store("进行中")
       return
     }
-    if action.verb == "calculate" {
-      guard current.bundle == "com.apple.calculator", try Keypad.layout(original).display == "0"
-      else {
-        throw Issue("请先将系统计算器归零。")
-      }
-    }
     let p = try action.location(in: original)
     let label = "\(current.name) · \(action.description)"
-    confirmed = false
-    var auto = s.allowNavigation && action.automatic(in: original)
+    let assessment = try action.assess(in: original)
+    var reason = ""
+    switch assessment.risk {
+    case .blocked(let message): throw Issue(message)
+    case .review(let message): reason = message
+    case .routine: break
+    }
+    var auto = s.autoRun && assessment.risk == .routine
     #if DEBUG
-      if fixtureDispatch != nil { auto = s.allowNavigation }
+      if fixtureDispatch != nil { auto = s.autoRun }
     #endif
+    if s.sessionToken != nil {
+      print("decision", action.verb, auto ? "automatic" : "review")
+      fflush(stdout)
+    }
     if !auto {
       s.shot = original
-      s.status = label
+      s.status = reason.isEmpty ? label : label + " · " + reason
       s.decision = Decision(
         action: action.verb == "type" ? "fill" : action.verb, message: label,
         text: action.text, x: action.x, y: action.y)
@@ -406,8 +432,9 @@ import MiniSkydiveKit
     guard try await focus(app) else { throw Issue("请将目标应用置于前台，再继续操作。") }
     let fresh = try await Desktop.capture(current, expected: window, recognize: false)
     try check()
+    let currentCheck = try action.assess(in: fresh)
     guard Self.matches(fresh, original),
-      !s.obstructs(p), confirmed || action.automatic(in: fresh)
+      !s.obstructs(p), assessment.sameTarget(as: currentCheck)
     else { throw Issue("目标变动、被遮挡或不再可自动操作。") }
     let signature = "\(window)|\(action.verb)|\(action.x)|\(action.y)|\(action.keys)"
     if let (key, last, image) = previous, key == signature, Date().timeIntervalSince(last) < 4,
@@ -418,16 +445,16 @@ import MiniSkydiveKit
     }
     previous = (signature, Date(), fresh.image)
     try Desktop.validate(fresh, p)
-    s.uncertain = !auto
-    s.store(auto ? "进行中" : "需核对")
+    s.uncertain = !auto || ["calculate", "type"].contains(action.verb)
+    s.store(s.uncertain ? "需核对" : "进行中")
     if action.verb == "calculate" {
       try await enter(try Keypad(action.text), on: fresh)
     } else {
-      try await action.dispatch(on: fresh)
+      try await action.dispatch(on: fresh, control: currentCheck.control)
     }
     try check()
     s.trail.append("\(label) · \(action.x),\(action.y)")
-    s.store(auto ? "进行中" : "需核对")
+    s.store(s.uncertain ? "需核对" : "进行中")
     lastDispatch = fresh
     if action.verb.contains("click") || action.verb == "move" {
       s.canvas.install()

@@ -21,7 +21,7 @@ enum Phase: Equatable {
   var pilot: Pilot?
   let canvas = CanvasTools()
   @Published var additional: [Target] = []
-  @Published var allowNavigation = true
+  @Published var autoRun = true
   @Published var handsFree = false
   @Published var reviewModel = UserDefaults.standard.string(forKey: "reviewModel") ?? ""
   @Published var stepLimit = UserDefaults.standard.object(forKey: "stepLimit") as? Int ?? 80
@@ -448,8 +448,8 @@ enum Phase: Equatable {
           let apps = ([t] + additional.filter { $0.pid != t.pid }).map(\.name).joined(
             separator: "、")
           status =
-            "本轮最多 \(stepLimit) 步。将 \(apps) 的活动窗口图像、目标与近期记录发送至 \(connection?.url.host ?? "")。可切换到所选应用。"
-            + (allowNavigation ? "自动滚动、移动、导航按键与部分控件点击，其他输入先确认。" : "输入前逐步确认。")
+            "本轮最多 \(stepLimit) 步。可切换 \(apps)，发送窗口图像、任务及近期记录至 \(connection?.url.host ?? "")。"
+            + (autoRun ? "自动导航、计算、访达搜索及填写空白文稿。风险或不明操作先确认。" : "输入前逐步确认。")
             + (handsFree ? "本地持续听写开启。" : "")
         }
         phase = .consent
