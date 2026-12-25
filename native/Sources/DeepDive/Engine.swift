@@ -1,4 +1,5 @@
 import AppKit
+import FreefallKit
 import MiniSkydiveKit
 
 typealias Packet = [String: Any]
@@ -103,15 +104,55 @@ typealias Packet = [String: Any]
   var frames = 0
   var bytes = 0
   private var generation = UUID()
-  func packet(_ frame: Shot) -> Packet {
+  private var history = FrameHistory()
+  private var sequences: [String: UInt32] = [:]
+  private var plannedSeq: UInt32?
+  private let clock = SessionClock()
+  func stale(x: Int, y: Int, on shot: Shot) -> Bool {
+    guard let plannedSeq else { return true }
+    guard history.entries.contains(where: { $0.seq == plannedSeq }) else { return true }
+    return history.isStale(
+      seq: plannedSeq, now: clock.now(),
+      point: (x * shot.image.width / 1000, y * shot.image.height / 1000))
+  }
+  private var revision = UUID()
+  private var reading = false
+  private var baseline: WindowElements?
+  private var motion = MotionWatch()
+  private var views: [String: WindowElements] = [:]
+  private(set) var planned: WindowElements?
+  func bind(_ key: String?) {
+    plannedSeq = key.flatMap { sequences[$0] }
+    planned = key.flatMap { views[$0] }
+    baseline = planned
+  }
+  func observe(_ frame: Shot) async throws -> Packet {
+    revision = UUID()
+    let id = revision
+    let table = await Task.detached { WindowElements.read(frame) }.value
+    guard revision == id else { throw CancellationError() }
+    baseline = table
+    return packet(frame, table: table)
+  }
+  private func packet(_ frame: Shot, table: WindowElements?, rect: [Int]? = nil) -> Packet {
     let key = UUID().uuidString
+    let seq = UInt32(frames + 1)
+    history.record(seq: seq, ts: clock.now(), changedRect: rect)
+    sequences[key] = seq
     cache[key] = frame
     order.append(key)
-    while order.count > 12 { cache.removeValue(forKey: order.removeFirst()) }
+    views[key] = table
+    while order.count > 12 {
+      let expired = order.removeFirst()
+      cache[expired] = nil
+      views[expired] = nil
+      sequences[expired] = nil
+    }
     frames += 1
     bytes += frame.jpeg.count
     return [
-      "view": key, "jpeg": frame.jpeg.base64EncodedString(), "width": frame.image.width,
+      "view": key, "controls": table?.controls ?? [], "jpeg": frame.jpeg.base64EncodedString(),
+      "width": frame.image.width,
       "height": frame.image.height, "app": frame.target.name,
       "focused_blank_editor": ActionCheck.focusedBlankEditor(frame),
     ]
@@ -122,7 +163,8 @@ typealias Packet = [String: Any]
     let source = ScreenCaptureEngine()
     stream = source
     source.onFrame = { [weak self] data, meta in
-      guard meta.changeRatio >= 0.008, let provider = CGDataProvider(data: data as CFData),
+      guard meta.changedRect.count == 4, meta.changedRect[2] > 0,
+        let provider = CGDataProvider(data: data as CFData),
         let image = CGImage(
           jpegDataProviderSource: provider, decode: nil, shouldInterpolate: false,
           intent: .defaultIntent)
@@ -134,10 +176,22 @@ typealias Packet = [String: Any]
         let frame = Shot(
           target: anchor.target, window: anchor.window, rect: anchor.rect, image: image, jpeg: data,
           marks: [])
-        var packet = self.packet(frame)
-        packet["kind"] = "motion"
-        packet["ratio"] = meta.changeRatio
-        self.changed(packet)
+        guard !reading else { return }
+        reading = true
+        let id = revision
+        Task {
+          defer { self.reading = false }
+          let table = await Task.detached { WindowElements.read(frame) }.value
+          guard self.generation == token, self.revision == id else { return }
+          let quiet = self.motion.skip(
+            rect: meta.changedRect, width: meta.width, height: meta.height,
+            base: self.baseline, now: table)
+          var packet = self.packet(frame, table: table, rect: meta.changedRect)
+          packet["kind"] = "motion"
+          packet["quiet"] = quiet
+          packet["ratio"] = meta.changeRatio
+          self.changed(packet)
+        }
       }
     }
     source.onError = { [weak self] _ in
@@ -155,6 +209,14 @@ typealias Packet = [String: Any]
     generation = UUID()
     if let stream { Task { await stream.stop() } }
     stream = nil
+    revision = UUID()
+    history = FrameHistory()
+    plannedSeq = nil
+    sequences.removeAll()
+    views.removeAll()
+    planned = nil
+    baseline = nil
+    motion = MotionWatch()
     cache.removeAll()
     order.removeAll()
   }

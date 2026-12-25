@@ -52,8 +52,8 @@ class SkyDiveRuntime:
         if any(x is None for x in (llm, history, executor, frame_provider, fresh_frame_provider)):
             raise ValueError("All DeepDive providers are required")
         self.llm, self.executor, self.history = llm, executor, history
-        self.memory = SharedKVCacheMemory32K(build_system_prompt(self._resolved_target()), self.cfg.context)
-        self.reflector = PostActionReflector(self.llm)
+        self.memory = SharedKVCacheMemory32K(build_system_prompt(self._resolved_target(), self.cfg.agent.coord_space), self.cfg.context)
+        self.reflector = PostActionReflector(self.llm, self.cfg.agent.coord_space)
         self._frame_provider = frame_provider
         self._fresh_frame_provider = fresh_frame_provider
 
@@ -115,6 +115,8 @@ class SkyDiveRuntime:
             return None, None
         pt: tuple[int, int] | None = None
         for r in reversed(step_results):
+            if not r.ok:
+                continue
             v = r.command.verb.lower()
             a = r.command.args
             if v in ("click", "double_click", "right_click", "move", "scroll") and "x" in a and "y" in a:
@@ -773,7 +775,7 @@ class SkyDiveRuntime:
                     if fr is None:
                         return ""
                     if self.cfg.agent.coord_space == "pixel":
-                        return f"Screenshot resolution: {fr.width}x{fr.height} pixels (X in 0..{fr.width}, Y in 0..{fr.height}).\n"
+                        return f"Screenshot resolution: {fr.width}x{fr.height} pixels (X in 0..{fr.width - 1}, Y in 0..{fr.height - 1}).\n"
                     return "Coordinates: normalized 0..999, from top left, X right and Y down.\n"
 
                 if step == 1 and instant_clear:
@@ -817,9 +819,9 @@ class SkyDiveRuntime:
                     self._initial_frame_recorded = True
                     frame_info = (
                         f"Initial screenshot seq={attach_frame.seq} captured at {attach_frame.ts_str} "
-                        f"(archived in {self.history.history_path})."
+                        f"(archived in current-task)."
                         if attach_frame is not None
-                        else f"History archived in {self.history.history_path}."
+                        else f"History archived in current-task."
                     )
                     fast_user_text = (
                         f"[MODE: FAST_ACTION]\n"
@@ -913,7 +915,7 @@ class SkyDiveRuntime:
                         self._live_stream_notes.clear()
                     self._live_speech_event.clear()
                     recall_block = (
-                        f"\nRecalled excerpts from {self.history.history_path}:\n{recalled_history}\n"
+                        f"\nRecalled excerpts from current-task:\n{recalled_history}\n"
                         if recalled_history
                         else "\n"
                     )
@@ -980,7 +982,7 @@ class SkyDiveRuntime:
                                 await asyncio.wait_for(self._resume_event.wait(), timeout=6.0)
                             except TimeoutError:
                                 self._resume_event.set()
-                        if self._cancel_event.is_set():
+                        if self._cancel_event.is_set() or (step_results and not step_results[-1].ok):
                             continue
                         if early_partial and cmd.verb.lower() not in _EARLY_PARTIAL_SAFE_VERBS:
                             res = ActionResult(
@@ -1199,6 +1201,7 @@ class SkyDiveRuntime:
                 fast_emitted_done = any(r.command.verb == "done" for r in step_results)
                 fast_stopped = (
                     (not step_results)
+                    or any(not r.ok for r in step_results)
                     or fast_emitted_done
                     or fast_escalated
                     or (not had_gui_action)
@@ -1370,7 +1373,7 @@ class SkyDiveRuntime:
                         action_results=burst_action_results,
                         memory=self.memory,
                         post_action_frame=post_frame,
-                        history_path=str(self.history.history_path),
+                        history_path="current-task",
                         loop_note=loop_note,
                         frame_warning=post_action_stale_note,
                         history_bounds=self.history.time_bounds(),
@@ -1426,7 +1429,7 @@ class SkyDiveRuntime:
                                 step=step,
                                 memory=self.memory,
                                 recalled=recalled,
-                                history_path=str(self.history.history_path),
+                                history_path="current-task",
                                 recall_index=tool_rounds,
                             )
                         if report.evicted_before_call:
@@ -1511,29 +1514,18 @@ class SkyDiveRuntime:
                     break
                 active_plan = decision.next_action_plan
 
-            # Once model output stops, proactively rollover if >= idle watermark & warm-prefill KV cache!
-            if final_status != "stopped":
-                llm_url = getattr(getattr(self.llm, "cfg", None), "base_url", "") or ""
-                is_public_wan = bool(llm_url) and not llm_url.startswith(("http://127.0.0.1", "http://localhost", "http://[::1]"))
-                if (
-                    is_public_wan
-                    and not getattr(self.llm, "_dedup_enabled", False)
-                    and not early_partial
-                    and not proactive_watch
-                    and self.memory.stats()["attached_images"] > 6
-                ):
-                    self.memory.prune_old_images(keep_recent_frames=3)
-                if self.memory.should_idle_rollover():
-                    if self.memory.rollover_for_prefill():
-                        st = self.memory.stats()
-                        self.history.log_eviction(st["evicted_turns"], st["kept_turns"], st["estimated_tokens"])
+                # A host worker ends with this goal. Warm the compacted local
+                # prefix between bursts, while the task is still running.
+                if self.memory.should_idle_rollover() and self.memory.rollover_for_prefill():
+                    st = self.memory.stats()
+                    self.history.log_eviction(st["evicted_turns"], st["kept_turns"], st["estimated_tokens"])
                 self._schedule_background_prefill()
 
             result = {
                 "status": final_status,
                 "goal": goal,
                 "total_steps": step,
-                "history_file": str(self.history.history_path),
+                "history_file": "current-task",
                 "steps": all_steps,
                 "last_reflection": self._last_reflection.model_dump() if self._last_reflection else None,
                 "context": self.memory.stats(),
@@ -1552,7 +1544,7 @@ class SkyDiveRuntime:
                 "goal": goal,
                 "total_steps": step,
                 "error": str(exc),
-                "history_file": str(self.history.history_path),
+                "history_file": "current-task",
                 "steps": all_steps,
                 "context": self.memory.stats(),
             }

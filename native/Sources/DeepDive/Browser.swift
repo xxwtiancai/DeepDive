@@ -58,8 +58,20 @@ struct BrowserVisit {
     return links
   }
 
-  func routine(in allowed: [String]) -> Bool {
-    allowed.contains(url.absoluteString.replacingOccurrences(of: "%20", with: "+"))
+  // Optional per-authorization scope. Preserve MiniSkydive open_url, with one
+  // plain query and no other parameters, fragments, credentials or redirects.
+  var publicQuery: Bool {
+    guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+      parts.fragment == nil, let host = parts.host,
+      ["www.google.com": "/search", "www.bing.com": "/search", "duckduckgo.com": "/"][host] == parts.percentEncodedPath,
+      let items = parts.queryItems, items.count == 1, items[0].name == "q",
+      let value = items[0].value else { return false }
+    let query = value.replacingOccurrences(of: "+", with: " ")
+    return ActionRisk.searchTerm("搜索「" + query + "」") == query
+  }
+
+  func routine(in allowed: [String], publicSearch: Bool = false) -> Bool {
+    (publicSearch && publicQuery) || allowed.contains(url.absoluteString.replacingOccurrences(of: "%20", with: "+"))
   }
 
   @MainActor func open(in target: Target) async throws {

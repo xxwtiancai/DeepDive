@@ -15,6 +15,7 @@ test:
 	$(PYTHON) -m unittest discover -s tests -v
 
 test-native: build
+	native/.build/debug/FreefallChecks
 	DEEPDIVE_NATIVE=1 $(PYTHON) -m unittest discover -s tests -v
 	native/.build/debug/DeepDive --check
 

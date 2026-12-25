@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import FreefallKit
 import SwiftUI
 
 final class Floater: NSPanel {
@@ -29,6 +30,47 @@ final class Floater: NSPanel {
   var marker: NSPanel?
   var keys: [EventHotKeyRef] = []
   var monitors: [Any] = []
+  private var input = InputArbiter()
+  private var tolerance = PointerTolerance.standard
+
+  private func observeInput(_ event: NSEvent) {
+    let tag = event.cgEvent?.getIntegerValueField(.eventSourceUserData) ?? 0
+    guard tag != Desktop.eventTag else { return }
+    let kind: ObservedInput.Kind
+    switch event.type {
+    case .keyDown: kind = .keyDown
+    case .flagsChanged: kind = .flagsChanged
+    case .scrollWheel: kind = .scroll
+    case .mouseMoved: kind = .mouseMove
+    case .leftMouseDragged, .rightMouseDragged, .otherMouseDragged: kind = .mouseDrag
+    default: kind = .mouseDown
+    }
+    if kind == .mouseMove || kind == .flagsChanged {
+      guard s.pilot != nil, s.phase == .busy else { return }
+    }
+    if kind == .mouseMove {
+      let current =
+        PointerTolerance(rawValue: UserDefaults.standard.string(forKey: "pointerTolerance") ?? "")
+        ?? .standard
+      if tolerance != current {
+        tolerance = current
+        input.apply(current)
+      }
+    }
+    let point = event.cgEvent?.location
+    let key = kind == .keyDown ? event.keyCode : nil
+    let decision = input.observe(
+      ObservedInput(
+        kind: kind, keyCode: key, userData: tag,
+        time: event.timestamp, x: point.map { Double($0.x) }, y: point.map { Double($0.y) },
+        flags: UInt64(event.modifierFlags.intersection(.deviceIndependentFlagsMask).rawValue)),
+      agentBusy: s.live)
+    if decision == .killAll || key == UInt16(kVK_Escape) {
+      s.stop()
+    } else if decision == .interrupt {
+      s.takeover()
+    }
+  }
   var observer: NSObjectProtocol?
   var savedFrame: NSRect?
   var testing: Bool { CommandLine.arguments.contains("--preview") }
@@ -244,17 +286,11 @@ final class Floater: NSPanel {
       }
     }
     if let global = NSEvent.addGlobalMonitorForEvents(
-      matching: [.keyDown, .leftMouseDown, .rightMouseDown, .scrollWheel],
-      handler: { [weak self] event in
-        guard event.cgEvent?.getIntegerValueField(.eventSourceUserData) != Desktop.eventTag else {
-          return
-        }
-        if event.type == .keyDown && event.keyCode == kVK_Escape {
-          self?.s.stop()
-        } else {
-          self?.s.takeover()
-        }
-      })
+      matching: [
+        .keyDown, .flagsChanged, .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel,
+        .mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged,
+      ],
+      handler: { [weak self] event in self?.observeInput(event) })
     {
       monitors.append(global)
     }

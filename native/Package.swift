@@ -5,7 +5,10 @@ let package = Package(
   name: "DeepDiveHost",
   platforms: [.macOS(.v14)],
   targets: [
-    .executableTarget(name: "DeepDiveHost"), .target(name: "MiniSkydiveKit"),
-    .executableTarget(name: "DeepDive", dependencies: ["MiniSkydiveKit"]),
+    .executableTarget(name: "DeepDiveHost"),
+    .target(name: "FreefallKit"),
+    .executableTarget(name: "FreefallChecks", dependencies: ["FreefallKit"], path: "Tests/FreefallKitTests"),
+    .target(name: "MiniSkydiveKit", dependencies: ["FreefallKit"]),
+    .executableTarget(name: "DeepDive", dependencies: ["MiniSkydiveKit", "FreefallKit"]),
   ]
 )

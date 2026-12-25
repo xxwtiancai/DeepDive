@@ -10,6 +10,7 @@ import SwiftUI
 struct Library: View {
   @ObservedObject var s: Session
   @ObservedObject var state: LibraryState
+  @AppStorage("pointerTolerance") private var pointerTolerance = "standard"
   @AppStorage("systemDictation") private var systemDictation = false
   @ViewState private var query = ""
   @ViewState private var selected: UUID?
@@ -166,18 +167,30 @@ struct Library: View {
           }.disabled(s.listening || s.live)
         }
       }
+      Section("连续执行") {
+        Picker("移动指针时暂停", selection: $pointerTolerance) {
+          Text("轻微移动").tag("sensitive")
+          Text("标准").tag("standard")
+          Text("忽略轻微抖动").tag("assistive")
+        }
+      }
       Section("本机数据") {
         Toggle("保存最近 100 条任务", isOn: $s.remember).onChange(of: s.remember) { _, flag in
           UserDefaults.standard.set(flag, forKey: "remember")
         }
-        Text("保存任务原文、应用名、步骤摘要与模型复核内容。不要在指令中输入密码。截图和录音不写入历史。")
+        .disabled(s.live)
+        Toggle("连续模式 · 保存任务画面供恢复", isOn: $s.archiveFrames)
+          .disabled(!s.remember || s.live)
+          .onChange(of: s.archiveFrames) { _, flag in
+            UserDefaults.standard.set(flag, forKey: "archiveFrames")
+          }
+        Text("默认仅存任务原文、步骤和复核摘要。开启后，本机将额外保存已授权窗口截图。继续同一任务时，模型可回查旧画面。关闭不会删除已有记录。请勿用于敏感窗口。")
           .font(.caption).foregroundStyle(.secondary)
-        Button("清除任务历史", role: .destructive) { clear = true }.disabled(s.live || s.records.isEmpty)
+        Button("清除任务历史", role: .destructive) { clear = true }.disabled(s.live)
           .alert("清除全部本机任务历史？", isPresented: $clear) {
             Button("取消", role: .cancel) {}
             Button("清除", role: .destructive) {
-              s.records = []
-              s.persist()
+              s.clearHistory()
             }
           }
       }

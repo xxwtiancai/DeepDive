@@ -161,6 +161,15 @@ struct Journal {
     FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
       .appendingPathComponent("DeepDive/History.json")
   }
+  static func removeArchive(_ id: UUID?) throws {
+    let root = file.deletingLastPathComponent().appendingPathComponent("Archives")
+    let fm = FileManager.default
+    guard fm.fileExists(atPath: root.path) else { return }
+    guard try root.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true
+    else { throw Issue("任务目录异常") }
+    let folder = id.map { root.appendingPathComponent($0.uuidString) } ?? root
+    if fm.fileExists(atPath: folder.path) { try fm.removeItem(at: folder) }
+  }
   static func load() -> [Record] {
     (try? JSONDecoder().decode([Record].self, from: Data(contentsOf: file))) ?? []
   }

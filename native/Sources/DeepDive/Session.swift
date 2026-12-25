@@ -27,6 +27,10 @@ enum Phase: Equatable {
   let canvas = CanvasTools()
   @Published var additional: [Target] = []
   @Published var autoRun = true
+  @Published var publicSearch = false
+  var canOfferSearch: Bool {
+    mode == .pilot && autoRun && ([target].compactMap { $0 } + additional).contains { BrowserVisit.browser($0.bundle) }
+  }
   @Published var handsFree = false
   @Published var reviewModel = UserDefaults.standard.string(forKey: "reviewModel") ?? ""
   @Published var stepLimit = UserDefaults.standard.object(forKey: "stepLimit") as? Int ?? 80
@@ -115,7 +119,11 @@ enum Phase: Equatable {
   let dictation = Dictation()
   private var work: Task<Void, Never>?
   private var ticket = UUID()
-  private var active: UUID?
+  private(set) var active: UUID?
+  @Published var archiveFrames = UserDefaults.standard.bool(forKey: "archiveFrames")
+  var archivesTask: Bool {
+    mode == .pilot && remember && archiveFrames && sessionToken == nil && active != nil
+  }
   private var loopKey = ""
   var bound: CGWindowID?
   private var connection: Service?
@@ -203,20 +211,33 @@ enum Phase: Equatable {
 
   func store(_ state: String) {
     guard remember, let active else { return }
-    // Plans are model-generated and may include text from the window. Never store raw images.
+    // The journal contains summaries only. Optional task archives are kept separately.
     let item = Record(
       id: active, goal: mode == .local && goal.hasPrefix("输入") ? "输入（内容已隐藏）" : goal,
       app: target?.name ?? "", status: state,
       trail: trail, summary: milestones, continuous: mode == .pilot)
     records.removeAll { $0.id == active }
     records.insert(item, at: 0)
-    if records.count > 100 { records.removeLast() }
+    while records.count > 100 { discardArchive(records.removeLast().id) }
     persist()
   }
   func persist() {
     do { try Journal.save(records) } catch { warning = "本机记录保存失败。" }
   }
+  private func discardArchive(_ id: UUID) {
+    do { try Journal.removeArchive(id) }
+    catch { warning = "清理本机任务画面失败，请检查 Archives 目录。" }
+  }
+  func clearHistory() {
+    guard !live else { return }
+    do { try Journal.removeArchive(nil) }
+    catch { warning = "清理任务画面失败，已保留任务记录。"; return }
+    records = []
+    persist()
+  }
   func remove(_ id: UUID) {
+    guard !live || active != id else { return }
+    discardArchive(id)
     records.removeAll { $0.id == id }
     persist()
   }
@@ -317,6 +338,7 @@ enum Phase: Equatable {
       return
     }
     let revise = live && !goal.isEmpty
+    let previousID = active
     let oldGoal = goal
     let keep = trail
     let prior = milestones
@@ -335,7 +357,7 @@ enum Phase: Equatable {
     draft = ""
     goal = revise && mode != .local ? oldGoal + "\n更新：" + line : line
     trail = revise ? keep : []
-    active = UUID()
+    active = revise && mode == .pilot ? (previousID ?? UUID()) : UUID()
     loopKey = ""
     submitted = false
     store("进行中")
@@ -486,11 +508,13 @@ enum Phase: Equatable {
         if mode == .pilot {
           let apps = ([t] + additional.filter { $0.pid != t.pid }).map(\.name).joined(
             separator: "、")
+          publicSearch = false
           let search = autoRun ? ActionRisk.searchTerm(goal) : nil
           let links = autoRun && BrowserVisit.browser(t.bundle) ? BrowserVisit.approved(goal) : []
           let domains = Set(links.compactMap { URL(string: $0)?.host }).sorted().joined(separator: "、")
           status =
-            (links.isEmpty ? "" : "允许在\(t.name)用任务中「」内的词访问 \(domains)。")
+            (archivesTask ? "本任务画面存到本机，恢复时可向当前接口回传历史画面。" : "")
+            + (links.isEmpty ? "" : "允许在\(t.name)用任务中「」内的词访问 \(domains)。")
             + (search.map { "允许向\(t.name)提交搜索词「\($0)」。" } ?? "")
             + "本轮最多 \(stepLimit) 步。可切换 \(apps)，发送窗口图像、任务及近期记录至 \(connection?.url.host ?? "")。"
             + (autoRun ? "自动导航、计算、访达搜索及填写空白文稿。风险或不明操作先确认。" : "输入前逐步确认。")

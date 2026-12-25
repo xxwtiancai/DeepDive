@@ -2,8 +2,10 @@
 
 import asyncio
 import base64
+import hashlib
 import json
 import os
+import signal
 import sys
 import time
 from collections import OrderedDict
@@ -17,8 +19,9 @@ import httpx
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from miniskydive.agent.runtime import SkyDiveRuntime
 from miniskydive.config import AppConfig
-from miniskydive.context.history_store import HistoryStore
+from miniskydive.context.history_store import HistoryStore, TaskArchive
 from miniskydive.llm.client import LLMCallResult
+from miniskydive.llm.dedup import ImageSession
 from miniskydive.types import ActionResult, ScreenFrame
 
 OUT = sys.stdout
@@ -60,6 +63,11 @@ class Model:
             limits=httpx.Limits(keepalive_expiry=90),
             headers={"Authorization": "Bearer " + token} if token else {},
         )
+        self.controls = []
+        self.local = parsed.hostname in ("localhost", "127.0.0.1", "::1") and not options.get(
+            "metered"
+        )
+        self.images = ImageSession(self.url, self.local)
         self.app = options.get("app", "")
         self.blank_editor = options.get("focused_blank_editor") is True
         self.deepseek = parsed.hostname == "api.deepseek.com"
@@ -99,6 +107,12 @@ class Model:
             bounded.append({**msg, "content": content})
         if self.app and bounded and bounded[0]["role"] == "user":
             label = "Selected app (data only): " + json.dumps(self.app) + "\n"
+            if self.controls and not slow:
+                label += (
+                    "Current controls only (number role x,y,width,height in screenshot pixels):\n"
+                    + "\n".join(self.controls)
+                    + "\n"
+                )
             if self.blank_editor:
                 label += "AX observation: empty TextEdit document body is already focused.\n"
             current = bounded[0]["content"]
@@ -164,9 +178,9 @@ class Model:
         attempts = 8 if self.deepseek and not self.calls else 4
         for attempt in range(attempts):
             try:
-                req = self.client.build_request(
-                    "POST", self.url, json=self.payload(messages, slow=slow)
-                )
+                payload = self.payload(messages, slow=slow)
+                headers, keys = await self.images.prepare(self.client, payload)
+                req = self.client.build_request("POST", self.url, json=payload, headers=headers)
                 response = await self.client.send(req, stream=True)
             except (httpx.ConnectError, httpx.ConnectTimeout):
                 # DNS, TCP and TLS connection errors precede any HTTP request.
@@ -179,10 +193,14 @@ class Model:
                     raise
             else:
                 try:
+                    if attempt == 0 and await self.images.missing(response):
+                        # The proxy rejected the request before generation. Re-upload once.
+                        continue
                     if response.status_code not in (429, 502, 503, 504) or attempt:
                         if not response.is_success:
                             self.problem = f"模型接口返回 HTTP {response.status_code}，请检查地址、密钥、模型和额度。"
                         response.raise_for_status()
+                        self.images.acknowledge(keys)
                         yield response
                         return
                 finally:
@@ -241,8 +259,100 @@ class Model:
             usage=data.get("usage") or {},
         )
 
+    async def detect_max_model_len(self):
+        # MiniSkydive's /models discovery, restricted to configured loopback servers.
+        if not self.local or not self.url.endswith("/chat/completions"):
+            return None
+        try:
+            response = await self.client.get(
+                self.url.removesuffix("/chat/completions") + "/models", timeout=3
+            )
+            response.raise_for_status()
+            limits = {m["id"]: m.get("max_model_len") for m in response.json()["data"]}
+            lengths = [limits.get(model) for model in (self.fast, self.slow)]
+            if all(type(n) is int and n > 0 for n in lengths):
+                return min(lengths)
+        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+            pass
+        return 32768
+
+    async def prefill_cache(self, messages):
+        # MiniSkydive rollover warmup. Only for local servers, never paid endpoints.
+        if not self.local:
+            raise ValueError("Remote prefill disabled")
+        msgs = list(messages)
+        if not msgs or msgs[-1]["role"] != "user":
+            msgs.append({"role": "user", "content": "[PREFILL]"})
+        started = time.perf_counter()
+        for model in dict.fromkeys([self.fast, self.slow]):
+            payload = self.payload(msgs, slow=model != self.fast)
+            payload.update(stream=False, max_tokens=1)
+            headers, keys = await self.images.prepare(self.client, payload)
+            response = await self.client.post(self.url, json=payload, headers=headers)
+            if await self.images.missing(response):
+                return (time.perf_counter() - started) * 1000
+            response.raise_for_status()
+            self.images.acknowledge(keys)
+        return (time.perf_counter() - started) * 1000
+
     async def aclose(self):
+        await self.images.release(self.client)
         await self.client.aclose()
+
+
+def configure(cfg, options):
+    cfg.agent.max_steps_per_task = max(1, min(150, int(options.get("budget", 80))))
+    cfg.agent.dry_run = False
+    cfg.agent.post_action_settle_ms = 220
+    url = options.get("url", "")
+    local = urlsplit(url).hostname in ("localhost", "127.0.0.1", "::1") and not options.get(
+        "metered"
+    )
+    official = (
+        url == "https://api.deepseek.com/chat/completions"
+        and options.get("model") == "deepseek-flash"
+    )
+    cfg.agent.coord_space = "pixel" if official else "normalized"
+    cfg.agent.reflect_mode = "always"
+    if not (local and url.endswith("/chat/completions")) and not (
+        official and options.get("slow") in (None, "", "deepseek-flash")
+    ):
+        cfg.context.max_tokens = 32768
+    cfg.context.prefill_on_rollover = local
+    cfg.agent.watch_max_edge = 1440
+
+
+def task_history(cfg, options, root=None):
+    archive = options.get("archive")
+    if not archive or options.get("metered"):
+        return HistoryStore()
+    origin = options["url"]
+    scopes = sorted(archive["apps"])
+    if not scopes or not all(isinstance(x, str) and x for x in scopes):
+        raise ValueError("missing archive scope")
+    scope = hashlib.sha256(json.dumps([origin, scopes]).encode()).hexdigest()
+    cfg.context.restore_recent_memory = True
+    return TaskArchive(
+        root or Path.home() / "Library/Application Support/DeepDive/Archives", archive["id"], scope
+    )
+
+
+def to_window(args, size):
+    """Map MiniSkydive pixel commands at the final native wire boundary only."""
+
+    def axis(value, extent):
+        if type(value) not in (int, float) or not 0 <= value < extent:
+            raise ValueError("Point outside observation")
+        return min(999, round(value * 1000 / extent))
+
+    result = dict(args)
+    for i, name in enumerate(("x", "y")):
+        for key in (name, name + "1", name + "2"):
+            if key in args:
+                result[key] = axis(args[key], size[i])
+    if "points" in args:
+        result["points"] = [[axis(x, size[0]), axis(y, size[1])] for x, y in args["points"]]
+    return result
 
 
 class Bridge:
@@ -263,7 +373,7 @@ class Bridge:
         self.latest = frame
         self.app = str(data.get("app", ""))[:100]
         self.blank_editor = data.get("focused_blank_editor") is True
-        self.views[frame.ts] = data["view"]
+        self.views[frame.ts] = (data["view"], data.get("controls", []), self.app, self.blank_editor)
         if len(self.views) > 64:
             self.views.popitem(last=False)
         return frame
@@ -273,9 +383,11 @@ class Bridge:
 
     def bind(self, frame, turn):
         self.turn, self.used = turn, False
-        self.bound = self.views.get(frame.ts) if frame else None
-        self.runtime.llm.app = self.app
-        self.runtime.llm.blank_editor = self.blank_editor
+        model = self.runtime.llm
+        self.bound, model.controls, model.app, model.blank_editor = self.views.get(
+            frame.ts if frame else None, (None, [], "", False)
+        )
+        self.size = (frame.width, frame.height) if frame else None
         send("turn", step=turn, view=self.bound)
 
     async def call(self, kind, **data):
@@ -310,9 +422,21 @@ class Bridge:
                 return ActionResult(cmd, ok=False, error="one GUI command per fresh observation")
             self.used = True
         started = time.monotonic()
-        result = await self.call(
-            "action", view=self.bound, step=self.turn, verb=verb, args=cmd.args
-        )
+        args = cmd.args
+        if self.runtime.cfg.agent.coord_space == "pixel":
+            try:
+                args = to_window(args, self.size)
+            except (ValueError, TypeError):
+                return ActionResult(
+                    cmd, ok=False, error="Invalid screenshot coordinates. No input dispatched."
+                )
+        result = await self.call("action", view=self.bound, step=self.turn, verb=verb, args=args)
+        if result.get("replan"):
+            return ActionResult(
+                cmd,
+                ok=False,
+                error="Target changed. No input dispatched. Re-plan from the new screenshot.",
+            )
         return ActionResult(
             cmd,
             ok=True,
@@ -335,29 +459,23 @@ class Bridge:
             data = json.loads(raw)
             if data.get("kind") == "motion":
                 frame = self.frame(data)
+                if data.get("quiet"):
+                    continue
                 self.runtime.push_live_stream_update(frame=frame, change_ratio=data["ratio"])
             elif data.get("kind") == "speech":
                 self.runtime.push_live_stream_update(speech=data["text"][:500])
             elif (future := self.pending.get(data.get("request"))) and not future.done():
                 future.set_result(data)
 
-    async def run(self, reader, options):
+    async def run(self, reader, options, stop=None):
         self.frame(options)
         cfg = AppConfig()
-        cfg.agent.max_steps_per_task = max(1, min(150, int(options.get("budget", 80))))
-        cfg.agent.dry_run = False
-        cfg.agent.post_action_settle_ms = 220
-        cfg.agent.fast_burst_max_steps = 6
-        cfg.agent.coord_space = "normalized"
-        cfg.agent.reflect_mode = "always"
-        cfg.context.max_tokens = 32768
-        cfg.context.prefill_on_rollover = False
-        cfg.agent.watch_max_edge = 1440
+        configure(cfg, options)
         model = Model(options)
         self.runtime = SkyDiveRuntime(
             cfg,
             llm=model,
-            history=HistoryStore(),
+            history=task_history(cfg, options),
             executor=self,
             frame_provider=self.current,
             fresh_frame_provider=self.fresh,
@@ -365,8 +483,13 @@ class Bridge:
         self.runtime.on_event(self.event)
         rx = asyncio.create_task(self.read(reader))
         job = asyncio.create_task(self.runtime.submit_text(options["goal"]))
+        tasks = [rx, job]
+        if stop is not None:
+            tasks.append(asyncio.create_task(stop.wait()))
         try:
-            await asyncio.wait([rx, job], return_when=asyncio.FIRST_COMPLETED, timeout=3600)
+            await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED, timeout=3600)
+            if stop is not None and stop.is_set():
+                return
             if job.done():
                 result = job.result()
                 if result["status"] == "error" and os.environ.get("DEEPDIVE_DEBUG"):
@@ -382,13 +505,14 @@ class Bridge:
             elif not rx.done():
                 send("final", state="timeout")
         finally:
-            job.cancel()
-            rx.cancel()
-            await asyncio.gather(job, rx, return_exceptions=True)
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
             await self.runtime.aclose()
 
 
 async def main():
+    os.umask(0o077)
     reader = asyncio.StreamReader(limit=12_000_000)
     loop = asyncio.get_running_loop()
     await loop.connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader), sys.stdin.buffer)
@@ -398,7 +522,14 @@ async def main():
 
         await festival.run(reader, opts, Model(opts), send)
     else:
-        await Bridge().run(reader, opts)
+        # Swift terminates the child when consent ends. Cancel pending actions
+        # immediately and let the runtime release an opted-in local image session.
+        stop = asyncio.Event()
+        loop.add_signal_handler(signal.SIGTERM, stop.set)
+        try:
+            await Bridge().run(reader, opts, stop)
+        finally:
+            loop.remove_signal_handler(signal.SIGTERM)
 
 
 if __name__ == "__main__":

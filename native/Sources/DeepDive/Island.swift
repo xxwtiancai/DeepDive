@@ -207,6 +207,10 @@ struct Island: View {
                 Text(s.status).font(.system(size: s.phase == .consent ? 12 : 14))
                   .lineSpacing(3)
               }
+              if s.phase == .consent && s.canOfferSearch {
+                Toggle("允许模型自拟公开搜索词并发送给 Google、Bing 或 DuckDuckGo", isOn: $s.publicSearch)
+                  .toggleStyle(.checkbox).font(.caption)
+              }
               if s.phase == .verify && !s.milestones.isEmpty {
                 Text(s.milestones).font(.caption).foregroundStyle(.secondary)
               }

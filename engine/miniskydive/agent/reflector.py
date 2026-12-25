@@ -80,7 +80,8 @@ class ReflectionReport:
 
 
 class PostActionReflector:
-    def __init__(self, llm: DualModeLLM):
+    def __init__(self, llm: DualModeLLM, coord_space="normalized"):
+        self.coords = "screenshot pixels" if coord_space == "pixel" else "normalized coordinates 0..999"
         self.llm = llm
 
     async def evaluate(
@@ -104,7 +105,7 @@ class PostActionReflector:
 
         frame_note = (
             f"Post-action screenshot seq={post_action_frame.seq} ({post_action_frame.width}x{post_action_frame.height} px; "
-            "use normalized coordinates 0..999 from top left) "
+            f"use {self.coords} from top left) "
             f"captured at {post_action_frame.ts_str} (saved in {history_path})."
             if post_action_frame is not None
             else f"No new screenshot attached (full history archived in {history_path})."
@@ -136,7 +137,7 @@ class PostActionReflector:
             f"{loop_block}"
             "Critically verify from the screenshot whether the ENTIRE goal (including visual quality and completeness) is truly achieved. "
             "If you need earlier interactions/screenshots, invoke `recall_history ...` in next_action_plan. "
-            "Otherwise write a clear ordered milestone plan in next_action_plan (with normalized 0..999 coordinates for the immediate next step). "
+            f"Otherwise write a clear ordered milestone plan in next_action_plan (use {self.coords} for the immediate next step). "
             "Reply with JSON only. Use booleans task_completed and should_continue, a short string next_action_plan, "
             "and a milestones array. Keep one milestone per phase, not per click. Each has a short title, "
             "state (pending, blocked or verified) and a string evidence under 200 characters. "

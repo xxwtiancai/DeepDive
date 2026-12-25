@@ -169,7 +169,7 @@ async def check():
     await model.aclose()
 
 
-async def long_run():
+async def long_run(archive_root=None):
     """Exercise the runtime beyond a context rollover, without network or OS input."""
     from base64 import b64encode
     from unittest.mock import patch
@@ -247,10 +247,12 @@ async def long_run():
     cfg.context.max_tokens = 32768
     cfg.context.prefill_on_rollover = False
     bridge.frame(opts)
+    if archive_root:
+        opts["archive"] = {"id": "08556812-b28c-40a6-aee5-808b040bd54e", "apps": ["fixture"]}
     runtime = worker.SkyDiveRuntime(
         cfg,
         llm=Offline(opts),
-        history=HistoryStore(),
+        history=worker.task_history(cfg, opts, archive_root),
         executor=bridge,
         frame_provider=bridge.current,
         fresh_frame_provider=bridge.fresh,
@@ -264,9 +266,171 @@ async def long_run():
         result.get("error")
     )
     await runtime.aclose()
+    if archive_root:
+        resumed = worker.task_history(cfg, opts, archive_root)
+        assert resumed.last_frame_seq >= 80 and "Review 80 pages" in resumed.build_startup_digest()
+        assert (
+            resumed.recall_window(range_kind="seq", range_start=1, range_end=2).total_matched_frames
+            == 2
+        )
+
+
+async def upstream():
+    import tempfile
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    from uuid import uuid4
+
+    import httpx
+    import worker
+    from miniskydive.actions.parser import parse_action_line
+    from miniskydive.types import ActionResult
+
+    opts = {
+        "url": "https://api.deepseek.com/chat/completions",
+        "model": "deepseek-flash",
+        "archive": {"id": str(uuid4()), "apps": ["browser", "editor"]},
+    }
+    cfg = worker.AppConfig()
+    worker.configure(cfg, opts)
+    assert cfg.agent.fast_burst_max_steps == 12 and cfg.agent.coord_space == "pixel"
+    assert not cfg.context.prefill_on_rollover
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        await long_run(root)
+        store = worker.task_history(cfg, opts, root)
+        store.log_user_input("check archive", source="text")
+        for seq in [1, 2]:
+            store.save_frame(ScreenFrame(bytes([seq]) * 20, 10, 10, seq=seq), label="observe")
+        cmd = parse_action_line('type "sensitive draft"')
+        store.log_actions(1, cmd.raw, [ActionResult(cmd)])
+        assert (
+            "sensitive draft" not in store.events_path.read_text() + store.history_path.read_text()
+        )
+        resumed = worker.task_history(cfg, opts, root)
+        assert resumed.last_frame_seq == 2 and "check archive" in resumed.build_startup_digest()
+        assert len(resumed.recall_window(last_seconds=60).frames) == 2
+        frames = resumed.recall_window(range_kind="seq", range_start=1, range_end=1).frames
+        assert [f.seq for f in frames] == [1] and frames[0].jpeg_bytes == bytes([1]) * 20
+        assert resumed.recall_window(keyword="archive").total_matched_lines > 0
+        for extra in [
+            {"url": "https://other.example/v1"},
+            {"archive": {**opts["archive"], "apps": ["browser"]}},
+            {"archive": {**opts["archive"], "id": str(uuid4())}},
+        ]:
+            isolated = worker.task_history(cfg, {**opts, **extra}, root)
+            assert not isolated.build_startup_digest() and not isolated.recall_window().frames
+        assert type(worker.task_history(cfg, {**opts, "metered": True}, root)) is HistoryStore
+        resumed.max_image_bytes = 40
+        resumed.save_frame(ScreenFrame(b"x" * 20, 10, 10, seq=3), label="observe")
+        assert [f.seq for f in resumed.recall_window().frames] == [2, 3]
+
+    model = worker.Model(opts)
+    bridge = worker.Bridge()
+    bridge.runtime = SimpleNamespace(llm=model, cfg=cfg)
+    frame = bridge.frame(
+        {
+            "jpeg": "eA==",
+            "view": "original",
+            "width": 1280,
+            "height": 800,
+            "app": "browser",
+            "controls": ["1 AXButton 5,5,10,10"],
+        }
+    )
+    bridge.frame({"jpeg": "eQ==", "view": "later", "width": 640, "height": 480, "app": "editor"})
+    with patch.object(worker, "send"):
+        bridge.bind(frame, 1)
+        assert model.controls == ["1 AXButton 5,5,10,10"] and model.app == "browser"
+        assert parse_action_line("click_element 12").args["text"] == "12"
+
+        async def reject(kind, **data):
+            assert data["view"] == "original" and data["args"] == {"x": 500, "y": 500}
+            return {"ok": True, "replan": True}
+
+        bridge.call = reject
+        click = parse_action_line("click 640 400")
+        result = await bridge.execute(click, frame)
+        assert not result.ok and "No input dispatched" in result.error
+        assert not (await bridge.execute(click, frame)).ok
+        bridge.bind(frame, 2)
+        assert not (await bridge.execute(parse_action_line("click 1280 10"), frame)).ok
+    assert worker.to_window({"x1": 640, "y1": 400, "x2": 0, "y2": 0, "dy": 100}, (1280, 800)) == {
+        "x1": 500,
+        "y1": 500,
+        "x2": 0,
+        "y2": 0,
+        "dy": 100,
+    }
+    await model.aclose()
+    local_opts = {
+        "url": "http://127.0.0.1:8000/v1/chat/completions",
+        "model": "fast",
+        "slow": "slow",
+    }
+    local = worker.Model(local_opts)
+    await local.aclose()
+    warmed = []
+
+    def handler(req):
+        if req.method == "GET":
+            return httpx.Response(
+                200,
+                json={
+                    "data": [
+                        {"id": "fast", "max_model_len": 65536},
+                        {"id": "slow", "max_model_len": 16384},
+                    ]
+                },
+            )
+        data = json.loads(req.content)
+        assert data["max_tokens"] == 1 and data["stream"] is False
+        warmed.append(data["model"])
+        return httpx.Response(200, json={})
+
+    local.client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    assert await local.detect_max_model_len() == 16384
+    await local.prefill_cache([])
+    assert warmed == ["fast", "slow"]
+    await local.aclose()
+    local = worker.Model(local_opts)
+    await local.aclose()
+    uploaded = []
+    deleted = []
+
+    def proxy(req):
+        if req.method == "GET":
+            assert req.url.path == "/_dedup_health"
+            return httpx.Response(200, json={"image_dedup": True})
+        if req.method == "DELETE":
+            deleted.append(req.url.path)
+            return httpx.Response(200)
+        assert req.headers["X-SkyDive-Session-Id"] == local.images.session_id
+        item = json.loads(req.content)["messages"][0]["content"][0]["image_url"]
+        uploaded.append(item)
+        if len(uploaded) == 2:
+            return httpx.Response(409, json={"missing_keys": [uploaded[0]["cache_key"]]})
+        return httpx.Response(200, json={})
+
+    local.client = httpx.AsyncClient(transport=httpx.MockTransport(proxy))
+    messages = [
+        {
+            "role": "user",
+            "content": [{"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,eA=="}}],
+        }
+    ]
+    for _ in range(2):
+        async with local.request(messages):
+            pass
+    assert (
+        uploaded[0] == uploaded[2] and uploaded[1]["url"] == "cache://" + uploaded[0]["cache_key"]
+    )
+    await local.aclose()
+    assert deleted == ["/_dedup_session/" + local.images.session_id]
 
 
 if __name__ == "__main__":
+    asyncio.run(upstream())
     asyncio.run(long_run())
     asyncio.run(check())
     print("Engine checks passed")

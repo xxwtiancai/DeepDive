@@ -1,0 +1,7 @@
+ElementTableTests().staleCheckComparesRoleNameAndFrame()
+ElementTableTests().tableListsActionableFirstInReadingOrderAndCaps()
+ElementTableTests().storeKeepsTheLastTables()
+changeNearTargetInvalidatesOnlyOldPlans()
+denseGridCatchesSmallChanges()
+realInputWins()
+print("Freefall integration checks passed")

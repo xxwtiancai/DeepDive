@@ -4,6 +4,7 @@ import AppKit
 import CoreGraphics
 import CoreImage
 import CoreMedia
+import FreefallKit
 import CoreVideo
 import Foundation
 import ImageIO
@@ -161,6 +162,7 @@ public final class ScreenCaptureEngine: NSObject, SCStreamOutput, SCStreamDelega
 
     private let sampleQueue = DispatchQueue(label: "ai.miniskydive.capture", qos: .userInitiated)
     private let ciContext = CIContext(options: [.useSoftwareRenderer: false])
+    private var denseGate = FrameGate()
     private let diffEstimator = FrameDiffEstimator()
 
     private var stream: SCStream?
@@ -229,6 +231,19 @@ public final class ScreenCaptureEngine: NSObject, SCStreamOutput, SCStreamDelega
         if (now - lastEmitTime) < minIntervalSeconds { return }
 
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        // Freefall's dense grid catches small controls missed by the tile ratio.
+        // Skip rendering and JPEG encoding for an identical BGRA buffer.
+        var region: [Int]?
+        if CVPixelBufferGetPixelFormatType(pixelBuffer) == kCVPixelFormatType_32BGRA,
+           CVPixelBufferLockBaseAddress(pixelBuffer, .readOnly) == kCVReturnSuccess {
+            defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly) }
+            if let bytes = CVPixelBufferGetBaseAddress(pixelBuffer) {
+                let width = CVPixelBufferGetWidth(pixelBuffer), height = CVPixelBufferGetHeight(pixelBuffer)
+                let grid = FrameGate.grid(bytes: bytes, width: width, height: height, bytesPerRow: CVPixelBufferGetBytesPerRow(pixelBuffer))
+                region = denseGate.feed(grid, width: width, height: height)
+                if region == nil && hasEmittedFirstFrame && now - lastEmitTime < 2.0 { return }
+            }
+        }
         let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
         let rect = ciImage.extent
         guard rect.width > 0, rect.height > 0,
@@ -242,7 +257,7 @@ public final class ScreenCaptureEngine: NSObject, SCStreamOutput, SCStreamDelega
 
         // Always emit the first frame; afterwards emit on genuine visual change (>=0.4% tiles) or 2.0s heartbeat
         let isFirst = !hasEmittedFirstFrame
-        let hasChange = metrics.ratio >= 0.004
+        let hasChange = region != nil || metrics.ratio >= 0.004
         if !isFirst && !hasChange && (now - lastEmitTime) < 2.0 {
             return
         }
@@ -258,7 +273,7 @@ public final class ScreenCaptureEngine: NSObject, SCStreamOutput, SCStreamDelega
             displayId: Int(activeDisplayId),
             width: w,
             height: h,
-            changedRect: hasChange ? metrics.rect : [0, 0, 0, 0],
+            changedRect: hasChange ? (region ?? metrics.rect) : [0, 0, 0, 0],
             changeRatio: hasChange ? metrics.ratio : 0.0
         )
         onFrame?(jpegData, meta)

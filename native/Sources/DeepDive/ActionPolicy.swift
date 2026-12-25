@@ -1,4 +1,5 @@
 import AppKit
+import FreefallKit
 
 /// Local decisions use the authorized process and the live accessibility tree.
 /// A model-supplied label or assertion of safety cannot grant permission.
@@ -87,6 +88,16 @@ enum ActionRisk: Equatable {
     return .review("此输入可能被应用保存或发送，请核对内容。")
   }
 
+  // Freefall safety/gate.py editor_text_area, limited to document apps.
+  static func documentReturn(bundle: String, role: String, context: [String]) -> Bool {
+    guard ["com.apple.notes", "com.apple.textedit", "com.apple.iwork.pages",
+      "com.microsoft.word", "md.obsidian", "net.shinyfrog.bear"].contains(bundle.lowercased()),
+      role == "AXTextArea" else { return false }
+    let near = context.joined(separator: " ").replacingOccurrences(of: "_", with: " ")
+    return near.range(of: #"(?i)\b(chat|message|reply|comment|ask|prompt|agent|composer|copilot|assistant|send|question|post|write|input|terminal|console|shell|bash|zsh|fish|powershell|pwsh|cmd|ssh|tty)\b|评论|聊天|回复|发送|终端|对话|助手|提问"#,
+      options: .regularExpression) == nil
+  }
+
   static func keys(_ keys: [String], bundle: String = "") -> Self {
     let key = keys.joined(separator: "+")
     if LiveAction.navigation.contains(key) || key == "cmd+f" { return .routine }
@@ -140,13 +151,13 @@ struct ActionCheck {
 }
 
 extension LiveAction {
-  @MainActor func assess(in frame: Shot, approvedTerm: String? = nil, allowedURLs: [String] = []) throws -> ActionCheck {
+  @MainActor func assess(in frame: Shot, approvedTerm: String? = nil, allowedURLs: [String] = [], publicSearch: Bool = false) throws -> ActionCheck {
     switch verb {
     case "open_app", "move", "scroll": return ActionCheck(risk: .routine)
     case "open_url":
       guard BrowserVisit.browser(frame.target.bundle) else { throw Issue("请先选择 Chrome 或 Safari。") }
       let visit = try BrowserVisit(text)
-      return ActionCheck(risk: visit.routine(in: allowedURLs) ? .routine : .review("请核对完整网址"))
+      return ActionCheck(risk: visit.routine(in: allowedURLs, publicSearch: publicSearch) ? .routine : .review("请核对完整网址"))
     case "calculate":
       guard try Keypad.layout(frame).display == "0" else { throw Issue("请先将系统计算器归零。") }
       return ActionCheck(risk: .routine)
@@ -176,12 +187,20 @@ extension LiveAction {
     }
     let role = ActionCheck.attr(element, kAXRoleAttribute) as? String ?? ""
     let sub = ActionCheck.attr(element, kAXSubroleAttribute) as? String ?? ""
-    if sub == kAXSecureTextFieldSubrole { return ActionCheck(risk: .blocked("不操作密码输入框。")) }
+    if ElementContext.isSecure(role: role, subrole: sub) { return ActionCheck(risk: .blocked("不操作密码输入框。")) }
     let id = ActionCheck.attr(element, kAXIdentifierAttribute) as? String ?? ""
     let risk: ActionRisk
     var identity = [role, sub, id]
     if verb == "press" || verb == "hotkey" {
-      risk = .keys(keys, bundle: frame.target.bundle)
+      let node = AXNode(element)
+      let dialog = ElementContext.inheritedDialogText(node)
+      identity += [node.title, node.label, node.string("AXPlaceholderValue") ?? "", dialog]
+      if (keys == ["return"] || keys == ["enter"]), dialog.isEmpty,
+        ActionRisk.documentReturn(bundle: frame.target.bundle, role: role, context: identity) {
+        risk = .routine
+      } else {
+        risk = .keys(keys, bundle: frame.target.bundle)
+      }
     } else if verb == "type" {
       risk = .input(
         role: role, subrole: sub,
@@ -195,9 +214,10 @@ extension LiveAction {
         kAXTitleAttribute, kAXDescriptionAttribute, kAXHelpAttribute, kAXIdentifierAttribute,
       ]
       .compactMap { ActionCheck.attr(element, $0) as? String }.filter { !$0.isEmpty }
-      identity += labels
-      let clickRisk = ActionRisk.click(
-        role: role, labels: labels)
+      let dialog = ElementContext.inheritedDialogText(AXNode(element))
+      identity += labels + [dialog]
+      let clickRisk = dialog.isEmpty ? ActionRisk.click(role: role, labels: labels)
+        : .review("请检查对话框内的操作。")
       risk =
         verb != "click" && clickRisk == .routine
         ? .review("此操作可能打开或执行目标项目。") : clickRisk

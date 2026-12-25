@@ -17,6 +17,16 @@ import SwiftUI
   func expect(_ pass: Bool, _ message: String) throws {
     if !pass { throw Issue(message) }
   }
+  let query = try BrowserVisit("https://www.bing.com/search?q=public+query")
+  try expect(!query.routine(in: []) && query.routine(in: [], publicSearch: true), "search consent")
+  for url in ["https://example.com/search?q=public", "https://www.google.com/search?q=term&next=here",
+    "https://www.bing.com/search?q=secret", "https://www.google.com/search?q=x%26a", "https://www.google.com/search?q=x#fragment"] {
+    let page = try BrowserVisit(url)
+    try expect(!page.routine(in: [], publicSearch: true), "out of scope search")
+  }
+  try expect(ActionRisk.documentReturn(bundle: "com.apple.TextEdit", role: "AXTextArea", context: ["body"]), "editor Return")
+  try expect(!ActionRisk.documentReturn(bundle: "com.apple.Notes", role: "AXTextArea", context: ["AI_chat"]), "chat Return")
+  try expect(!ActionRisk.documentReturn(bundle: "com.google.Chrome", role: "AXTextArea", context: ["body"]), "form Return")
   for input in ["", "12", "9+1;exit", "1++2", "1/2\n3", "1+3=4", "-1*2", "2 x 3", "1+2."] {
     try expect((try? Keypad(input)) == nil, "unsafe arithmetic input")
   }
