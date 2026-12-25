@@ -30,13 +30,14 @@ workbench: build
 	$(PYTHON) -m deepdive grade "$$task"
 
 check: test
-	ruff check src tests tools/compare.py tools/test_desktop.py tools/test_pilot.py tools/test_voice.py engine/worker.py engine/checks.py engine/voice.py
-	ruff format --check src tests tools/compare.py tools/test_desktop.py tools/test_pilot.py tools/test_voice.py engine/worker.py engine/checks.py engine/voice.py
+	ruff check src tests tools/compare.py tools/test_desktop.py tools/test_pilot.py tools/test_voice.py engine/worker.py engine/checks.py engine/voice.py engine/festival.py engine/test_festival.py engine/webstudy.py engine/programme.py
+	ruff format --check src tests tools/compare.py tools/test_desktop.py tools/test_pilot.py tools/test_voice.py engine/worker.py engine/checks.py engine/voice.py engine/festival.py engine/test_festival.py engine/webstudy.py engine/programme.py
 
 .PHONY: test-pilot test-engine
 test-engine:
 	bash tools/engine.sh
 	"$(HOME)/Library/Application Support/DeepDive/engine-v1/bin/python" -IB engine/checks.py
+	"$(HOME)/Library/Application Support/DeepDive/engine-v1/bin/python" -B engine/test_festival.py
 
 test-pilot: build test-engine
 	$(PYTHON) tools/test_pilot.py

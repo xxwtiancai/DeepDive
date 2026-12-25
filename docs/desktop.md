@@ -78,9 +78,42 @@ Apple Silicon Mac 安装 uv 后执行 `make voice`，再运行 `make run`。这�
 
 ### 复现桌面演示
 
-[五段任务实录](https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#search)可单独选择或连续播放。前三段使用真实 DeepSeek Flash，按桌面布局录制任务窗口，保留授权、操作和复核，只剪短等待时间（含连接重试）。视频时长不能用作运行耗时。录屏范围与模型接收的授权窗口不同。所有写入均使用空白测试文稿。
+[五段任务实录](https://xxwtiancai.github.io/DeepDive/tasks.html?v=4#search)可单独选择或连续播放。前三段使用真实 DeepSeek Flash。视频经过剪辑，时长不能用作运行耗时。录屏范围与模型接收的内容不同。
 
-#### Chrome 网页调研与途中改要求
+#### 从选片到跨站核对，再到本地排期
+
+安装 Google Chrome 和 LibreOffice，在 DeepDive 配置 DeepSeek Flash 后打开「模式与工具」，选择「排片」。这个模式专门做影展排期，使用 Chrome 中的网页文本和结果序号。其他任务仍可使用「连续」模式操作已授权的窗口。
+
+1. 输入「给校园皮克斯影展自选6部长片，2天，每天3场，14:00–20:00，场间10分钟。逐片查两个网站核对片长，做成可编辑排片表。」核对共享范围后点击「授权并开始」。
+2. 等到已有几部影片通过核对，点击暂停。把书名号中的片名换成本轮已核实的一部，输入「撤掉《虫虫危机》，另选一部补足6部。第2天改为14:30开场，场间改为15分钟，每天20:00前结束，算出每天余量。」并按回车。
+3. 在 LibreOffice Calc 打开「片长依据」查看每场的两个域名、链接和正文摘录。检查「调研记录」里的原始搜索、未采信页面和修改记录。在「排片表」改动片长或间隔，本日后续场次和余量会跟随公式变化。
+
+**任务来源**　MiniSkydive Arena 的 [D2 音乐节总导演](https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/skydive-arena/games/festival.js#L333-L361) 检查排期约束和突发变动，[E2 会前改周报](https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/skydive-arena/games/desk.js#L220-L243) 分开验收基础数据和临时修改。这里将这两部分改编为开放网页任务。没有运行原游戏的布置海报、调灯或语音关卡，也没有计算 Arena 成绩。
+
+**选片与证据**　DeepSeek 根据目标提出候选长片、年份和英文搜索词。参考 [browser-use 的搜索与按序号选取页面元素](https://github.com/browser-use/browser-use/blob/0.11.2/browser_use/tools/service.py)，通过 Playwright 驱动可见的独立 Chrome 窗口，在 DuckDuckGo 搜索。模型从当次结果的域名、标题中选序号，不能直接返回目标地址。程序检查页面是否含片名和年份，提取片长附近的正文。模型判断版本和上下文，程序再检查两段不同摘录、两个不同可注册域名和相同的分钟数。证据不足就换搜索词或换片。不同站点可能引用同一上游数据，其他版本也可能有不同时长。上映年份和片厂归属没有逐项做双站核验。
+
+**中断与交付**　暂停会阻止发起下一次搜索、读取或推理，已经发出的请求可能完成。修改要求后，旧版本结果不能写入文件。程序复用仍在片单中的核验结果，根据每天的开场、截止时间和间隔枚举可行分组。程序在本地生成带公式的 XLSX 到 `~/DeepDive`，用 LibreOffice 打开。没有让模型逐格点击输入。点停止会结束本轮，已生成的文件保留。
+
+**数据范围**　目标和修改、结果标题、域名与片长摘录会发给配置的模型。搜索词会发给搜索引擎，访问的网站可看到请求。请只输入公开信息。排片窗口不使用个人 Chrome 配置。网页请求限制为 HTTPS GET，禁止下载和弹窗，访问次数上限为 90（含搜索），任务超时 30 分钟。网页布局、限流或网络问题可能导致无法取得足够证据。工作簿内含原始要求、链接和摘录，分享前请检查。
+
+**本次实录**　[原始工作簿](https://xxwtiancai.github.io/DeepDive/assets/festival-fb3cf8a4841d.xlsx)包含 11 次搜索、27 次页面访问尝试（其中 6 次未提取到匹配片长）和 12 条最终引用，涉及 6 个采信域名。第 3 部核实后撤掉《虫虫危机》，保留《玩具总动员》和《怪兽电力公司》。另有《赛车总动员》因两轮搜索后片长仍有分歧落选。页面数、模型响应数和 UI 步数分别统计，不能相加。来源和片单随运行变化。
+
+| 日期 | 片目 | 开场 | 散场 | 余量 |
+|---|---|---|---|---|
+| 第一天 | 玩具总动员、怪兽电力公司、料理鼠王 | 14:00 | 19:14 | 46 分钟 |
+| 第二天 | 海底总动员、机器人总动员、飞屋环游记 | 14:30 | 19:54 | 6 分钟 |
+
+本次 DeepSeek Flash 返回 20 次，应用按用量估算约 0.0244 元，实际费用以账单为准。授权到交付约 2 分 16 秒。ScreenCaptureKit 在同一桌面录制约 196 秒，只保留任务窗口和背景。网页剪辑约 74 秒，按原顺序删减等待、重复浏览和 LibreOffice 提示。测试端通过界面输入目标、授权、修改要求，并在结尾切换工作表验收，其余调研、生成并打开表格均由应用完成。
+
+可复制本次样本执行下列命令。用单独的 LibreOffice 配置重算公式后，[验收脚本](../research/verify_festival.py) 核对撤片、六场时间、两天余量、摘录中的片长与访问记录内的链接。脚本不会重新联网核验网页真实性。
+
+```sh
+output=$(mktemp -d)
+/Applications/LibreOffice.app/Contents/MacOS/soffice "-env:UserInstallation=file://$output/profile" --headless --convert-to xlsx --outdir "$output" docs/assets/festival-fb3cf8a4841d.xlsx
+"$HOME/Library/Application Support/DeepDive/engine-v1/bin/python" research/verify_festival.py "$output/festival-fb3cf8a4841d.xlsx"
+```
+
+#### [早期 Chrome 定向检索与途中改要求](https://xxwtiancai.github.io/DeepDive/assets/summits-54f039aeb3a7.mp4)
 
 1. 在「文本编辑」中新建空白文稿，让正文获得焦点。在 Google Chrome 新窗口打开维基百科首页，隐藏个人标签和书签。在 DeepDive 选择「连续」，起始应用选 Google Chrome，另加「文本编辑」。
 2. 输入首条指令，核对预览中的应用和域名，点「授权并开始」。
@@ -95,7 +128,7 @@ Apple Silicon Mac 安装 uv 后执行 `make voice`，再运行 `make run`。这�
    继续逐一搜索和核对。改按海拔降序写中文清单，列国家与整数米，算最高最低差，附三条维基网址。
    ```
 
-4. [实录](https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#search)在第 3 步暂停。共打开三个 Bing 结果页、三个英文维基词条，回看富士山后切换应用，填写一次空白文稿，合计 9 个动作。恢复后执行 1 次最终复核。另行检查了 Chrome 的标签列表和「文本编辑」正文，三条链接、国家、次序和差值均吻合。文稿可编辑，未保存到磁盘。
+4. [旧版实录](https://xxwtiancai.github.io/DeepDive/assets/summits-54f039aeb3a7.mp4)在第 3 步暂停。共打开三个 Bing 结果页、三个英文维基词条，回看富士山后切换应用，填写一次空白文稿，合计 9 个动作。恢复后执行 1 次最终复核。另行检查了 Chrome 的标签列表和「文本编辑」正文，三条链接、国家、次序和差值均吻合。文稿可编辑，未保存到磁盘。
 5. 按录制时的页面核对整数米。[乞力马扎罗山](https://en.wikipedia.org/wiki/Mount_Kilimanjaro)在坦桑尼亚，5,895 米。[雷尼尔山](https://en.wikipedia.org/wiki/Mount_Rainier)在美国，4,391 米。[富士山](https://en.wikipedia.org/wiki/Mount_Fuji)在日本，3,776 米。最高与最低相差 2,119 米。
 
 **能力范围**　指定搜索引擎、词条和来源后，宿主从首行生成允许自动打开的 HTTPS 地址。模型按当前窗口截图逐步决定访问顺序和内容提取。实录直接打开词条，没有从搜索结果自主挑选链接。系统没有预填海拔、结果文稿或点击序列。这里验证了 Chrome，Safari 只做了代码路径检查。页面变化、网络和自动翻译都可能影响复现。
@@ -104,9 +137,9 @@ Apple Silicon Mac 安装 uv 后执行 `make voice`，再运行 `make run`。这�
 
 #### 跨页核对与路线规划
 
-- [三页 PDF](https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#pdf)　用「预览」打开[活动通知样本](https://xxwtiancai.github.io/DeepDive/assets/Fieldnotes.pdf)，切到单页视图，关闭边栏，回到第一页。添加有空白文稿的「文本编辑」。输入「用右方向键读完三页通知，在文本编辑分行写最终日期、场地、签到和开场时间」。检查是否保留 6 月 14 日，改用溪谷礼堂，按新开场时间 19:15 倒推 19:00 签到。实录中写完又回到前两页复核，共 7 个动作、4 次复核。
-- [避障取件](https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#relay)　用 `bash tools/relay/run.sh` 打开本项目的独立键盘测试窗口，输入「用方向键控制小车，避开山峰，先取件再送到终点，走最短路线」。按棋盘自身记录判定。实录走了 6 步，零碰撞，已取件并送达。取件和送达各至少需要 3 步。可用 `bash tools/relay/run.sh --check` 单独验证规则。
-- [订单分拣](https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#courier)　早期 Courier 基准只录制测试窗口，由测试程序确认动作。详见[独立评分和干预说明](https://github.com/xxwtiancai/DeepDive/blob/main/docs/courier.md)。
+- [三页 PDF](https://xxwtiancai.github.io/DeepDive/tasks.html?v=4#pdf)　用「预览」打开[活动通知样本](https://xxwtiancai.github.io/DeepDive/assets/Fieldnotes.pdf)，切到单页视图，关闭边栏，回到第一页。添加有空白文稿的「文本编辑」。输入「用右方向键读完三页通知，在文本编辑分行写最终日期、场地、签到和开场时间」。检查是否保留 6 月 14 日，改用溪谷礼堂，按新开场时间 19:15 倒推 19:00 签到。实录中写完又回到前两页复核，共 7 个动作、4 次复核。
+- [避障取件](https://xxwtiancai.github.io/DeepDive/tasks.html?v=4#relay)　用 `bash tools/relay/run.sh` 打开本项目的独立键盘测试窗口，输入「用方向键控制小车，避开山峰，先取件再送到终点，走最短路线」。按棋盘自身记录判定。实录走了 6 步，零碰撞，已取件并送达。取件和送达各至少需要 3 步。可用 `bash tools/relay/run.sh --check` 单独验证规则。
+- [订单分拣](https://xxwtiancai.github.io/DeepDive/tasks.html?v=4#courier)　早期 Courier 基准只录制测试窗口，由测试程序确认动作。详见[独立评分和干预说明](https://github.com/xxwtiancai/DeepDive/blob/main/docs/courier.md)。
 
 #### 失败复盘与上游对照
 
@@ -124,7 +157,7 @@ Apple Silicon Mac 安装 uv 后执行 `make voice`，再运行 `make run`。这�
 
 打开系统计算器，切换到基础模式并归零。在文本编辑中新建空白文稿。回到计算器，展开 DeepDive 并选「连续」，将文本编辑添加为第二个应用。输入「用计算器算6份128元餐费加45元运费，在文本编辑分行写明细和总价」。
 
-[观看桌面实录](https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#expenses)。点「授权并开始」后，DeepDive 逐键点击 6 × 128 + 45 和等号，读取 813，切换到文本编辑并写入三行费用明细。写入后读回正文，复核后直接显示结果。演示没有保存文稿。真实 DeepSeek Flash 共响应 5 次，完成 3 个动作和 1 次复核，授权后没有人工干预。视频只剪短了授权前的停顿。
+[观看桌面实录](https://xxwtiancai.github.io/DeepDive/tasks.html?v=4#expenses)。点「授权并开始」后，DeepDive 逐键点击 6 × 128 + 45 和等号，读取 813，切换到文本编辑并写入三行费用明细。写入后读回正文，复核后直接显示结果。演示没有保存文稿。真实 DeepSeek Flash 共响应 5 次，完成 3 个动作和 1 次复核，授权后没有人工干预。视频只剪短了授权前的停顿。
 
 如需临时测试，构建后可运行 `build/DeepDive.app/Contents/MacOS/DeepDive --temporary-deepseek`。在安全输入框填写密钥，仅本次进程的连续模式使用，限官方 DeepSeek Flash，默认关闭本轮历史记录，每轮最多 36 次模型请求。退出应用后不会保留临时密钥。
 

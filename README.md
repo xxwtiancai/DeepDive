@@ -8,10 +8,10 @@
 </div>
 
 <p align="center">
-<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#search"><img width="800" src="docs/assets/summits-54f039aeb3a7.jpg" alt="Chrome to TextEdit · Change the task midway · 0:42"></a><br>
-<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#search"><strong>▶ Chrome to TextEdit · Change the task midway · 0:42</strong></a> · <a href="https://xxwtiancai.github.io/DeepDive/assets/summits-54f039aeb3a7.mp4">MP4</a><br>
-DeepSeek Flash searches Bing in Chrome and checks three Wikipedia articles. After a change of plan, it writes a ranked list, the elevation difference and three sources to TextEdit. The recording trims waits.<br><br>
-<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#pdf">Check a three-page PDF</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#relay">Route a delivery</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#expenses">Itemize expenses</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#courier">Sort orders</a> · <a href="docs/desktop.md#复现桌面演示">Reproduction notes</a>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=4#search"><img width="800" src="docs/assets/festival-fb3cf8a4841d.jpg" alt="From web research to a six-film schedule in Calc · 1:14"></a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=4#search"><strong>▶ From web research to a six-film schedule in Calc · 1:14</strong></a> · <a href="https://xxwtiancai.github.io/DeepDive/assets/festival-fb3cf8a4841d.mp4">MP4</a><br>
+No titles or sources supplied. DeepSeek Flash chooses the films and checks two sites per runtime. Midway, we drop a film and change the timetable. One condensed run. <a href="docs/assets/festival-fb3cf8a4841d.xlsx">Download the workbook</a>.<br><br>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=4#pdf">Check a three-page PDF</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=4#relay">Route a delivery</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=4#expenses">Itemize expenses</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=4#courier">Sort orders</a> · <a href="docs/desktop.md#复现桌面演示">Reproduction notes</a>
 </p>
 
 ## Run the desktop app
@@ -36,6 +36,7 @@ On Apple Silicon, install the optional [offline voice pack](docs/desktop.md#本�
 | 指引 · Guide | Ask a vision model where to go next. A temporary highlight points to the target. You perform the action. |
 | 操作 · Act | Review each proposed action. DeepDive checks the window again, dispatches an approved input and inspects the result. |
 | 连续 · Continuous | Approve the apps once per run. Routine actions proceed automatically. Risky or unclear actions require review. |
+| 排片 · Festival | Requires Chrome and LibreOffice. Search public pages, compare runtimes, revise the brief and create a local XLSX. |
 
 <p align="center"><img src="docs/assets/pilot.png" width="468" alt="Continuous task controls"></p>
 

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>DeepDive ·  macOS 任务实录</title>
-<meta name="description" content="在 Chrome 逐一搜索、查阅英文维基。中途改成按海拔降序排列，计算最高和最低的差值，把国家、海拔和来源写进「文本编辑」。">
-<meta property="og:image" content="https://xxwtiancai.github.io/DeepDive/assets/summits-54f039aeb3a7.jpg">
+<meta name="description" content="只给目标，DeepSeek 在 Chrome 自选影片、逐片核对两个网站。核完三部后，临时撤掉一部、推迟开场、延长间隔。打开 Calc，检查新排期和 12 条依据。">
+<meta property="og:image" content="https://xxwtiancai.github.io/DeepDive/assets/festival-fb3cf8a4841d.jpg">
 <link rel="icon" href="assets/deepdive.png">
 <style>
 *{box-sizing:border-box}
@@ -32,6 +32,8 @@ small{font-size:12px;font-weight:600;letter-spacing:.08em;font-variant-numeric:t
 h2{margin:16px 0 20px;line-height:1.23;letter-spacing:-.045em;text-wrap:balance;font-size:clamp(30px,2.65vw,46px);font-weight:600}
 p{color:#546079;line-height:1.85;margin:0;text-wrap:pretty}
 .controls{margin-top:24px;gap:20px;font-size:14px}
+#workbook{display:inline-block;margin-top:14px;color:var(--blue);font-size:14px;font-weight:550}
+#workbook[hidden]{display:none}
 #replay{gap:6px;font-weight:600;padding:6px 0}
 #replay svg{width:17px}
 label{gap:6px;color:#637089;cursor:pointer}
@@ -70,10 +72,10 @@ video:fullscreen{border-radius:0}
 <main>
 <header>
 <h1><img width="34" height="34" src="assets/deepdive.png" alt="">DeepDive</h1>
-<nav><a id="download" href="assets/summits-54f039aeb3a7.mp4" download>下载 MP4</a><a href="https://github.com/xxwtiancai/DeepDive">GitHub ↗</a></nav>
+<nav><a id="download" href="assets/festival-fb3cf8a4841d.mp4" download>下载 MP4</a><a href="https://github.com/xxwtiancai/DeepDive">GitHub ↗</a></nav>
 </header>
 <nav class="tasks" aria-label="选择任务">
-<a href="assets/summits-54f039aeb3a7.mp4" data-id="search" data-heading="查三座山，途中改要求" data-info="在 Chrome 逐一搜索、查阅英文维基。中途改成按海拔降序排列，计算最高和最低的差值，把国家、海拔和来源写进「文本编辑」。" data-time="00:42" aria-current="true"><img src="assets/summits-54f039aeb3a7.jpg" alt=""><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 1 0 .01 15A7.5 7.5 0 0 0 10.5 3M16 16l5 5"/></svg><strong>网页调研</strong></a>
+<a href="assets/festival-fb3cf8a4841d.mp4" data-id="search" data-heading="为两天影展排六场电影" data-info="只给目标，DeepSeek 在 Chrome 自选影片、逐片核对两个网站。核完三部后，临时撤掉一部、推迟开场、延长间隔。打开 Calc，检查新排期和 12 条依据。" data-time="01:14" aria-current="true"><img src="assets/festival-fb3cf8a4841d.jpg" alt=""><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 1 0 .01 15A7.5 7.5 0 0 0 10.5 3M16 16l5 5"/></svg><strong>影展排片</strong></a>
 <a href="assets/notice-00052cb28d9f.mp4" data-id="pdf" data-heading="读完三页，找出最终安排" data-info="逐页读完活动通知，合并场地和时间变更。把签到和开场时间写进「文本编辑」，再回到原文复核。" data-time="00:36"><img src="assets/notice-00052cb28d9f.jpg" alt=""><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM13 2v6h6M9 12h6m-6 4h4"/></svg><strong>跨页核对</strong></a>
 <a href="assets/delivery-0c71f718bff1.mp4" data-id="relay" data-heading="先取件，再送达" data-info="在 Relay 测试窗口中看清地形，用方向键绕过障碍。走了 6 步，途中没有碰撞。" data-time="00:26"><img src="assets/delivery-0c71f718bff1.jpg" alt=""><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm12 14a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM9 5h8a3.5 3.5 0 0 1 0 7H7a3.5 3.5 0 0 0 0 7h8"/></svg><strong>避障取件</strong></a>
 <a href="assets/deepdive-bbbf6683e764.mp4" data-id="expenses" data-heading="算好费用，写进文稿" data-info="用系统计算器算出餐费和运费，切换到「文本编辑」分行写出明细，再核对 813 元的合计。" data-time="00:21"><img src="assets/desktop-bbbf6683e764.jpg" alt=""><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2h14v20H5zM9 6h6M9 11h.5m5 0h.5M9 15h.5m5 0h.5M9 18h.5m5 0h.5"/></svg><strong>费用明细</strong></a>
@@ -81,17 +83,18 @@ video:fullscreen{border-radius:0}
 </nav>
 <section>
 <article aria-live="polite">
-<small id="duration">macOS 实录 · 00:42</small>
-<h2 id="headline">查三座山，途中改要求</h2>
-<p id="summary">在 Chrome 逐一搜索、查阅英文维基。中途改成按海拔降序排列，计算最高和最低的差值，把国家、海拔和来源写进「文本编辑」。</p>
+<small id="duration">macOS 实录剪辑 · 01:14</small>
+<h2 id="headline">为两天影展排六场电影</h2>
+<p id="summary">只给目标，DeepSeek 在 Chrome 自选影片、逐片核对两个网站。核完三部后，临时撤掉一部、推迟开场、延长间隔。打开 Calc，检查新排期和 12 条依据。</p>
+<a id="workbook" href="assets/festival-fb3cf8a4841d.xlsx" download>下载排片表与来源 ↓</a>
 <div class="controls">
 <button id="replay"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6"/></svg>重新播放</button>
 <label><input type="checkbox" id="chain">连续播放</label>
 </div>
 </article>
 <div class="screen">
-<video controls muted playsinline preload="metadata" poster="assets/summits-54f039aeb3a7.jpg" aria-describedby="summary" aria-label="网页调研">
-<a href="assets/summits-54f039aeb3a7.mp4">播放桌面实录</a>
+<video controls muted playsinline preload="metadata" poster="assets/festival-fb3cf8a4841d.jpg" aria-describedby="summary" aria-label="影展排片">
+<a href="assets/festival-fb3cf8a4841d.mp4">播放桌面实录</a>
 </video>
 <button id="reload" hidden>重新加载视频</button>
 </div>
@@ -145,8 +148,9 @@ function select(index, play) {
     const title = clip.querySelector('strong').textContent;
     document.title = 'DeepDive · ' + title;
     document.querySelector('#headline').textContent = clip.dataset.heading;
-    document.querySelector('#duration').textContent = 'macOS 实录 · ' + clip.dataset.time;
+    document.querySelector('#duration').textContent = (clip.dataset.id === 'search' ? 'macOS 实录剪辑 · ' : 'macOS 实录 · ') + clip.dataset.time;
     summary.textContent = clip.dataset.info;
+    document.querySelector('#workbook').hidden = clip.dataset.id !== 'search';
     movie.setAttribute('aria-label', title);
     download.href = clip.dataset.video;
     download.setAttribute('aria-label', '下载 MP4 · ' + title);

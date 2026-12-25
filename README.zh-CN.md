@@ -8,10 +8,10 @@
 </div>
 
 <p align="center">
-<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#search"><img width="800" src="docs/assets/summits-54f039aeb3a7.jpg" alt="Chrome 搜索到本地文稿 · 途中改要求 · 42 秒"></a><br>
-<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#search"><strong>▶ Chrome 搜索到本地文稿 · 途中改要求 · 42 秒</strong></a> · <a href="https://xxwtiancai.github.io/DeepDive/assets/summits-54f039aeb3a7.mp4">MP4</a><br>
-DeepSeek Flash 在 Chrome 中搜索三座山，逐一查阅英文维基。第 3 步暂停改要求，最后在「文本编辑」按海拔排序、计算高差并附上来源。仅剪短等待。<br><br>
-<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#pdf">跨页核对 PDF</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#relay">避障取件</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#expenses">费用明细</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#courier">订单分拣</a> · <a href="docs/desktop.md#复现桌面演示">复现与实测记录</a>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=4#search"><img width="800" src="docs/assets/festival-fb3cf8a4841d.jpg" alt="Chrome 自主选片与核对 → Calc 排期 · 74 秒"></a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=4#search"><strong>▶ Chrome 自主选片与核对 → Calc 排期 · 74 秒</strong></a> · <a href="https://xxwtiancai.github.io/DeepDive/assets/festival-fb3cf8a4841d.mp4">MP4</a><br>
+只给影展目标。DeepSeek Flash 自选片目，在 Chrome 逐片核对两个网站。中途撤片、改开场和间隔，重新排出六场。单次实录剪辑。<a href="docs/assets/festival-fb3cf8a4841d.xlsx">下载工作簿</a><br><br>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=4#pdf">跨页核对 PDF</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=4#relay">避障取件</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=4#expenses">费用明细</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=4#courier">订单分拣</a> · <a href="docs/desktop.md#复现桌面演示">复现与实测记录</a>
 </p>
 
 ## 开始使用
@@ -36,6 +36,7 @@ Apple Silicon Mac 可用 uv 执行 `make voice` 安装[本地语音包](docs/des
 | 指引 | 根据画面和目标给出下一步，在窗口中标出位置，由你执行 |
 | 操作 | 每步先预览。确认后重新检查窗口，执行一次输入，再观察结果 |
 | 连续 | 一次授权后连续执行，遇到风险或不明操作再确认，逐项复核后返回结果 |
+| 排片 | 需安装 Chrome 和 LibreOffice。根据影展目标搜索公开网页，核对片长，接受途中修改，生成本地 XLSX。 |
 
 <p align="center"><img src="docs/assets/pilot.png" width="468" alt="连续模式的授权应用、自动执行与语音打断"></p>
 

@@ -17,8 +17,8 @@
 <nav aria-label="章节"><strong>DeepDive</strong><small>方案评审　/　v2.0</small><a href="#s01"><span>01</span>长程任务目标</a><a href="#s02"><span>02</span>研究证据</a><a href="#s03"><span>03</span>运行时架构</a><a href="#s04"><span>04</span>规划与记忆</a><a href="#s05"><span>05</span>实时交互</a><a href="#s06"><span>06</span>核验与恢复</a><a href="#s07"><span>07</span>模型与预算</a><a href="#s08"><span>08</span>评测与门槛</a><a href="#s09"><span>09</span>实施计划</a><a href="#s10"><span>10</span>技术附录</a></nav>
 <main>
 <header><small>DESIGN REVIEW　/　2026.12.25</small><h1>DeepDive</h1><h2>macOS 长程计算机操作方案</h2><figure style="margin:0 0 26px">
-<video controls playsinline preload="metadata" aria-label="DeepDive 跨应用桌面实录" style="display:block;width:100%;aspect-ratio:16/9;border-radius:12px;background:#101826" poster="docs/assets/summits-54f039aeb3a7.jpg" src="docs/assets/summits-54f039aeb3a7.mp4"></video>
-<figcaption><a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#search">五段 macOS 实录 ↗</a>　Chrome 搜索三座山，途中改要求，按海拔排序并将来源写入「文本编辑」。</figcaption>
+<video controls playsinline preload="metadata" aria-label="DeepDive 跨应用桌面实录" style="display:block;width:100%;aspect-ratio:16/9;border-radius:12px;background:#101826" poster="docs/assets/festival-fb3cf8a4841d.jpg" src="docs/assets/festival-fb3cf8a4841d.mp4"></video>
+<figcaption><a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=4#search">五段 macOS 实录 ↗</a>　自选六部电影，在 Chrome 核对片长，途中换片改时段，在 Calc 查看排片表。</figcaption>
 </figure><p><strong>用户给一个目标，DeepDive 自己查清现场、制定计划、跨应用操作、核对交付，并在中断后接着做。</strong> 首版最重要的指标是陌生长任务在没有人工代做时的严格成功率。一次示范学习和流程回放留到第二阶段。把录制器、示范数据、工作流库全部移除，第一阶段仍须独立运行。</p>
 <p><strong>M0.1 实现进度。</strong> 现已用本地小模型在两扇自有 AppKit 窗口完成首批诊断。逐行策略 0/6，结构化策略 4/6，两个 DONE 目标因模型条件与原指令冲突而停止。90 行 TODO 任务调用模型 3 次、执行 132 次控件动作。详见<a href="#source-m0-jsonl">配对结果</a>。这些实验使用合成数据，未接入第三方应用。以下架构与里程碑描述研发目标。</p>
 <p><strong>可行性判断。</strong> 可以用现有多模态模型和 macOS 原生接口开发受限原型，无需自行训练大模型。最难的是判断源数据是否已经读全、跨应用关联是否正确、写入结果能否核实。若界面没有提供足够证据，系统只能交付部分结果并说明缺口。Courier 实测中，DeepSeek Flash 在单个模拟窗口连续点击 25 次，完成了分拣和派送。真实跨应用任务仍需单独验证。</p></header>

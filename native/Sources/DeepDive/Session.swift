@@ -6,6 +6,7 @@ enum Mode: String, CaseIterable {
   case guide = "指引"
   case act = "操作"
   case pilot = "连续"
+  case festival = "排片"
 }
 
 enum Phase: Equatable {
@@ -19,6 +20,10 @@ enum Phase: Equatable {
   @Published var target: Target?
   @Published var status = "" { didSet { if oldValue != status { layout() } } }
   var pilot: Pilot?
+  var festival: FestivalRun?
+  @Published var researchProgress = ""
+  @Published var programme: URL?
+  var isLong: Bool { mode == .pilot || mode == .festival }
   let canvas = CanvasTools()
   @Published var additional: [Target] = []
   @Published var autoRun = true
@@ -125,7 +130,7 @@ enum Phase: Equatable {
     case .busy: return "正在处理"
     case .review: return "等待确认"
     case .verify: return "核对结果"
-    case .consent: return "共享此窗口"
+    case .consent: return mode == .festival ? "授权公开调研" : "共享此窗口"
     case .guide: return "操作指引"
     case .problem: return "需要你检查"
     case .paused: return "已暂停"
@@ -185,6 +190,8 @@ enum Phase: Equatable {
   }
 
   private func cancel() {
+    festival?.engine.close()
+    festival = nil
     pilot?.close()
     pilot = nil
     watching = false
@@ -222,6 +229,8 @@ enum Phase: Equatable {
     bound = nil
     canvas.clear()
     additional = []
+    researchProgress = ""
+    programme = nil
     turn = 0
     liveFrames = 0
     reviews = 0
@@ -239,6 +248,13 @@ enum Phase: Equatable {
   }
   func pause() {
     guard live && phase != .paused else { return }
+    if mode == .festival {
+      guard let festival else { return }
+      festival.engine.write(["kind": "pause"])
+      phase = .paused
+      status = "已暂停。保留核对记录，输入要修改的条件。"
+      return
+    }
     cancel()
     selection = nil
     connection = nil
@@ -286,6 +302,18 @@ enum Phase: Equatable {
     let line = (input ?? draft).trimmingCharacters(in: .whitespacesAndNewlines)
     guard !line.isEmpty else {
       phase = .home
+      return
+    }
+    if mode == .festival {
+      if let festival, live {
+        festival.resume(line)
+      } else {
+        stop()
+        draft = ""
+        goal = line
+        phase = .consent
+        status = "用独立 Chrome 窗口搜索公开网页。目标、搜索结果和片长摘录会发给模型，查询词会发给搜索引擎。新建 XLSX 到 ~/DeepDive 并在 LibreOffice 打开。请勿输入隐私。"
+      }
       return
     }
     let revise = live && !goal.isEmpty
@@ -536,6 +564,18 @@ enum Phase: Equatable {
     }
   }
   func next() {
+    if mode == .festival {
+      if phase == .consent {
+        let run = FestivalRun(self)
+        festival = run
+        phase = .busy
+        status = "启动独立 Chrome 窗口"
+        work = Task { await run.launch() }
+      } else if phase == .paused {
+        festival?.resume(draft)
+      }
+      return
+    }
     switch phase {
     case .paused:
       if uncertain {

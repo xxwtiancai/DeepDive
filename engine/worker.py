@@ -70,6 +70,7 @@ class Model:
         self.calls = 0
         self.connect_failures = self.responses = 0
         self.metered = options.get("metered", False)
+        self.festival = options.get("workflow") == "festival"
         self.spend = self.tokens_in = self.tokens_out = self.hits = 0
         self.problem = ""
 
@@ -124,6 +125,9 @@ class Model:
                 payload["max_tokens"] = 2400 if slow else 240
                 if not slow:
                     payload["stream_options"] = {"include_usage": True}
+        if self.festival:
+            payload["max_tokens"] = 1800
+            payload["response_format"] = {"type": "json_object"}
         return payload
 
     def account(self, usage):
@@ -389,7 +393,12 @@ async def main():
     loop = asyncio.get_running_loop()
     await loop.connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader), sys.stdin.buffer)
     opts = json.loads(await reader.readline())
-    await Bridge().run(reader, opts)
+    if opts.get("workflow") == "festival":
+        import festival
+
+        await festival.run(reader, opts, Model(opts), send)
+    else:
+        await Bridge().run(reader, opts)
 
 
 if __name__ == "__main__":

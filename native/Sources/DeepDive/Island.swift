@@ -113,7 +113,7 @@ struct Island: View {
           header.frame(height: 26)
           if s.phase == .home {
             tools.frame(height: viewportHeight)
-          } else if s.mode == .pilot {
+          } else if s.isLong {
             pilotTask.frame(height: viewportHeight)
           } else {
             task
@@ -165,14 +165,19 @@ struct Island: View {
           .font(.system(size: 16, weight: .medium)).lineSpacing(3).lineLimit(3)
           .frame(maxWidth: .infinity, alignment: .leading)
         Spacer(minLength: 0)
-        if !s.lastPage.isEmpty && s.target?.bundle != "com.apple.TextEdit" {
+        if s.mode == .festival && !s.researchProgress.isEmpty {
+          Text(s.researchProgress).font(.system(size: 13, weight: .medium)).foregroundStyle(ice)
+            .lineLimit(1).monospacedDigit()
+        } else if !s.lastPage.isEmpty && s.target?.bundle != "com.apple.TextEdit" {
           Label(s.lastPage, systemImage: "globe").lineLimit(1)
             .font(.system(size: 14, weight: .medium)).foregroundStyle(ice)
             .contentTransition(.opacity)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: s.lastPage)
         }
         HStack(spacing: 8) {
-          if let image = s.target?.app?.icon {
+          if s.mode == .festival {
+            Image(systemName: "globe").foregroundStyle(ice)
+          } else if let image = s.target?.app?.icon {
             Image(nsImage: image).resizable().frame(width: 20, height: 20)
           }
           Text(s.status).font(.system(size: 14)).lineLimit(1)
@@ -240,7 +245,7 @@ struct Island: View {
             ? "正在听…"
             : s.live
               ? "补充或修改任务…"
-              : s.mode == .pilot
+              : s.isLong
                 ? "描述任务和完成条件…"
                 : s.mode == .local ? "告诉我你想做什么…" : "向 \(s.target?.name ?? "当前窗口") 提问…"
         ).foregroundColor(.white)
@@ -286,7 +291,9 @@ struct Island: View {
       Text(s.heading).contentTransition(.opacity).animation(
         reduceMotion ? nil : .easeOut(duration: 0.15), value: s.heading
       ).font(.system(size: 14, weight: .semibold, design: .rounded))
-      if s.phase == .paused && !s.uncertain {
+      if s.mode == .festival && s.phase != .home {
+        Text("·  影展排片").foregroundStyle(.secondary).font(.system(size: 12))
+      } else if s.phase == .paused && !s.uncertain {
         Menu(s.target?.name ?? "切换应用") {
           ForEach(s.candidates, id: \.pid) { app in
             Button(app.name) { s.switchTarget(app) }
@@ -300,7 +307,7 @@ struct Island: View {
       if s.phase == .consent && s.selection != nil {
         Button("清除框选") { s.selection = nil }.buttonStyle(.plain).foregroundStyle(ice)
       }
-      if s.mode == .pilot && (s.live || s.phase == .result) && !s.milestones.isEmpty {
+      if s.isLong && (s.live || s.phase == .result) && !s.milestones.isEmpty {
         Button {
           showPlan.toggle()
         } label: {
@@ -329,21 +336,25 @@ struct Island: View {
   private var tools: some View {
     VStack(alignment: .leading, spacing: 16) {
       HStack {
-        Button {
-          picker = picker == .target ? nil : .target
-        } label: {
-          HStack(spacing: 6) {
-            if let icon = s.target?.app?.icon {
-              Image(nsImage: icon).resizable().frame(width: 19, height: 19)
-            } else {
-              Image(systemName: "macwindow")
-            }
-            Text(s.target?.name ?? "选择目标应用").lineLimit(1)
-            Image(systemName: "chevron.down").font(.system(size: 9))
-          }.font(.system(size: 13, weight: .medium))
-        }.buttonStyle(.plain).focusable(false).fixedSize().frame(
-          maxWidth: 184, alignment: .leading
-        ).clipped()
+        if s.mode == .festival {
+          Label("Chrome", systemImage: "globe").font(.system(size: 13, weight: .medium))
+        } else {
+          Button {
+            picker = picker == .target ? nil : .target
+          } label: {
+            HStack(spacing: 6) {
+              if let icon = s.target?.app?.icon {
+                Image(nsImage: icon).resizable().frame(width: 19, height: 19)
+              } else {
+                Image(systemName: "macwindow")
+              }
+              Text(s.target?.name ?? "选择目标应用").lineLimit(1)
+              Image(systemName: "chevron.down").font(.system(size: 9))
+            }.font(.system(size: 13, weight: .medium))
+          }.buttonStyle(.plain).focusable(false).fixedSize().frame(
+            maxWidth: 184, alignment: .leading
+          ).clipped()
+        }
         Spacer()
         HStack(spacing: 1) {
           ForEach(Mode.allCases, id: \.self) { m in
@@ -414,6 +425,9 @@ struct Island: View {
             s.focusID = UUID()
           }
         }
+      } else if s.mode == .festival {
+        Text("描述影片主题、天数和时段。自动选片、查证片长并生成排片表。")
+          .font(.system(size: 13)).foregroundStyle(.secondary)
       } else if s.mode == .pilot {
         HStack(spacing: 15) {
           Button {
@@ -500,11 +514,15 @@ struct Island: View {
   private var taskControls: some View {
     HStack(spacing: 8) {
       if s.phase == .result {
-        quick(copied ? "checkmark" : "doc.on.doc", copied ? "已复制" : "复制结果") {
-          NSPasteboard.general.clearContents()
-          NSPasteboard.general.setString(s.status, forType: .string)
-          copied = true
-          DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { copied = false }
+        if let url = s.programme {
+          quick("tablecells", "查看排片表") { NSWorkspace.shared.open(url) }
+        } else {
+          quick(copied ? "checkmark" : "doc.on.doc", copied ? "已复制" : "复制结果") {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(s.status, forType: .string)
+            copied = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { copied = false }
+          }
         }
       } else if s.phase == .problem {
         quick("gearshape", "打开设置") { s.showLibrary(true) }
@@ -533,7 +551,7 @@ struct Island: View {
     case .review:
       if s.decision?.action == "calculate" { return "确认计算" }
       if s.decision?.action == "fill" { return "确认填入" }
-      if s.mode == .pilot { return "确认这一步" }
+      if s.isLong { return "确认这一步" }
       switch s.decision?.action {
       case "fill": return "确认填入"
       case "click": return "确认点击"
@@ -541,10 +559,12 @@ struct Island: View {
       default: return "确认向下滚动"
       }
     case .consent:
-      if s.mode == .pilot { return "授权并开始" }
+      if s.isLong { return "授权并开始" }
       return s.selection == nil ? "共享此窗口" : "只共享框选区"
     case .verify: return "确认完成"
-    case .paused: return s.uncertain ? "结束并手动核对" : "重新观察"
+    case .paused:
+      if s.mode == .festival { return "继续调研" }
+      return s.uncertain ? "结束并手动核对" : "重新观察"
     default: return "收起"
     }
   }
