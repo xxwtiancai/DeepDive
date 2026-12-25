@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import tempfile
+import wave
 from pathlib import Path
 
 
@@ -25,6 +26,39 @@ def main():
             {"name": name, "text": clip["text"], "pcm": base64.b64encode(pcm.tobytes()).decode()}
         )
     with tempfile.TemporaryDirectory() as folder:
+        clips.extend([dict(clips[0], route="silence"), dict(clips[3], route="consent")])
+        # Synthesize to files only. Do not play anything or access the microphone.
+        commands = [("桌面", "desktop"), ("计算器", "calculator")]
+        if app := os.environ.get("DEEPDIVE_CHECK_APP"):
+            commands.append((app, "".join(app.lower().split())))
+        for name, route in commands:
+            path = Path(folder, f"{len(clips)}.wav")
+            text = f"帮我打开{name}。"
+            subprocess.run(
+                [
+                    "say",
+                    "-v",
+                    "Tingting",
+                    "-o",
+                    str(path),
+                    "--file-format=WAVE",
+                    "--data-format=LEI16@24000",
+                    text,
+                ],
+                check=True,
+                timeout=15,
+            )
+            with wave.open(str(path)) as audio:
+                assert (audio.getnchannels(), audio.getsampwidth(), audio.getframerate()) == (
+                    1,
+                    2,
+                    24000,
+                )
+                samples = array.array("h", audio.readframes(audio.getnframes()))
+            pcm = array.array("f", (s / 32768 for s in samples))
+            clips.append(
+                {"text": text, "route": route, "pcm": base64.b64encode(pcm.tobytes()).decode()}
+            )
         Path(folder, "clips.json").write_text(json.dumps(clips))
         subprocess.run(
             [

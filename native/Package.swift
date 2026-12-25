@@ -7,8 +7,9 @@ let package = Package(
   targets: [
     .executableTarget(name: "DeepDiveHost"),
     .target(name: "FreefallKit"),
+    .target(name: "AudioTap"),
     .executableTarget(name: "FreefallChecks", dependencies: ["FreefallKit"], path: "Tests/FreefallKitTests"),
     .target(name: "MiniSkydiveKit", dependencies: ["FreefallKit"]),
-    .executableTarget(name: "DeepDive", dependencies: ["MiniSkydiveKit", "FreefallKit"]),
+    .executableTarget(name: "DeepDive", dependencies: ["MiniSkydiveKit", "FreefallKit", "AudioTap"]),
   ]
 )

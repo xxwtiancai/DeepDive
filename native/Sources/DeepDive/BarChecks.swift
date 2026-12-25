@@ -8,13 +8,13 @@
       throw Issue("Test defaults unavailable")
     }
     defer { store.removePersistentDomain(forName: suite) }
-    let app = DesktopApp()
+    let app = DesktopApp(session: Session(dictation: Dictation(hasInput: { false })))
     app.s.remember = false
     app.configurePanel(defaults: store)
     let bar = app.panel
     defer { bar.orderOut(nil) }
     func settle() async throws {
-      try await Task.sleep(for: .milliseconds(120))
+      try await Task.sleep(for: .milliseconds(260))
       app.fit()
       bar.displayIfNeeded()
     }
@@ -30,6 +30,21 @@
     }
     app.show(false)
     try await settle()
+    // The real mic button, with no hardware or permission request. The
+    // warning must leave the field usable and the next click must work.
+    for _ in 0..<2 {
+      try pointer(.leftMouseDown, 439, 29)
+      try pointer(.leftMouseUp, 439, 29)
+      try await settle()
+      guard app.s.phase == .problem, app.s.status == Dictation.noInput,
+        !app.s.listening, bar.isVisible, bar.frame.height > 58
+      else { throw Issue("Missing microphone did not produce a recoverable warning") }
+      try pointer(.leftMouseDown, 300, 91)
+      try pointer(.leftMouseUp, 300, 91)
+      try await settle()
+      guard app.s.phase == .idle && bar.isVisible else { throw Issue("Cannot return to typing") }
+    }
+    print("Dictation click, missing device, return to typing and retry passed")
     let initial = bar.frame.origin
     try pointer(.leftMouseDown, 19, 29)
     try pointer(.leftMouseDragged, 59, 89)

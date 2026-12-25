@@ -14,6 +14,11 @@ build:
 test:
 	$(PYTHON) -m unittest discover -s tests -v
 
+.PHONY: test-composer
+test-composer: build
+	native/.build/debug/DeepDive --check --check-no-input
+
+# These integration tests display fixture windows on the active desktop.
 test-native: build
 	native/.build/debug/FreefallChecks
 	DEEPDIVE_NATIVE=1 $(PYTHON) -m unittest discover -s tests -v

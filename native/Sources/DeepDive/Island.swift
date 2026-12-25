@@ -269,7 +269,7 @@ struct Island: View {
         "", text: $s.draft,
         prompt: Text(
           s.listening
-            ? "正在听…"
+            ? (s.decoding ? "正在识别…" : s.live ? "正在听…" : "正在听，说完自动运行…")
             : s.live
               ? "补充或修改任务…"
               : s.isLong
@@ -279,7 +279,7 @@ struct Island: View {
       )
       .textFieldStyle(.plain).focused($typing).font(.system(size: 15, weight: .regular))
       .padding(.leading, 5).onSubmit {
-        if hasInput { s.start() } else if !s.live { s.phase = .home }
+        if s.listening && !s.live { s.voice() } else if hasInput { s.start() } else if !s.live { s.phase = .home }
       }
       .accessibilityLabel("任务指令")
       if !open { hideButton }
@@ -292,12 +292,12 @@ struct Island: View {
         Rectangle().fill(.white.opacity(0.15)).frame(width: 1, height: 18).padding(.horizontal, 3)
       }
       if hasInput && !s.listening {
-        if !s.live { ToolButton(symbol: "mic", help: "听写") { s.voice() } }
+        if !s.live { ToolButton(symbol: s.microphoneAvailable ? "mic" : "mic.slash", help: s.microphoneAvailable ? "听写并追加到草稿" : "未连接麦克风") { s.voice() } }
         ToolButton(symbol: "arrow.up", help: "运行  ↩", bright: true, size: 36) { s.start() }
       } else if !s.live || s.listening {
         ToolButton(
-          symbol: s.listening ? "stop.fill" : "waveform",
-          help: s.listening ? "结束听写" : "中文听写  ⌥⇧Space", bright: true, size: 36
+          symbol: s.listening ? "stop.fill" : (s.microphoneAvailable ? "waveform" : "mic.slash"),
+          help: s.listening ? "结束听写" : (s.microphoneAvailable ? "中文听写，说完自动运行  ⌥⇧Space" : "未连接麦克风，点按查看说明"), bright: true, size: 36
         ) { s.voice() }
       } else {
         ToolButton(symbol: "mic", help: "听写补充说明") { s.voice() }
@@ -559,7 +559,13 @@ struct Island: View {
         quick("xmark", "停止") { s.stop() }
       }
       Button {
-        if s.live { s.next() } else { s.back() }
+        if s.live {
+          s.next()
+        } else {
+          let resumeTyping = s.phase == .problem && s.status == Dictation.noInput
+          s.back()
+          if resumeTyping { s.focusID = UUID() }
+        }
       } label: {
         Text(primary).font(.system(size: 13, weight: .semibold)).foregroundStyle(.black)
           .frame(maxWidth: .infinity).frame(height: 35).background(
@@ -576,6 +582,7 @@ struct Island: View {
   }
   var primary: String {
     switch s.phase {
+    case .problem where s.status == Dictation.noInput: return "继续打字"
     case .guide: return "已操作，继续"
     case .review:
       if s.decision?.action == "calculate" { return "确认计算" }

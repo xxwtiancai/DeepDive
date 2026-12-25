@@ -1,5 +1,6 @@
 import AVFoundation
 import FreefallKit
+import MiniSkydiveKit
 import AppKit
 import SwiftUI
 
@@ -17,6 +18,25 @@ import SwiftUI
 @MainActor private func runDiagnostics() async throws {
   func expect(_ pass: Bool, _ message: String) throws {
     if !pass { throw Issue(message) }
+  }
+  // MiniSkydive #27. Exercise the same Session entry as the bar and hotkey.
+  // Never request permission, start an audio device or use a real microphone here.
+  let noMic = Session(dictation: Dictation(hasInput: { false }))
+  noMic.draft = "保留草稿"
+  for _ in 0..<10 {
+    noMic.voice()
+    try expect(!noMic.listening && !noMic.dictation.ready && !noMic.dictation.local.active,
+      "dictation started without an input device")
+    try expect(noMic.phase == .problem && noMic.status == Dictation.noInput, "missing input warning")
+    noMic.mute()
+    noMic.back()
+    try expect(noMic.phase == .idle && noMic.draft == "保留草稿", "lost typed draft")
+  }
+  if CommandLine.arguments.contains("--check-no-input") {
+    try await checkComposer()
+    let available = MicCaptureEngine.systemHasDefaultAudioInputDevice()
+    print("No-input regression passed 10 times. Default input available:", available)
+    return
   }
   #if DEBUG
   if CommandLine.arguments.contains("--bar-fixture") {
@@ -171,6 +191,10 @@ import SwiftUI
       guard let encoded = clip["pcm"], let sample = Data(base64Encoded: encoded),
         let expected = clip["text"]
       else { throw Issue("fixture format") }
+      if let route = clip["route"] {
+        try await checkSpokenCommand(session, frame: frame, sample: sample, kind: route)
+        continue
+      }
       session.handsFree = true
       session.phase = .busy
       session.pilot = Pilot(

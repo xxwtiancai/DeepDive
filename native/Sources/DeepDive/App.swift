@@ -54,7 +54,11 @@ final class Floater: NSPanel {
 }
 
 @MainActor final class DesktopApp: NSObject, NSApplicationDelegate {
-  let s = Session()
+  let s: Session
+  init(session: Session? = nil) {
+    s = session ?? Session()
+    super.init()
+  }
   let library = LibraryState()
   let panel = Floater(
     contentRect: NSRect(x: 0, y: 0, width: 468, height: 58),
@@ -162,6 +166,7 @@ final class Floater: NSPanel {
         MainActor.assumeIsolated { self?.s.follow(app) }
       }
     }
+    s.monitorInput()
     menu()
     shortcuts()
     show(false)
@@ -415,6 +420,7 @@ final class Floater: NSPanel {
         s.stop()
       }
     }
+    s.dictation.stopMonitoring()
     s.dictation.local.unload()
     for item in monitors { NSEvent.removeMonitor(item) }
     for key in keys { UnregisterEventHotKey(key) }

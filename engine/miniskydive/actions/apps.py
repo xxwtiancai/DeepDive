@@ -1,54 +1,10 @@
 # Extracted from MiniSkydive 5af5911 actions/executor.py, Apache-2.0.
-APP_ALIASES: dict[str, str] = {
-    "微信": "WeChat",
-    "wechat": "WeChat",
-    "浏览器": "Google Chrome",
-    "谷歌浏览器": "Google Chrome",
-    "chrome": "Google Chrome",
-    "google chrome": "Google Chrome",
-    "safari": "Safari",
-    "safari浏览器": "Safari",
-    "访达": "Finder",
-    "finder": "Finder",
-    "终端": "Terminal",
-    "terminal": "Terminal",
-    "备忘录": "Notes",
-    "notes": "Notes",
-    "系统设置": "System Settings",
-    "设置": "System Settings",
-    "settings": "System Settings",
-    "system settings": "System Settings",
-    "system preferences": "System Settings",
-    "计算器": "Calculator",
-    "calculator": "Calculator",
-    "日历": "Calendar",
-    "calendar": "Calendar",
-    "邮件": "Mail",
-    "mail": "Mail",
-    "音乐": "Music",
-    "网易云音乐": "NeteaseMusic",
-    "飞书": "Lark",
-    "lark": "Lark",
-    "feishu": "Lark",
-    "钉钉": "DingTalk",
-    "vscode": "Visual Studio Code",
-    "vs code": "Visual Studio Code",
-    "code": "Visual Studio Code",
-    "预览": "Preview",
-    "preview": "Preview",
-    "活动监视器": "Activity Monitor",
-    "信息": "Messages",
-    "messages": "Messages",
-    "wps": "wpsoffice",
-    "wps office": "wpsoffice",
-    "wpsoffice": "wpsoffice",
-    "powerpoint": "wpsoffice",
-    "ppt": "wpsoffice",
-    "无边记": "Freeform",
-    "freeform": "Freeform",
-    "画板": "Freeform",
-    "白板": "Freeform",
-}
+import json
+from pathlib import Path
+
+# One upstream alias table for the Swift launcher and the scoped pilot.
+APP_ALIASES: dict[str, str] = json.loads(Path(__file__).with_suffix(".json").read_text("utf-8"))
+
 
 def resolve_app_name(raw_name: str) -> str:
     cleaned = raw_name.strip().strip('"').strip("'")

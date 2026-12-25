@@ -50,6 +50,7 @@ enum Phase: Equatable {
   func listenForCorrection() {
     guard pilot != nil, handsFree else { return }
     listening = true
+    dictation.decoding = {}
     dictation.speechBegan = { [weak self] in self?.interruptForSpeech() }
     dictation.level = { [weak self] in self?.volume = $0 }
     dictation.changed = { [weak self] text in
@@ -108,6 +109,22 @@ enum Phase: Equatable {
   }
   @Published var lastPage = ""
   @Published var listening = false
+  @Published var decoding = false
+  @Published var microphoneAvailable = true
+  func monitorInput() {
+    dictation.monitorInput { [weak self] available in
+      guard let self else { return }
+      self.microphoneAvailable = available
+      if available && self.phase == .problem && self.status == Dictation.noInput {
+        self.back()
+      }
+    }
+  }
+  private var localOnly = false
+  var launch: (LocalDestination) async throws -> Target? = { try await $0.open() }
+  var capture: (Target, CGWindowID?, Bool) async throws -> Shot = {
+    try await Desktop.capture($0, expected: $1, recognize: $2)
+  }
   @Published var volume: CGFloat = 0
   @Published var records: [Record] = Journal.load()
   @Published var trail: [String] = []
@@ -125,7 +142,10 @@ enum Phase: Equatable {
   var reveal: () -> Void = {}
   var hideBar: () -> Void = {}
   var obstructs: (CGPoint) -> Bool = { _ in false }
-  let dictation = Dictation()
+  let dictation: Dictation
+  init(dictation: Dictation? = nil) {
+    self.dictation = dictation ?? Dictation()
+  }
   private var work: Task<Void, Never>?
   private var ticket = UUID()
   private(set) var active: UUID?
@@ -175,25 +195,39 @@ enum Phase: Equatable {
         pause()
         return
       }
-      if dictation.local.active {
-        dictation.endLocal()
-        return
-      }
-      mute()
+      if !decoding { dictation.end() }
       return
     }
     if live { pause() }
+    microphoneAvailable = dictation.inputAvailable
+    if !live { phase = .idle }
     let prefix = draft
+    var transcript = ""
     dictation.speechBegan = {}
     listening = true
-    dictation.changed = { [weak self] words in self?.draft = prefix + words }
+    decoding = false
+    dictation.decoding = { [weak self] in self?.decoding = true }
+    dictation.changed = { [weak self] words in
+      guard let self, self.listening, self.draft == prefix + transcript else { return }
+      transcript = words
+      self.draft = prefix + words
+    }
     dictation.level = { [weak self] in self?.volume = $0 }
     dictation.finished = { [weak self] error in
-      guard let self else { return }
+      guard let self, self.listening else { return }
       self.listening = false
+      self.decoding = false
+      self.volume = 0
+      guard self.draft == prefix + transcript else { return }
       if let error {
         self.status = error
         if !self.live { self.phase = .problem }
+      } else if transcript.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)).isEmpty {
+        self.draft = prefix
+        self.status = "没有听清，请再说一次或继续打字。"
+        if !self.live { self.phase = .problem }
+      } else if prefix.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        self.start()
       }
     }
     dictation.begin()
@@ -202,6 +236,8 @@ enum Phase: Equatable {
     receivingCorrection = false
     silence?.cancel()
     dictation.stop()
+    dictation.decoding = {}
+    decoding = false
     listening = false
     volume = 0
   }
@@ -222,7 +258,7 @@ enum Phase: Equatable {
     guard remember, let active else { return }
     // The journal contains summaries only. Optional task archives are kept separately.
     let item = Record(
-      id: active, goal: mode == .local && goal.hasPrefix("输入") ? "输入（内容已隐藏）" : goal,
+      id: active, goal: mode == .local && LocalCommand.clean(goal).hasPrefix("输入") ? "输入（内容已隐藏）" : goal,
       app: target?.name ?? "", status: state,
       trail: trail, summary: milestones, continuous: mode == .pilot,
       primaryBundle: mode == .pilot ? target?.bundle : nil,
@@ -327,7 +363,7 @@ enum Phase: Equatable {
   func choose(_ new: Mode) {
     guard !live else { return }
     mode = new
-    if new != .local && (try? Service(endpoint, model)) == nil { showLibrary(true) }
+    localOnly = new == .local
   }
   func start(_ input: String? = nil) {
     guard !uncertain else {
@@ -407,33 +443,23 @@ enum Phase: Equatable {
       : "请核对目标应用和上次进度。继续时将重新观察并申请共享。"
     phase = .paused
   }
-  func openApp(_ name: String) {
-    let apps = candidates.filter { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }
-    let aliases = [
-      "计算器": "com.apple.calculator", "文本编辑": "com.apple.TextEdit", "备忘录": "com.apple.Notes",
-      "访达": "com.apple.finder", "日历": "com.apple.iCal", "Safari": "com.apple.Safari",
-    ]
-    if let app = apps.first, apps.count == 1, let running = app.app {
-      guard running.activate(options: []) else {
-        fail("应用未切换到前台。")
-        return
-      }
-      target = app
-      finish("已切换到 \(app.name)。")
-    } else if let bundle = aliases[name],
-      let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle)
-    {
-      schedule("正在打开 \(name)") { [self] in
-        let app = try await NSWorkspace.shared.openApplication(at: url, configuration: .init())
+  private func openApp(_ name: String) {
+    do {
+      let destination = try LocalDestination.resolve(name, candidates: candidates)
+      schedule("正在打开 \(name)…") { [self] in
         try Task.checkCancellation()
-        target = Target(app)
+        let opened = try await launch(destination)
+        try Task.checkCancellation()
+        if let opened { target = opened }
         finish("已打开 \(name)。")
       }
-    } else {
-      fail("请输入正在运行的应用名，例如「打开 访达」。")
+    } catch {
+      fail(error.localizedDescription)
     }
   }
-  private func local(_ line: String) {
+
+  private func local(_ raw: String) {
+    let line = LocalCommand.clean(raw)
     func after(_ prefix: String) -> String? {
       guard line.hasPrefix(prefix) else { return nil }
       return String(line.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -463,7 +489,7 @@ enum Phase: Equatable {
       watching = true
       return
     }
-    if let name = after("打开") ?? after("切换到") ?? after("帮我打开") ?? after("请打开") {
+    if let name = LocalCommand.destination(line), !name.contains("然后"), !name.contains("并"), !name.contains("，") {
       openApp(name)
       return
     }
@@ -499,9 +525,14 @@ enum Phase: Equatable {
       inspect { [self] frame in
         finish(frame.text.isEmpty ? "当前窗口未识别到文字。" : frame.text)
       }
+    } else if !localOnly, (try? Service(endpoint, model)) != nil {
+      // A new, unrecognised task may reach the sharing preview only.
+      // An explicit local-only selection never changes mode.
+      mode = .pilot
+      store("进行中")
+      inspect()
     } else {
-      draft = line
-      fail("本机支持打开应用、提取文字、定位、点击、输入和滚动。复杂任务请在设置连接视觉模型，切换到「指引」或「操作」。")
+      fail(localOnly ? "这条指令需要多步操作，请切换到「连续」。" : "这条指令需要模型。请先配置接口，或输入本机指令，例如「打开计算器」。")
     }
   }
 
@@ -524,7 +555,7 @@ enum Phase: Equatable {
     }
     schedule("正在读取 \(t.name) 的窗口…") { [self] in
       if mode != .local && connection == nil { connection = try Service(endpoint, model) }
-      let frame = try await Desktop.capture(t, expected: bound, recognize: mode == .local)
+      let frame = try await capture(t, bound, mode == .local)
       try Task.checkCancellation()
       shot = frame
       bound = frame.window
@@ -717,6 +748,9 @@ enum Phase: Equatable {
     return zip(thumb(a), thumb(b)).filter { abs(Int($0) - Int($1)) > 12 }.count < 10
   }
   func fail(_ text: String) {
+    if draft.isEmpty && !submitted && !uncertain && actions == 0 && !goal.contains("\n更新：") {
+      draft = goal
+    }
     watching = false
     shot = nil
     selection = nil
