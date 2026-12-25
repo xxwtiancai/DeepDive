@@ -62,7 +62,12 @@ test-engine:
 test-pilot: build test-engine
 	$(PYTHON) tools/test_pilot.py
 
-.PHONY: voice test-voice
+.PHONY: voice test-voice test-voice-field
+# Uses only an owned, hidden AppKit field. Requires AX for the test runner.
+test-voice-field: build
+	native/.build/debug/DeepDive --check --check-field
+	$(PYTHON) tools/test_voice.py --check-voice-field
+
 voice:
 	bash tools/voice.sh
 

@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import wave
 from pathlib import Path
@@ -31,9 +32,12 @@ def main():
         commands = [("桌面", "desktop"), ("计算器", "calculator")]
         if app := os.environ.get("DEEPDIVE_CHECK_APP"):
             commands.append((app, "".join(app.lower().split())))
+        field = "--check-voice-field" in sys.argv
+        if field:
+            commands.append(("在输入框输入你好", "entry"))
         for name, route in commands:
             path = Path(folder, f"{len(clips)}.wav")
-            text = f"帮我打开{name}。"
+            text = f"帮我{name}。" if route == "entry" else f"帮我打开{name}。"
             subprocess.run(
                 [
                     "say",
@@ -66,6 +70,7 @@ def main():
                 "--check",
                 "--voice-fixture",
                 folder,
+                *(["--check-voice-field"] if field else []),
             ],
             timeout=90,
             check=True,

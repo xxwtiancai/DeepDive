@@ -4,13 +4,56 @@ import AppKit
 enum LocalCommand {
   static func clean(_ text: String) -> String {
     var line = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    for filler in ["哦，", "嗯，", "好的，"] where line.hasPrefix(filler) {
+      line = line.dropFirst(filler.count).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
     for prefix in ["麻烦", "请", "你", "帮我", "给我"] where line.hasPrefix(prefix) {
       line = line.dropFirst(prefix.count).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    // Only match a complete instruction addressed to the current field.
+    // Never treat a named destination (e.g. a different app) as the focus.
+    if let range = line.range(
+      of: #"^(?:在|往|向)?(?:当前|这个|已聚焦的|下面的)?(?:输入框|文本框|对话框|聊天框)(?:中|里|内)?[，, ]*(?:输入|填入|键入|写入|打出)"#,
+      options: .regularExpression)
+    {
+      return "输入" + line[range.upperBound...]
     }
     if line.hasPrefix("输入") { return line }
     let endings = CharacterSet(charactersIn: "。，！？!?.,").union(.whitespacesAndNewlines)
     while let last = line.unicodeScalars.last, endings.contains(last) { line.removeLast() }
     return line
+  }
+
+  static func literal(_ command: String, spoken: Bool) throws -> String {
+    var value = command.dropFirst(2).trimmingCharacters(in: .whitespacesAndNewlines)
+    if value.hasPrefix("：") || value.hasPrefix(":") {
+      value = value.dropFirst().trimmingCharacters(in: .whitespaces)
+    }
+    let quotes: [Character: Character] = [
+      "“": "”", "「": "」", "『": "』", "\"": "\"", "‘": "’", "'": "'",
+    ]
+    if let first = value.first, let end = quotes[first] {
+      guard let i = value.dropFirst().firstIndex(of: end),
+        value[value.index(after: i)...].allSatisfy({ $0.isWhitespace || "。！？.!?".contains($0) })
+      else { throw Issue("请用一对引号标明要填入的文字。填入不会发送。") }
+      value = String(value[value.index(after: value.startIndex)..<i])
+    } else {
+      if spoken && value.last == "。" { value.removeLast() }
+      if value.range(of: #"然后|并且|并发送|并提交|再点击|再发送|[，,]发送"#, options: .regularExpression) != nil {
+        throw Issue("请先用引号标明要填入的内容。发送或提交需要单独操作。")
+      }
+    }
+    guard (1...1000).contains(value.count),
+      !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    else { throw Issue("请指定要填入的文字，最多 1000 字。") }
+    return value
+  }
+
+  static func singleApp(_ line: String) -> String? {
+    guard let name = destination(line), !name.contains("然后"), !name.contains("并"),
+      !name.contains("，")
+    else { return nil }
+    return name
   }
 
   static func destination(_ command: String) -> String? {
@@ -61,7 +104,8 @@ enum LocalDestination {
     guard running.count <= 1 else { throw ambiguous }
     if let app = running.first { return .running(app) }
     if canonical == "Finder",
-      let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.finder") {
+      let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.finder")
+    {
       return .application(url)
     }
     let roots = [

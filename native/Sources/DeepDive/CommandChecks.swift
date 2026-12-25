@@ -101,6 +101,25 @@ import AppKit
   guard s.phase == .consent, s.mode == .pilot, s.pilot == nil else {
     throw Issue("missing consent")
   }
+  var values: [String] = []
+  s.prepareEntry = { _, value in
+    LocalEntry(review: LocalEntry.needsReview(role: kAXTextAreaRole, subrole: "", context: "", text: value)) {
+      values.append(value)
+    }
+  }
+  s.start("帮我在输入框输入“你好”。", spoken: true)
+  try await settle()
+  guard s.phase == .result, values == ["你好"], s.mode == .local, !s.goal.contains("更新：") else {
+    throw Issue("local entry stuck in sharing prompt")
+  }
+  s.start("在文本框里填入「原文。」。", spoken: true)
+  try await settle()
+  guard values == ["你好", "原文。"] else { throw Issue("quoted punctuation changed") }
+  s.start("输入“你好”并发送")
+  guard s.phase == .problem else { throw Issue("compound entry") }
+  s.start("输入 123456789")
+  try await settle()
+  guard s.phase == .review, values.count == 2 else { throw Issue("sensitive input not reviewed") }
   s.stop()
   s.choose(.local)
   s.start("整理资料")

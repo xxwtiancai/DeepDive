@@ -9,6 +9,10 @@ struct Issue: LocalizedError {
   var errorDescription: String? { message }
 }
 
+struct UnverifiedEntry: LocalizedError {
+  var errorDescription: String? { "未能核实填入结果，请检查，勿重复提交。" }
+}
+
 struct Target: Equatable {
   let pid: pid_t
   let launched: Date?
@@ -320,11 +324,26 @@ enum Desktop {
       AXValueGetValue(size as! AXValue, .cgSize, &sz)
     else { throw Issue("无法确认文本框位置。") }
     try validate(shot, CGPoint(x: pt.x + sz.width / 2, y: pt.y + sz.height / 2))
-    guard
-      AXUIElementSetAttributeValue(field, kAXValueAttribute as CFString, value as CFString)
-        == .success,
-      attr(field, kAXValueAttribute) as? String == value
-    else { throw Issue("未能核实填入结果，请检查，勿重复提交。") }
+    try writeBlankField(field, value)
+  }
+
+  static func writeBlankField(_ field: AXUIElement, _ value: String) throws {
+    let node = AXNode(field)
+    guard !node.isSecure, node.enabled, node.value == "" else {
+      throw Issue("输入框已变化，未覆盖内容。")
+    }
+    // Some editors expose only selected-text insertion. Pick one writable
+    // attribute before the write, never retry an uncertain mutation.
+    let attribute = [kAXValueAttribute, kAXSelectedTextAttribute].first { name in
+      var writable = DarwinBoolean(false)
+      return AXUIElementIsAttributeSettable(field, name as CFString, &writable) == .success
+        && writable.boolValue
+    }
+    guard let attribute else { throw Issue("这个输入框不支持直接填写。请点击可编辑的空白输入框后重试。") }
+    guard node.value == "" else { throw Issue("输入框已变化，未覆盖内容。") }
+    guard AXUIElementSetAttributeValue(field, attribute as CFString, value as CFString) == .success,
+      node.value == value
+    else { throw UnverifiedEntry() }
   }
 }
 

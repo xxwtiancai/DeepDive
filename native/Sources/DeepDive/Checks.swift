@@ -19,6 +19,10 @@ import SwiftUI
   func expect(_ pass: Bool, _ message: String) throws {
     if !pass { throw Issue(message) }
   }
+  #if DEBUG
+  if CommandLine.arguments.contains("--owned-field-target") { try await serveTestField(); return }
+  if CommandLine.arguments.contains("--check-field") { try await checkNativeField(); return }
+  #endif
   if CommandLine.arguments.contains("--app-permissions") {
     // Query a separate LaunchServices instance, never a shell child that
     // might be attributed to a terminal. Do not request access or open UI.
@@ -218,7 +222,16 @@ import SwiftUI
         let expected = clip["text"]
       else { throw Issue("fixture format") }
       if let route = clip["route"] {
-        commands.append((route, sample))
+        if route == "entry" {
+          #if DEBUG
+          if CommandLine.arguments.contains("--check-voice-field") {
+            voice.unload()
+            try await checkNativeField(sample: sample)
+          }
+          #endif
+        } else {
+          commands.append((route, sample))
+        }
         continue
       }
       session.handsFree = true

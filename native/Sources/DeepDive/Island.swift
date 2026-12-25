@@ -600,6 +600,7 @@ struct Island: View {
       default: return "确认向下滚动"
       }
     case .consent:
+      if s.mode == .pilot { return "共享并开始" }
       if s.isLong { return "授权并开始" }
       return s.selection == nil ? "共享此窗口" : "只共享框选区"
     case .verify: return "确认完成"

@@ -76,6 +76,12 @@ enum Phase: Equatable {
     }
   }
   private var localOnly = false
+  private var entry: LocalEntry?
+  private var voiceTargets: [Target?] = []
+  private var directInput = false
+  private var spokenInput = false
+  private var sharedTask = false
+  var prepareEntry: (Target, String) async throws -> LocalEntry = LocalEntry.prepare
   var launch: (LocalDestination) async throws -> Target? = { try await $0.open() }
   var capture: (Target, CGWindowID?, Bool) async throws -> Shot = {
     try await Desktop.capture($0, expected: $1, recognize: $2)
@@ -160,7 +166,11 @@ enum Phase: Equatable {
     microphoneAvailable = dictation.inputAvailable
     listening = true
     decoding = false
-    dictation.speechBegan = { [weak self] in self?.interruptForSpeech() }
+    dictation.speechBegan = { [weak self] in
+      guard let self else { return }
+      self.voiceTargets.append(self.target)
+      self.interruptForSpeech()
+    }
     dictation.decoding = { [weak self] in self?.decoding = true }
     dictation.level = { [weak self] in self?.volume = $0 }
     dictation.changed = { [weak self] words in self?.acceptUtterance(words) }
@@ -178,6 +188,7 @@ enum Phase: Equatable {
     decoding = false
     let text = words.trimmingCharacters(in: .whitespacesAndNewlines)
     let command = text.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+    let spokenTarget = voiceTargets.isEmpty ? target : voiceTargets.removeFirst()
     let correction = receivingCorrection
     receivingCorrection = false
     switch command {
@@ -198,12 +209,18 @@ enum Phase: Equatable {
       if uncertain || (!draft.isEmpty && !(phase == .problem && draft == goal)) {
         draft += text
       } else if continuousVoice || correction || (handsFree && live) {
-        start(text)
+        if LocalCommand.clean(text).hasPrefix("输入"), spokenTarget != target {
+          if live { pause() } else { phase = .problem }
+          status = "听写期间切换了应用，未填写。请在目标输入框中重试。"
+          return
+        }
+        start(text, spoken: true)
       }
     }
   }
 
   func mute() {
+    voiceTargets.removeAll()
     continuousVoice = false
     receivingCorrection = false
     dictation.stop()
@@ -214,6 +231,7 @@ enum Phase: Equatable {
   }
 
   private func cancel() {
+    entry = nil
     festival?.engine.close()
     festival = nil
     pilot?.close()
@@ -229,7 +247,7 @@ enum Phase: Equatable {
     guard remember, let active else { return }
     // The journal contains summaries only. Optional task archives are kept separately.
     let item = Record(
-      id: active, goal: mode == .local && LocalCommand.clean(goal).hasPrefix("输入") ? "输入（内容已隐藏）" : goal,
+      id: active, goal: directInput ? "输入（内容已隐藏）" : goal,
       app: target?.name ?? "", status: state,
       trail: trail, summary: milestones, continuous: mode == .pilot,
       primaryBundle: mode == .pilot ? target?.bundle : nil,
@@ -288,6 +306,8 @@ enum Phase: Equatable {
     notes = []
     lastPage = ""
     goal = ""
+    directInput = false
+    sharedTask = false
     phase = .idle
   }
   func pause() {
@@ -339,7 +359,7 @@ enum Phase: Equatable {
     mode = new
     localOnly = new == .local
   }
-  func start(_ input: String? = nil) {
+  func start(_ input: String? = nil, spoken: Bool = false) {
     guard !uncertain else {
       pause()
       return
@@ -361,7 +381,14 @@ enum Phase: Equatable {
       }
       return
     }
-    let revise = live && !goal.isEmpty
+    let command = LocalCommand.clean(line)
+    // A pending sharing prompt has not started a job. A fresh local command
+    // may replace it, but must never become part of that model's context.
+    let direct = command.hasPrefix("输入") || LocalCommand.singleApp(command) != nil
+    let useLocal = mode == .pilot && direct &&
+      (!live || (!sharedTask && actions == 0 && pilot == nil && [.consent, .paused].contains(phase)))
+    let revise = !useLocal && live && !goal.isEmpty
+    let wasShared = sharedTask
     let previousID = active
     let oldGoal = goal
     let keep = trail
@@ -370,6 +397,10 @@ enum Phase: Equatable {
     let page = lastPage
     let apps = additional
     resetTask(keepMicrophone: continuousVoice || (revise && listening && handsFree))
+    if useLocal { mode = .local }
+    sharedTask = revise && wasShared
+    directInput = mode == .local && command.hasPrefix("输入")
+    spokenInput = directInput && spoken
     if mode == .pilot {
       additional = apps
       if revise {
@@ -385,13 +416,14 @@ enum Phase: Equatable {
     loopKey = ""
     submitted = false
     store("进行中")
-    if mode == .local { local(line) } else { inspect() }
+    if mode == .local { local(line, spoken: spoken) } else { inspect() }
   }
 
   func restore(_ item: Record) {
     guard !live, item.canResume else { return }
     stop()
     mode = .pilot
+    sharedTask = true
     active = item.id
     goal = item.goal
     trail = item.trail
@@ -432,7 +464,7 @@ enum Phase: Equatable {
     }
   }
 
-  private func local(_ raw: String) {
+  private func local(_ raw: String, spoken: Bool = false) {
     let line = LocalCommand.clean(raw)
     func after(_ prefix: String) -> String? {
       guard line.hasPrefix(prefix) else { return nil }
@@ -463,7 +495,7 @@ enum Phase: Equatable {
       watching = true
       return
     }
-    if let name = LocalCommand.destination(line), !name.contains("然后"), !name.contains("并"), !name.contains("，") {
+    if let name = LocalCommand.singleApp(line) {
       openApp(name)
       return
     }
@@ -487,10 +519,24 @@ enum Phase: Equatable {
           point(box)
         }
       }
-    } else if let value = after("输入"), !value.isEmpty, value.count <= 1000 {
-      inspect { [self] frame in
-        present(Decision(action: "fill", message: "在空白文本框中填入", text: value), frame)
-      }
+    } else if line.hasPrefix("输入") {
+      guard let target else { fail("请先选择含有输入框的应用。"); return }
+      do {
+        let value = try LocalCommand.literal(line, spoken: spoken)
+        schedule("正在检查 \(target.name) 的输入框…") { [self] in
+          try Task.checkCancellation()
+          let prepared = try await prepareEntry(target, value)
+          try Task.checkCancellation()
+          entry = prepared
+          if prepared.review || !autoRun {
+            decision = Decision(action: "fill", text: value)
+            status = "请核对要填入 \(target.name) 的内容。只填写，不按回车。"
+            phase = .review
+          } else {
+            completeEntry()
+          }
+        }
+      } catch { fail(error.localizedDescription) }
     } else if ["向上滚动", "向下滚动"].contains(line) {
       inspect { [self] frame in
         present(Decision(action: line.contains("上") ? "up" : "down", message: line), frame)
@@ -507,6 +553,24 @@ enum Phase: Equatable {
       inspect()
     } else {
       fail(localOnly ? "这条指令需要多步操作，请切换到「连续」。" : "这条指令需要模型。请先配置接口，或输入本机指令，例如「打开计算器」。")
+    }
+  }
+
+  private func completeEntry() {
+    guard let prepared = entry else { return }
+    entry = nil
+    decision = nil
+    do {
+      try prepared.write()
+      trail.append("填入文本")
+      finish("已填入 \(target?.name ?? "输入框")，未发送。")
+    } catch let error as UnverifiedEntry {
+      uncertain = true
+      status = error.localizedDescription
+      phase = .paused
+      store("需核对")
+    } catch {
+      fail(error.localizedDescription)
     }
   }
 
@@ -550,9 +614,8 @@ enum Phase: Equatable {
             (archivesTask ? "本任务画面存到本机，恢复时可向当前接口回传历史画面。" : "")
             + (links.isEmpty ? "" : "允许在\(t.name)用任务中「」内的词访问 \(domains)。")
             + (search.map { "允许向\(t.name)提交搜索词「\($0)」。" } ?? "")
-            + "本轮最多 \(stepLimit) 步。可切换 \(apps)，发送窗口图像、任务及近期记录至 \(connection?.url.host ?? "")。"
-            + (autoRun ? "自动导航、计算、访达搜索及填写空白文稿。风险或不明操作先确认。" : "输入前逐步确认。")
-            + (handsFree || continuousVoice ? "本地持续听写开启。" : "")
+            + "允许 \(connection?.url.host ?? "模型") 查看 \(apps) 的窗口画面、任务和近期操作吗？"
+            + (autoRun ? "最多自动执行 \(stepLimit) 步，风险操作先确认。" : "最多 \(stepLimit) 步，逐步确认。")
         }
         phase = .consent
       } else {
@@ -562,6 +625,7 @@ enum Phase: Equatable {
   }
   func approveShare() {
     guard phase == .consent, let frame = shot else { return }
+    sharedTask = true
     if mode == .pilot, let service = connection {
       let job = Pilot(session: self, service: service, first: frame)
       pilot = job
@@ -641,14 +705,17 @@ enum Phase: Equatable {
         return
       }
       submitted = false
-      if mode == .local { local(goal) } else { inspect() }
+      if mode == .local { local(goal, spoken: spokenInput) } else { inspect() }
     case .guide:
       trail.append("用户已按指引完成第 \(actions + 1) 步")
       store("进行中")
       inspect()
     case .verify: finish(status)
     case .consent: approveShare()
-    case .review: if let pilot { pilot.approve() } else { execute() }
+    case .review:
+      if entry != nil { completeEntry() }
+      else if let pilot { pilot.approve() }
+      else { execute() }
     default: break
     }
   }
