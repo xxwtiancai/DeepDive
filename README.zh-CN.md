@@ -8,10 +8,10 @@
 </div>
 
 <p align="center">
-<a href="https://xxwtiancai.github.io/DeepDive/tasks.html#search"><img width="800" src="docs/assets/research-fbea78439a15.jpg" alt="网页搜索中途改任务 · 35 秒"></a><br>
-<a href="https://xxwtiancai.github.io/DeepDive/tasks.html#search"><strong>▶ 网页搜索中途改任务 · 35 秒</strong></a> · <a href="https://xxwtiancai.github.io/DeepDive/assets/research-fbea78439a15.mp4">MP4</a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#search"><img width="800" src="docs/assets/research-fbea78439a15.jpg" alt="网页搜索中途改任务 · 35 秒"></a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#search"><strong>▶ 网页搜索中途改任务 · 35 秒</strong></a> · <a href="https://xxwtiancai.github.io/DeepDive/assets/research-fbea78439a15.mp4">MP4</a><br>
 DeepSeek Flash 在 Scout 中搜索 GitHub。暂停后，输入新要求并重新授权，DeepDive 只把第二名的仓库名、星数和中文简介写入「文本编辑」。<br><br>
-<a href="https://xxwtiancai.github.io/DeepDive/tasks.html#pdf">跨页核对 PDF</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html#relay">避障取件</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html#expenses">费用明细</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html#courier">订单分拣</a> · <a href="docs/desktop.md#复现桌面演示">复现与实测记录</a>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#pdf">跨页核对 PDF</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#relay">避障取件</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#expenses">费用明细</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#courier">订单分拣</a> · <a href="docs/desktop.md#复现桌面演示">复现与实测记录</a>
 </p>
 
 ## 开始使用

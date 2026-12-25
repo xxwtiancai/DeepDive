@@ -77,7 +77,7 @@ Apple Silicon Mac 安装 uv 后执行 `make voice`，再运行 `make run`。这�
 
 ### 复现桌面演示
 
-[五段任务实录](https://xxwtiancai.github.io/DeepDive/tasks.html#search)可单独选择或连续播放。前三段使用真实 DeepSeek Flash，录制整个桌面，保留授权、操作和复核，只剪短等待时间（含连接重试）。视频时长不能用作运行耗时。录屏范围与模型接收的授权窗口不同。所有写入均使用空白测试文稿。
+[五段任务实录](https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#search)可单独选择或连续播放。前三段使用真实 DeepSeek Flash，录制整个桌面，保留授权、操作和复核，只剪短等待时间（含连接重试）。视频时长不能用作运行耗时。录屏范围与模型接收的授权窗口不同。所有写入均使用空白测试文稿。
 
 #### 网页搜索中途改任务
 
@@ -89,13 +89,13 @@ Apple Silicon Mac 安装 uv 后执行 `make voice`，再运行 `make run`。这�
    ```
 
 3. 授权开始，等到提交搜索后点「暂停」。输入「改成只写搜索结果第二名，分行写仓库名、星数和一句中文简介」。重新授权后，检查它能否沿用当前结果页，且没有写入第一名或第三名。
-4. [实录](https://xxwtiancai.github.io/DeepDive/tasks.html#search)中，录制时的第二名是 `dkhamsing/open-source-ios-apps`，页面显示 54.1k 星。文本编辑仅有这一条记录及其简介，排名和星数以每次运行时的页面为准。中断通过点击和键盘输入完成。
+4. [实录](https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#search)中，录制时的第二名是 `dkhamsing/open-source-ios-apps`，页面显示 54.1k 星。文本编辑仅有这一条记录及其简介，排名和星数以每次运行时的页面为准。中断通过点击和键盘输入完成。
 
 #### 跨页核对与路线规划
 
-- [三页 PDF](https://xxwtiancai.github.io/DeepDive/tasks.html#pdf)　用「预览」打开[活动通知样本](https://xxwtiancai.github.io/DeepDive/assets/Fieldnotes.pdf)，切到单页视图，关闭边栏，回到第一页。添加有空白文稿的「文本编辑」。输入「用右方向键读完三页通知，在文本编辑分行写最终日期、场地、签到和开场时间」。检查是否保留 6 月 14 日，改用溪谷礼堂，按新开场时间 19:15 倒推 19:00 签到。实录中写完又回到前两页复核，共 7 个动作、4 次复核。
-- [避障取件](https://xxwtiancai.github.io/DeepDive/tasks.html#relay)　用 `bash tools/relay/run.sh` 打开本项目的独立键盘测试窗口，输入「用方向键控制小车，避开山峰，先取件再送到终点，走最短路线」。按棋盘自身记录判定。实录走了 6 步，零碰撞，已取件并送达。取件和送达各至少需要 3 步。可用 `bash tools/relay/run.sh --check` 单独验证规则。
-- [订单分拣](https://xxwtiancai.github.io/DeepDive/tasks.html#courier)　早期 Courier 基准只录制测试窗口，由测试程序确认动作。详见[独立评分和干预说明](https://github.com/xxwtiancai/DeepDive/blob/main/docs/courier.md)。
+- [三页 PDF](https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#pdf)　用「预览」打开[活动通知样本](https://xxwtiancai.github.io/DeepDive/assets/Fieldnotes.pdf)，切到单页视图，关闭边栏，回到第一页。添加有空白文稿的「文本编辑」。输入「用右方向键读完三页通知，在文本编辑分行写最终日期、场地、签到和开场时间」。检查是否保留 6 月 14 日，改用溪谷礼堂，按新开场时间 19:15 倒推 19:00 签到。实录中写完又回到前两页复核，共 7 个动作、4 次复核。
+- [避障取件](https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#relay)　用 `bash tools/relay/run.sh` 打开本项目的独立键盘测试窗口，输入「用方向键控制小车，避开山峰，先取件再送到终点，走最短路线」。按棋盘自身记录判定。实录走了 6 步，零碰撞，已取件并送达。取件和送达各至少需要 3 步。可用 `bash tools/relay/run.sh --check` 单独验证规则。
+- [订单分拣](https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#courier)　早期 Courier 基准只录制测试窗口，由测试程序确认动作。详见[独立评分和干预说明](https://github.com/xxwtiancai/DeepDive/blob/main/docs/courier.md)。
 
 #### 失败复盘与上游对照
 
@@ -111,7 +111,7 @@ Apple Silicon Mac 安装 uv 后执行 `make voice`，再运行 `make run`。这�
 
 打开系统计算器，切换到基础模式并归零。在文本编辑中新建空白文稿。回到计算器，展开 DeepDive 并选「连续」，将文本编辑添加为第二个应用。输入「用计算器算6份128元餐费加45元运费，在文本编辑分行写明细和总价」。
 
-[观看桌面实录](https://xxwtiancai.github.io/DeepDive/tasks.html#expenses)。点「授权并开始」后，DeepDive 逐键点击 6 × 128 + 45 和等号，读取 813，切换到文本编辑并写入三行费用明细。写入后读回正文，复核后直接显示结果。演示没有保存文稿。真实 DeepSeek Flash 共响应 5 次，完成 3 个动作和 1 次复核，授权后没有人工干预。视频只剪短了授权前的停顿。
+[观看桌面实录](https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#expenses)。点「授权并开始」后，DeepDive 逐键点击 6 × 128 + 45 和等号，读取 813，切换到文本编辑并写入三行费用明细。写入后读回正文，复核后直接显示结果。演示没有保存文稿。真实 DeepSeek Flash 共响应 5 次，完成 3 个动作和 1 次复核，授权后没有人工干预。视频只剪短了授权前的停顿。
 
 如需临时测试，构建后可运行 `build/DeepDive.app/Contents/MacOS/DeepDive --temporary-deepseek`。在安全输入框填写密钥，仅本次进程的连续模式使用，限官方 DeepSeek Flash，默认关闭本轮历史记录，每轮最多 36 次模型请求。退出应用后不会保留临时密钥。
 

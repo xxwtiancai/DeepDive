@@ -8,10 +8,10 @@
 </div>
 
 <p align="center">
-<a href="https://xxwtiancai.github.io/DeepDive/tasks.html#search"><img width="800" src="docs/assets/research-fbea78439a15.jpg" alt="Change the task mid-search · 0:35"></a><br>
-<a href="https://xxwtiancai.github.io/DeepDive/tasks.html#search"><strong>▶ Change the task mid-search · 0:35</strong></a> · <a href="https://xxwtiancai.github.io/DeepDive/assets/research-fbea78439a15.mp4">MP4</a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#search"><img width="800" src="docs/assets/research-fbea78439a15.jpg" alt="Change the task mid-search · 0:35"></a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#search"><strong>▶ Change the task mid-search · 0:35</strong></a> · <a href="https://xxwtiancai.github.io/DeepDive/assets/research-fbea78439a15.mp4">MP4</a><br>
 DeepSeek Flash searches GitHub in Scout. Pause, type a correction and reauthorize. DeepDive writes only the second result to TextEdit, with its star count and a short Chinese summary.<br><br>
-<a href="https://xxwtiancai.github.io/DeepDive/tasks.html#pdf">Check a three-page PDF</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html#relay">Route a delivery</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html#expenses">Itemize expenses</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html#courier">Sort orders</a> · <a href="docs/desktop.md#复现桌面演示">Reproduction notes</a>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#pdf">Check a three-page PDF</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#relay">Route a delivery</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#expenses">Itemize expenses</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#courier">Sort orders</a> · <a href="docs/desktop.md#复现桌面演示">Reproduction notes</a>
 </p>
 
 ## Run the desktop app

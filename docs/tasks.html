@@ -22,6 +22,8 @@ a:hover,a:focus-visible{color:#fff}
 a:focus-visible,input:focus-visible{outline:2px solid #9ccfff;outline-offset:4px}
 video{display:block;width:100%;aspect-ratio:16/9;background:#10121a;border-radius:clamp(10px,1.5vw,20px);box-shadow:0 16px 62px #0006,0 0 0 1px #ffffff18}
 video:fullscreen{border-radius:0}
+.screen{position:relative}
+#reload{position:absolute;inset:0;margin:auto;width:fit-content;height:fit-content;padding:12px 22px;font:inherit;border:1px solid #ffffff42;border-radius:22px;background:#14161df2;color:white;cursor:pointer}
 .caption{margin:15px 2px 19px;color:#c0c3d0}
 p{margin:0}
 label{gap:7px;color:#adb0be;white-space:nowrap;cursor:pointer;font-size:13px}
@@ -47,9 +49,13 @@ input{margin:0;accent-color:#9bcfff}
 <h1><img width="34" height="34" src="assets/deepdive.png" alt="">DeepDive</h1>
 <nav><a id="download" href="assets/research-fbea78439a15.mp4" download>下载 MP4</a><a href="https://github.com/xxwtiancai/DeepDive">GitHub ↗</a></nav>
 </header>
-<video controls muted playsinline preload="metadata" poster="assets/research-fbea78439a15.jpg" src="assets/research-fbea78439a15.mp4" aria-describedby="summary" aria-label="网页搜索与中途改任务">
+<div class="screen">
+<video controls muted playsinline preload="metadata" poster="assets/research-fbea78439a15.jpg" aria-describedby="summary" aria-label="网页搜索与中途改任务">
 <a href="assets/research-fbea78439a15.mp4">播放桌面实录</a>
 </video>
+<button id="reload" hidden>重新加载视频</button>
+</div>
+<noscript>请选择下方任务直接播放 MP4。</noscript>
 <div class="caption">
 <p id="summary" aria-live="polite">在 GitHub 搜索 SwiftUI，暂停后改为只写第二名，将仓库名、星数和中文简介写入「文本编辑」。</p>
 <label><input type="checkbox" id="chain">连续播放</label>
@@ -71,8 +77,37 @@ const chain = document.querySelector('#chain');
 const autoplay = !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData;
 chain.checked = autoplay;
 clips[0].dataset.info = summary.textContent;
+const reload = document.querySelector('#reload');
 let current = -1;
+let retryTimer, attempts, shouldPlay;
+function start(play, time = 0) {
+  shouldPlay = play;
+  if (time > 0) movie.currentTime = time;
+  if (play) movie.play().catch(() => {});
+}
+// Retry only the current media resource. A task change cancels its pending retry.
+movie.addEventListener('error', () => {
+  if (!movie.error || current < 0) return;
+  clearTimeout(retryTimer);
+  if (attempts >= 2 || movie.error.code === 3) {
+    reload.hidden = false;
+    return;
+  }
+  const time = movie.currentTime;
+  retryTimer = setTimeout(() => {
+    movie.load();
+    start(shouldPlay, time);
+  }, 600 * 2 ** attempts++);
+});
+movie.addEventListener('playing', () => { shouldPlay = true; });
+movie.addEventListener('pause', () => {
+  if (!movie.error && movie.readyState > 0) shouldPlay = false;
+});
+reload.addEventListener('click', () => select(current, true));
 function select(index, play) {
+  clearTimeout(retryTimer);
+  attempts = 0;
+  reload.hidden = true;
   const clip = clips[index];
   if (current !== index) {
     current = index;
@@ -82,15 +117,17 @@ function select(index, play) {
     summary.textContent = clip.dataset.info;
     movie.setAttribute('aria-label', title);
     download.href = clip.dataset.video;
+    download.setAttribute('aria-label', '下载 MP4 · ' + title);
     if (movie.src !== download.href) {
       movie.poster = clip.querySelector('img').src;
       movie.src = download.href;
-      movie.load();
     }
+  } else if (movie.error) {
+    movie.load();
   } else {
     movie.currentTime = 0;
   }
-  if (play) movie.play().catch(() => {});
+  start(play);
 }
 function fromLocation() {
   select(Math.max(0, clips.findIndex(c => c.hash === location.hash)), autoplay);
