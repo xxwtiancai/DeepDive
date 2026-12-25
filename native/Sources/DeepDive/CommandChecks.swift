@@ -1,4 +1,5 @@
 import AppKit
+import FreefallKit
 import LocalAuthentication
 import Security
 
@@ -83,7 +84,8 @@ import Security
   guard case .desktop = try LocalDestination.resolve("桌面", candidates: []),
     case .application(let url) = try LocalDestination.resolve("计算器", candidates: []),
     url.lastPathComponent == "Calculator.app",
-    LocalCommand.clean("帮我输入你好。") == "输入你好。"
+    LocalCommand.clean("帮我输入你好。") == "输入你好。",
+    LocalCommand.clean("帮我，在输入框输入“你好”。") == "输入“你好”。"
   else { throw Issue("local command parsing or alias lookup") }
   if let name = ProcessInfo.processInfo.environment["DEEPDIVE_CHECK_APP"] {
     guard case .application(let url) = try LocalDestination.resolve(name, candidates: []),
@@ -135,6 +137,11 @@ import Security
   guard s.phase == .consent, s.goal == pending, captures == 1, starts == 0 else {
     throw Issue("permission preview changed on ambient input")
   }
+  let unicode = String(repeating: "文", count: 19) + "👩🏽‍💻好"
+  guard let chunks = UnicodeInput.chunks(unicode), chunks.joined() == unicode,
+    chunks.count == 2, chunks.allSatisfy({ $0.utf16.count <= 20 }),
+    UnicodeInput.chunks("文本\r") == nil, UnicodeInput.chunks("文本\n") == nil
+  else { throw Issue("Unicode event boundaries") }
   var values: [String] = []
   s.prepareEntry = { _, value in
     LocalEntry(review: LocalEntry.needsReview(role: kAXTextAreaRole, subrole: "", context: "", text: value)) {
@@ -149,11 +156,21 @@ import Security
   s.start("在文本框里填入「原文。」。", spoken: true)
   try await settle()
   guard values == ["你好", "原文。"] else { throw Issue("quoted punctuation changed") }
+  s.start("打开计算器，在文本编辑输入框输入你好")
+  guard s.phase == .problem, calls == 3, values.count == 2 else { throw Issue("cross-app mismatch") }
+  for input in ["打开文本编辑，在文本编辑输入框输入你好", "在 Text Edit 的输入框里输入你好",
+    "打开文本编辑然后输入“你好”", "帮我打开 TextEdit，并在输入框输入你好"] {
+    let before = values.count
+    s.start(input)
+    try await settle()
+    guard s.phase == .result, values.count == before + 1, values.last == "你好",
+      s.mode == .local, captures == 1 else { throw Issue("named field: " + input + " " + s.status) }
+  }
   s.start("输入“你好”并发送")
   guard s.phase == .problem else { throw Issue("compound entry") }
   s.start("输入 123456789")
   try await settle()
-  guard s.phase == .review, values.count == 2 else { throw Issue("sensitive input not reviewed") }
+  guard s.phase == .review, values.count == 6 else { throw Issue("sensitive input not reviewed") }
   s.stop()
   s.choose(.local)
   s.start("整理资料")
@@ -201,7 +218,7 @@ import Security
   s.start("整理资料")
   guard s.phase == .problem && s.mode == .local else { throw Issue("pilot became sticky") }
   s.endpoint = ""
-  guard windows == 0, captures == 6, calls == 4 else { throw Issue("unexpected side effect") }
+  guard windows == 0, captures == 6, calls == 8 else { throw Issue("unexpected side effect") }
   print("Composer passed: local-only routing, private input, explicit sharing, scoped resume, silent key policy")
 }
 

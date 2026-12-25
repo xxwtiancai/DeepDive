@@ -2,14 +2,22 @@ import AppKit
 
 /// Normalize the command, never the text the user wants typed.
 enum LocalCommand {
-  static func clean(_ text: String) -> String {
+  private static func addressed(_ text: String) -> String {
     var line = text.trimmingCharacters(in: .whitespacesAndNewlines)
     for filler in ["哦，", "嗯，", "好的，"] where line.hasPrefix(filler) {
       line = line.dropFirst(filler.count).trimmingCharacters(in: .whitespacesAndNewlines)
     }
     for prefix in ["麻烦", "请", "你", "帮我", "给我"] where line.hasPrefix(prefix) {
       line = line.dropFirst(prefix.count).trimmingCharacters(in: .whitespacesAndNewlines)
+      if line.first == "，" || line.first == "," {
+        line = line.dropFirst().trimmingCharacters(in: .whitespacesAndNewlines)
+      }
     }
+    return line
+  }
+
+  static func clean(_ text: String) -> String {
+    var line = addressed(text)
     // Only match a complete instruction addressed to the current field.
     // Never treat a named destination (e.g. a different app) as the focus.
     if let range = line.range(
@@ -22,6 +30,44 @@ enum LocalCommand {
     let endings = CharacterSet(charactersIn: "。，！？!?.,").union(.whitespacesAndNewlines)
     while let last = line.unicodeScalars.last, endings.contains(last) { line.removeLast() }
     return line
+  }
+
+  /// Match only an application switch followed by a single field edit.
+  /// Keep application names separate until both resolve to the same destination.
+  struct Entry {
+    let open: String?
+    let destination: String?
+    let command: String
+  }
+
+  static func entry(_ raw: String) -> Entry? {
+    let line = addressed(raw)
+    let command = clean(raw)
+    if command.hasPrefix("输入") {
+      return Entry(open: nil, destination: nil, command: command)
+    }
+    let app = #"([^，,。；;！？!?\n]{1,100}?)"#
+    let open = #"(?:(?:打开|切换到)(?:一下)?\s*"# + app
+      + #"\s*(?:[，,。；;]\s*(?:然后|接着|再|并且|并)?|然后|接着|并且|再|并|后|\s+)[，, ]*)?"#
+    let field = #"(?:输入框|文本框|聊天框|对话框|消息框|编辑框)"#
+    let inApp = #"(?:(?:在|往|向)\s*"# + app
+      + #"\s*(?:的|里|中|内)?\s*"# + field + #"(?:里|中|内)?|(?:在|往|向)\s*"# + app
+      + #"\s*(?:里|中|内)|(?:在|往|向)?(?:当前|这个)?"# + field + #"(?:里|中|内)?)?"#
+    let pattern = "^" + open + inApp
+      + #"[，, ]*(?:请|帮我|给我|麻烦|你)*(?:输入|填入|键入|写入|打出)"#
+    guard let match = try? NSRegularExpression(pattern: pattern).firstMatch(
+      in: line, range: NSRange(line.startIndex..., in: line)),
+      let prefix = Range(match.range, in: line) else { return nil }
+    func name(_ index: Int) -> String? {
+      guard let range = Range(match.range(at: index), in: line) else { return nil }
+      let value = line[range].trimmingCharacters(in:
+        CharacterSet(charactersIn: "「」“”\"'").union(.whitespacesAndNewlines))
+      return value.isEmpty ? nil : value
+    }
+    let opened = name(1)
+    let named = name(2) ?? name(3)
+    guard opened != nil || named != nil else { return nil }
+    return Entry(open: opened, destination: named, command: "输入" + line[prefix.upperBound...])
   }
 
   static func literal(_ command: String, spoken: Bool) throws -> String {
@@ -96,7 +142,7 @@ enum LocalCommand {
   }
 }
 
-enum LocalDestination {
+enum LocalDestination: Equatable {
   case running(Target)
   case application(URL)
   case desktop(URL)

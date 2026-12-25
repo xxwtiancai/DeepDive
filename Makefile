@@ -9,7 +9,7 @@ install:
 	bash tools/app.sh --install
 
 run demo: app
-	open "$(realpath build/DeepDive.app)"
+	open "$$(bash tools/app.sh --path)"
 
 build:
 	swift build --package-path native
@@ -21,7 +21,7 @@ test:
 .PHONY: permissions
 permissions:
 	@set -eu; result=$$(mktemp); trap 'unlink "$$result"' EXIT; \
-	/usr/bin/open -ngjW --stdout "$$result" build/DeepDive.app --args --check --app-permissions; \
+	/usr/bin/open -ngjW --stdout "$$result" "$$(bash tools/app.sh --path)" --args --check --app-permissions; \
 	grep -v '^DeepDive checks passed' "$$result"; grep -q '^DeepDive checks passed' "$$result"
 
 .PHONY: test-composer test-signing
@@ -81,4 +81,4 @@ test-courier: build
 # Opt-in paid run. No model credentials in the command line or environment.
 SEED ?= 621
 live-courier: app
-	build/DeepDive.app/Contents/MacOS/DeepDive --check --live-courier "$(SEED)" --ask-key
+	"$$(bash tools/app.sh --path)/Contents/MacOS/DeepDive" --check --live-courier "$(SEED)" --ask-key

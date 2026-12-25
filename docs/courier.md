@@ -14,7 +14,7 @@
 
 - `make test-courier` 检查评分器、漏项、错误选择、多余点击和 Vision 文字定位。会读取自己的测试窗口，无需密钥，也不执行点击。
 - `make live-courier SEED=621` 会构建应用、弹出临时密钥输入框，确认后产生真实的 DeepSeek Flash 费用。密钥不写入命令行或文件。更换整数种子可改变姓名、商品、收件次序和按钮位置。
-- 已配置钥匙串的本机构建也可直接运行 `build/DeepDive.app/Contents/MacOS/DeepDive --check --live-courier 621`。重新签名可能触发 macOS 钥匙串授权。
+- 已配置钥匙串的本机构建也可直接运行 `"$(bash tools/app.sh --path)/Contents/MacOS/DeepDive" --check --live-courier 621`。重新签名可能触发 macOS 钥匙串授权。
 
 真实测试需要录屏和辅助功能权限。测试会移动鼠标，请保持窗口在前台。可在终端按 Ctrl+C 终止。此入口使用独立测试会话，不写入日常历史。测试工具只批准自身窗口内落在任意候选按钮上的单击。它不判断哪个选项正确。正式应用的授权流程保持独立。
 
@@ -25,7 +25,7 @@ macOS 15 或以上可在构建后执行下列命令。每次选择一个新文�
 ```sh
 make app
 mkdir -p runs
-build/DeepDive.app/Contents/MacOS/DeepDive --check --live-courier 9173 --ask-key --record-courier runs/courier-run.mp4
+"$(bash tools/app.sh --path)/Contents/MacOS/DeepDive" --check --live-courier 9173 --ask-key --record-courier runs/courier-run.mp4
 ```
 
 录制范围限定到本进程的测试窗口，不含密钥输入框、其他应用、系统声音和麦克风。默认不录制。输出的 MP4 是原始窗口画面，旁边的 `.mp4.json` 保存点击次数、按钮文字、复核次数、最终分数及相对时间，便于另行制作进度栏。两份文件都只存本机。

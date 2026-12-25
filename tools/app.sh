@@ -5,6 +5,9 @@ mkdir -p build
 local_app="$PWD/build/DeepDive.app"
 installed=/Applications/DeepDive.app
 target="$local_app"
+# Keep the install choice without publishing a second .app to Launch Services.
+marker="$PWD/build/.installed"
+if [[ -f "$marker" && -d "$installed" ]]; then target="$installed"; fi
 if [[ -L "$local_app" ]]; then
   if [[ "$(readlink "$local_app")" != "$installed" ]]; then
     echo "Unexpected link at $local_app, refusing to replace it." >&2
@@ -13,6 +16,7 @@ if [[ -L "$local_app" ]]; then
   target="$installed"
 fi
 if [[ "${1:-}" == --install ]]; then target="$installed"; fi
+if [[ "${1:-}" == --path ]]; then echo "$target"; exit 0; fi
 if [[ -L "$target" || ! -w "$(dirname "$target")" ]]; then
   echo "Cannot install safely at $target." >&2
   exit 1
@@ -35,7 +39,7 @@ trap cleanup EXIT
 mkdir -p "$app/Contents/"{MacOS,Resources}
 cp native/Resources/Info.plist "$app/Contents/"
 cp native/.build/release/DeepDive "$app/Contents/MacOS/DeepDive"
-"$app/Contents/MacOS/DeepDive" --icon "$stage/DeepDive.iconset"
+native/.build/release/DeepDive --icon "$stage/DeepDive.iconset"
 iconutil -c icns "$stage/DeepDive.iconset" -o "$app/Contents/Resources/DeepDive.icns"
 mkdir -p "$app/Contents/Resources/engine"
 rsync -a --exclude=__pycache__ engine/ "$app/Contents/Resources/engine/"
@@ -58,8 +62,14 @@ if [[ ! -e "$target" || "$target" != "$installed" || "$(digest "$app")" != "$(di
   if [[ -e "$target" ]]; then mv "$target" "$stage/previous.app"; fi
   mv "$app" "$target"
 fi
-if [[ "$target" == "$installed" && ! -L "$local_app" ]]; then
-  if [[ -e "$local_app" ]]; then mv "$local_app" "$stage/local.app"; fi
-  ln -s "$target" "$local_app"
+if [[ "$target" == "$installed" ]]; then
+  touch "$marker"
+  if [[ -L "$local_app" ]]; then
+    unlink "$local_app"
+  elif [[ -e "$local_app" ]]; then
+    mv "$local_app" "$stage/local.app"
+  fi
+else
+  rm -f "$marker"
 fi
 echo "$target"

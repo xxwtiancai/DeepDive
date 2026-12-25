@@ -251,7 +251,7 @@ enum Phase: Equatable {
       if uncertain || (!draft.isEmpty && !(phase == .problem && draft == goal)) {
         draft += text
       } else if continuousVoice || correction || (handsFree && live) {
-        if LocalCommand.clean(text).hasPrefix("输入"), spokenTarget != target {
+        if LocalCommand.entry(text) != nil, spokenTarget != target {
           if live { pause() } else { phase = .problem }
           status = "听写期间切换了应用，未填写。请在目标输入框中重试。"
           return
@@ -443,10 +443,11 @@ enum Phase: Equatable {
       return
     }
     let command = LocalCommand.clean(line)
+    let inputRequest = LocalCommand.entry(line)
     // A pending sharing prompt has not started a job. A fresh local command
     // may replace it, but must never become part of that model's context.
     let pending = !sharedTask && actions == 0 && pilot == nil && [.consent, .paused].contains(phase)
-    let useLocal = (mode == .pilot || mode == .act) && LocalCommand.direct(command)
+    let useLocal = (mode == .pilot || mode == .act) && (inputRequest != nil || LocalCommand.direct(command))
       && (!live || pending)
     // Ambient speech is neither approval nor a revision of an unstarted job.
     if spoken && phase == .consent && !useLocal { return }
@@ -462,7 +463,7 @@ enum Phase: Equatable {
     resetTask(keepMicrophone: continuousVoice || (revise && listening && handsFree))
     if useLocal { choose(.local) }
     sharedTask = revise && wasShared
-    directInput = mode == .local && command.hasPrefix("输入")
+    directInput = mode == .local && inputRequest != nil
     spokenInput = directInput && spoken
     if mode == .pilot {
       additional = apps
@@ -570,6 +571,10 @@ enum Phase: Equatable {
       watching = true
       return
     }
+    if let request = LocalCommand.entry(raw) {
+      enterText(request, spoken: spoken)
+      return
+    }
     if let name = LocalCommand.singleApp(line) {
       openApp(name)
       return
@@ -594,24 +599,6 @@ enum Phase: Equatable {
           point(box)
         }
       }
-    } else if line.hasPrefix("输入") {
-      guard let target else { fail("请先选择含有输入框的应用。"); return }
-      do {
-        let value = try LocalCommand.literal(line, spoken: spoken)
-        schedule("正在检查 \(target.name) 的输入框…") { [self] in
-          try Task.checkCancellation()
-          let prepared = try await prepareEntry(target, value)
-          try Task.checkCancellation()
-          entry = prepared
-          if prepared.review || !autoRun {
-            decision = Decision(action: "fill", text: value)
-            status = "请核对要填入 \(target.name) 的内容。只填写，不按回车。"
-            phase = .review
-          } else {
-            completeEntry()
-          }
-        }
-      } catch { fail(error.localizedDescription) }
     } else if ["向上滚动", "向下滚动"].contains(line) {
       inspect { [self] frame in
         present(Decision(action: line.contains("上") ? "up" : "down", message: line), frame)
@@ -628,21 +615,73 @@ enum Phase: Equatable {
     }
   }
 
+  private func enterText(_ request: LocalCommand.Entry, spoken: Bool) {
+    do {
+      let value = try LocalCommand.literal(request.command, spoken: spoken)
+      let destination: LocalDestination?
+      if let name = request.open ?? request.destination {
+        let apps = candidates
+        let resolved = try LocalDestination.resolve(name, candidates: apps)
+        if let other = request.destination, request.open != nil,
+          try LocalDestination.resolve(other, candidates: apps) != resolved {
+          throw Issue("打开和填写的应用不一致，未操作。")
+        }
+        if case .desktop = resolved { throw Issue("请指定要填写的应用。") }
+        destination = resolved
+      } else {
+        destination = nil
+      }
+      let initial = target
+      schedule("正在定位输入框…") { [self] in
+        try Task.checkCancellation()
+        canvas.panel?.resignKey()
+        var selected = initial
+        if let destination {
+          selected = try await launch(destination)
+          try Task.checkCancellation()
+        }
+        guard let app = selected else { throw Issue("请先选择含有输入框的应用。") }
+        target = app
+        status = "正在检查 \(app.name) 的输入框…"
+        let prepared = try await prepareEntry(app, value)
+        try Task.checkCancellation()
+        entry = prepared
+        if prepared.review || !autoRun {
+          decision = Decision(action: "fill", text: value)
+          status = "请核对要填入 \(app.name) 的内容。只填写，不按回车。"
+          phase = .review
+        } else {
+          completeEntry()
+        }
+      }
+    } catch { fail(error.localizedDescription) }
+  }
+
   private func completeEntry() {
     guard let prepared = entry else { return }
     entry = nil
     decision = nil
-    do {
-      try prepared.write()
-      trail.append("填入文本")
-      finish("已填入 \(target?.name ?? "输入框")，未发送。")
-    } catch let error as UnverifiedEntry {
+    canvas.panel?.resignKey()
+    schedule("正在填写并核对…") { [self] in
+      try Task.checkCancellation()
       uncertain = true
-      status = error.localizedDescription
-      phase = .paused
-      store("需核对")
-    } catch {
-      fail(error.localizedDescription)
+      do {
+        try await prepared.write()
+        try Task.checkCancellation()
+        uncertain = false
+        trail.append("填入文本")
+        finish("已填入 \(target?.name ?? "输入框")，未发送。")
+      } catch {
+        guard !Task.isCancelled else { return }
+        if error is UnverifiedEntry {
+          status = error.localizedDescription
+          phase = .paused
+          store("需核对")
+        } else {
+          uncertain = false
+          fail(error.localizedDescription)
+        }
+      }
     }
   }
 

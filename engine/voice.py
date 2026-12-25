@@ -3,6 +3,7 @@
 import base64
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -35,8 +36,26 @@ def load():
     return load_model(MODEL)
 
 
-def decode(model, waveform):
-    return model.result().generate(waveform, language="Chinese", max_tokens=384).text.strip()
+def application_hotwords():
+    """Teach the offline recognizer both spellings of initial + word app names."""
+    words = set()
+    for root in (Path("/Applications"), Path.home() / "Applications"):
+        try:
+            for path in root.glob("*.app"):
+                name = path.stem
+                if re.fullmatch(r"[A-Z][A-Z][a-z][A-Za-z0-9]{0,28}", name):
+                    words.update((name, name[0] + " " + name[1:]))
+        except OSError:
+            continue
+    return sorted(words)[:32]
+
+
+def decode(model, waveform, vocabulary):
+    return (
+        model.result()
+        .generate(waveform, language="Chinese", max_tokens=384, hotwords=vocabulary or None)
+        .text.strip()
+    )
 
 
 def detector():
@@ -106,6 +125,7 @@ def main():
     if not (MODEL / "model.safetensors").is_file():
         raise FileNotFoundError("model")
     with ThreadPoolExecutor(max_workers=1) as pool:
+        vocabulary = application_hotwords()
         model = pool.submit(load)
         if "--check" in sys.argv:
             model.result()
@@ -118,7 +138,7 @@ def main():
         # for the next speech_start. A single MLX worker preserves final order.
         def transcribe(audio):
             started = time.monotonic()
-            text = decode(model, audio) if audio is not None else ""
+            text = decode(model, audio, vocabulary) if audio is not None else ""
             send("transcript", text=text, elapsed_ms=round(1000 * (time.monotonic() - started)))
 
         def complete(job):

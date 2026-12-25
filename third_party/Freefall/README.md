@@ -29,3 +29,5 @@ DeepDive uses its existing scoped input dispatcher and risk review. It does not 
 * `worker.Bridge.fresh` adapts the app and post-action checks in `brain/loop.py`. Authorization uses exact window identity, with no fuzzy match or Finder fallback. Only a verified app selection or positive change enters the recent action list. A change alone does not prove task completion.
 
 The canvas prompt adapts `DRAW_IN_APP` from `src/freefall/brain/prompt.py` to MiniSkydive's single-line stroke grammar. DeepDive does not hold physical mouse buttons across model turns.
+
+`native/Sources/FreefallKit/UnicodeInput.swift` adapts the Unicode typing path in `src/freefall/act/events.py` and `act/quartz.py`. It splits at grapheme boundaries within 20 UTF-16 units and posts paired events to a single process. DeepDive rechecks the focused editor and reads each prefix before continuing.

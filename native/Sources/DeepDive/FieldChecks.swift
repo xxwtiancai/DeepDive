@@ -52,7 +52,7 @@
       var focused = field
       let pending = try LocalEntry.bind(Target(running), "不会写入") { focused }
       focused = app
-      guard (try? pending.write()) == nil, field.value == "" else {
+      guard (try? await pending.write()) == nil, field.value == "" else {
         throw Issue("Changed focus accepted")
       }
       if let sample {

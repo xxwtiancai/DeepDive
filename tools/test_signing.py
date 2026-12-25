@@ -18,7 +18,7 @@ def signature(app):
 
 
 def main():
-    original = Path("build/DeepDive.app")
+    original = Path(output("bash", "tools/app.sh", "--path").strip())
     requirement, digest = signature(original)
     if "certificate leaf" not in requirement or "cdhash" in requirement:
         raise RuntimeError("Test requires the local development signing identity")
