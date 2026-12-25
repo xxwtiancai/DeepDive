@@ -1,0 +1,15 @@
+{
+  "rubrics": 366,
+  "actions": 2063,
+  "clicks": 1201,
+  "named_clicks": 901,
+  "drags": 49,
+  "named_drags": 13,
+  "typing": 228,
+  "typing_with_value": 211,
+  "pairs": 64,
+  "multi_app": 26,
+  "median_actions": 22.0,
+  "with_unnamed_click": 50,
+  "with_repeat_candidate": 4
+}

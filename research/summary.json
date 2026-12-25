@@ -1,0 +1,63 @@
+{
+  "osworker_tasks": 100,
+  "demos": 33,
+  "steps_per_demo": {
+    "min": 44,
+    "median": 128,
+    "max": 199,
+    "total": 3989
+  },
+  "subtasks_per_demo": {
+    "min": 3,
+    "median": 6,
+    "max": 14,
+    "total": 212
+  },
+  "steps_per_subtask": {
+    "min": 1,
+    "median": 11.0,
+    "max": 114,
+    "total": 3989
+  },
+  "subtasks_over_40": 28,
+  "completion_criteria": 212,
+  "macosworld_files": 231,
+  "macosworld_distinct_ids": 231,
+  "macosworld_categories": {
+    "advanced": 30,
+    "file_management": 29,
+    "media": 12,
+    "multi_apps": 29,
+    "productivity": 35,
+    "safety": 29,
+    "sys_and_interface": 29,
+    "sys_apps": 38
+  },
+  "driver_probe": {
+    "parsed": 33,
+    "key_steps": 3989,
+    "meeting_task": {
+      "normal_wait": {
+        "before": 0,
+        "after": 0,
+        "returned": [
+          "WAIT"
+        ]
+      },
+      "early_done": {
+        "before": 0,
+        "after": 1,
+        "returned": [
+          "WAIT"
+        ]
+      },
+      "completion_without_evidence": {
+        "before": 0,
+        "after": 1,
+        "returned": [
+          "WAIT"
+        ]
+      }
+    }
+  }
+}

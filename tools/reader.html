@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeepDive · macOS 长程计算机操作方案</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fafaf7,#141918);--ink:light-dark(#192e2c,#ebf0eb);--muted:light-dark(#516761,#b1c2bd);--paper:light-dark(white,#1a2220);--line:light-dark(#d8e0da,#3a4845);--accent:light-dark(#006859,#6edac6);--wash:light-dark(#e9f4ee,#1a3530);--orange:light-dark(#935129,#efb083)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.24em;overflow-wrap:anywhere}a:hover{text-decoration:underline}p{margin:.95em 0}strong,b{font-weight:650}body>div{display:grid;max-width:1280px;grid-template-columns:224px minmax(0,1fr);gap:clamp(38px,6vw,104px);margin:0 auto;padding:0 4vw}nav{position:sticky;top:0;align-self:start;padding:48px 0 24px;max-height:100vh;overflow:auto}nav strong{display:block;letter-spacing:-1px;font-size:25px;line-height:1.2}nav small{display:block;margin:4px 0 28px;color:var(--muted)}nav a{display:flex;gap:16px;text-decoration:none;color:var(--muted);border-left:2px solid var(--line);padding:7px 15px;font-size:14px}nav span,em,header small{font:500 12px/2.1 ui-monospace,monospace;letter-spacing:.04em}nav a.active{color:var(--accent);border-color:var(--accent);font-weight:650;background:var(--wash)}main{min-width:0;padding:46px 0 108px}header{border-top:3px solid var(--ink);padding-top:20px}header small{color:var(--accent);display:block}h1{letter-spacing:-.055em;font-size:clamp(46px,6.6vw,84px);line-height:1;margin:32px 0 12px}header h2{font-size:22px;font-weight:500;color:var(--muted);margin:0 0 34px}header p:first-of-type{font-size:19px}section{border-top:1px solid var(--line);margin-top:52px;padding-top:34px;scroll-margin-top:12px}h2,h3{line-height:1.42;letter-spacing:-.025em}h2{font-size:clamp(23px,2.3vw,31px);margin:0 0 22px}h3{font-size:20px;margin:32px 0 14px}em{color:var(--orange);margin-right:16px;font-size:16px}li{margin-bottom:10px}ol,ul{padding-left:1.5em}li::marker{color:var(--accent);font-weight:bold}.grid{overflow-x:auto;margin:18px 0 24px}table{border-collapse:collapse;font-size:14px;line-height:1.68;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:12px 13px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}th{background:var(--wash);color:var(--accent);font-weight:600}td:first-child{font-weight:550;min-width:105px}tr:hover td{background:var(--paper)}code,pre{font:13px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}code{color:var(--accent)}pre{white-space:pre-wrap;padding:18px 20px;background:var(--paper);border:1px solid var(--line);border-radius:8px}pre code{color:var(--ink)}.flow,form{padding:24px;background:var(--wash);margin:20px 0;border-radius:12px}.flow{text-align:center}.flow div{padding:11px;background:var(--paper);border-radius:6px;position:relative}.flow>div{margin:0 auto 25px;width:70%}.flow>div:not(:last-child):after{content:'↓';position:absolute;bottom:-27px;left:49%;color:var(--accent)}.flow>div:last-child{margin-bottom:0}.flow aside{display:grid;grid-template-columns:1fr 1fr;gap:14px}.flow span,figcaption{display:block;font-size:14px;color:var(--muted)}figcaption{margin-top:12px}details{padding:12px 0;border-top:1px solid var(--line);scroll-margin-top:14px}summary{color:var(--accent);font-weight:600;overflow-wrap:anywhere;cursor:pointer}details[open]>summary{margin-bottom:16px}details h2{font-size:22px;margin:30px 0 16px}.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:12px 0;font-size:14px}input{color:var(--ink);background:var(--paper);font:inherit;font-size:16px;display:block;margin-top:6px;width:100%;border:1px solid var(--line);padding:9px;border-radius:5px}form h3{margin:0 0 16px}.result strong{display:block;font-size:25px;color:var(--accent);font-variant-numeric:tabular-nums}form small{color:var(--muted)}
+@media(max-width:940px){body>div{display:block;padding:0 5vw}nav{position:static;padding:20px 0 0;display:grid;grid-template-columns:1fr 1fr}nav strong,nav small{display:none}nav a{font-size:13px;gap:9px;padding:4px 10px}main{padding-top:24px}}
+@media(max-width:650px){.controls,.flow aside{grid-template-columns:1fr}.flow>div{width:100%}.grid table{min-width:510px}.grid{border-right:1px solid var(--line)}.flow,form{padding:16px}h2 em{display:block}body{font-size:15px}.controls{gap:8px}.result>div{display:flex;align-items:center;justify-content:space-between}.result strong{font-size:20px}}
+@media print{nav{display:none}body>div{display:block;padding:0}body{font-size:11pt}main{padding:0}section{margin-top:18px}tr,figure,form,h3,h2{break-inside:avoid}h3,h2{break-after:avoid}.grid{overflow:visible}td,th{font-size:9pt;padding:6px}}
+</style>
+</head>
+<body>
+<div>
+<nav aria-label="章节"><strong>DeepDive</strong><small>方案评审　/　v2.0</small>{{NAV}}</nav>
+<main>
+<header><small>DESIGN REVIEW　/　2026.12.25</small><h1>DeepDive</h1><h2>macOS 长程计算机操作方案</h2>{{INTRO}}</header>
+{{MAIN}}
+</main></div>
+<script>
+const form=document.getElementById("budget")
+function calculate(){
+  const v=id=>document.getElementById(id).valueAsNumber
+  const unit=.0336*v("plans")+.00864*v("calls")
+  const display=(id,n)=>document.getElementById(id).textContent=form.checkValidity()&&Number.isFinite(n)?"¥"+n.toFixed(2):"—"
+  display("attempt",unit)
+  display("won",unit*100/v("success"))
+  display("many",360*unit)
+}
+form.addEventListener("input",calculate)
+calculate()
+function expand(){
+  const target=document.getElementById(location.hash.slice(1))
+  if(target&&target.tagName==="DETAILS"){
+    target.open=true
+    target.scrollIntoView()
+  }
+}
+window.addEventListener("hashchange",expand)
+document.addEventListener("click",e=>{if(e.target.closest("a")?.hash===location.hash)setTimeout(expand,0)})
+expand()
+const nav=[...document.querySelectorAll("nav a")]
+const parts=[...document.querySelectorAll("section")]
+function sync(){
+  const id=parts.filter(p=>p.getBoundingClientRect().top<135).at(-1)?.id||"s01"
+  nav.forEach(n=>n.classList.toggle("active",n.hash==="#"+id))
+}
+window.addEventListener("scroll",sync,{passive:true})
+sync()
+</script>
+</body></html>

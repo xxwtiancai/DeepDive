@@ -1,0 +1,1603 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeepDive · macOS 长程计算机操作方案</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fafaf7,#141918);--ink:light-dark(#192e2c,#ebf0eb);--muted:light-dark(#516761,#b1c2bd);--paper:light-dark(white,#1a2220);--line:light-dark(#d8e0da,#3a4845);--accent:light-dark(#006859,#6edac6);--wash:light-dark(#e9f4ee,#1a3530);--orange:light-dark(#935129,#efb083)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.24em;overflow-wrap:anywhere}a:hover{text-decoration:underline}p{margin:.95em 0}strong,b{font-weight:650}body>div{display:grid;max-width:1280px;grid-template-columns:224px minmax(0,1fr);gap:clamp(38px,6vw,104px);margin:0 auto;padding:0 4vw}nav{position:sticky;top:0;align-self:start;padding:48px 0 24px;max-height:100vh;overflow:auto}nav strong{display:block;letter-spacing:-1px;font-size:25px;line-height:1.2}nav small{display:block;margin:4px 0 28px;color:var(--muted)}nav a{display:flex;gap:16px;text-decoration:none;color:var(--muted);border-left:2px solid var(--line);padding:7px 15px;font-size:14px}nav span,em,header small{font:500 12px/2.1 ui-monospace,monospace;letter-spacing:.04em}nav a.active{color:var(--accent);border-color:var(--accent);font-weight:650;background:var(--wash)}main{min-width:0;padding:46px 0 108px}header{border-top:3px solid var(--ink);padding-top:20px}header small{color:var(--accent);display:block}h1{letter-spacing:-.055em;font-size:clamp(46px,6.6vw,84px);line-height:1;margin:32px 0 12px}header h2{font-size:22px;font-weight:500;color:var(--muted);margin:0 0 34px}header p:first-of-type{font-size:19px}section{border-top:1px solid var(--line);margin-top:52px;padding-top:34px;scroll-margin-top:12px}h2,h3{line-height:1.42;letter-spacing:-.025em}h2{font-size:clamp(23px,2.3vw,31px);margin:0 0 22px}h3{font-size:20px;margin:32px 0 14px}em{color:var(--orange);margin-right:16px;font-size:16px}li{margin-bottom:10px}ol,ul{padding-left:1.5em}li::marker{color:var(--accent);font-weight:bold}.grid{overflow-x:auto;margin:18px 0 24px}table{border-collapse:collapse;font-size:14px;line-height:1.68;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:12px 13px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}th{background:var(--wash);color:var(--accent);font-weight:600}td:first-child{font-weight:550;min-width:105px}tr:hover td{background:var(--paper)}code,pre{font:13px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}code{color:var(--accent)}pre{white-space:pre-wrap;padding:18px 20px;background:var(--paper);border:1px solid var(--line);border-radius:8px}pre code{color:var(--ink)}.flow,form{padding:24px;background:var(--wash);margin:20px 0;border-radius:12px}.flow{text-align:center}.flow div{padding:11px;background:var(--paper);border-radius:6px;position:relative}.flow>div{margin:0 auto 25px;width:70%}.flow>div:not(:last-child):after{content:'↓';position:absolute;bottom:-27px;left:49%;color:var(--accent)}.flow>div:last-child{margin-bottom:0}.flow aside{display:grid;grid-template-columns:1fr 1fr;gap:14px}.flow span,figcaption{display:block;font-size:14px;color:var(--muted)}figcaption{margin-top:12px}details{padding:12px 0;border-top:1px solid var(--line);scroll-margin-top:14px}summary{color:var(--accent);font-weight:600;overflow-wrap:anywhere;cursor:pointer}details[open]>summary{margin-bottom:16px}details h2{font-size:22px;margin:30px 0 16px}.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:12px 0;font-size:14px}input{color:var(--ink);background:var(--paper);font:inherit;font-size:16px;display:block;margin-top:6px;width:100%;border:1px solid var(--line);padding:9px;border-radius:5px}form h3{margin:0 0 16px}.result strong{display:block;font-size:25px;color:var(--accent);font-variant-numeric:tabular-nums}form small{color:var(--muted)}
+@media(max-width:940px){body>div{display:block;padding:0 5vw}nav{position:static;padding:20px 0 0;display:grid;grid-template-columns:1fr 1fr}nav strong,nav small{display:none}nav a{font-size:13px;gap:9px;padding:4px 10px}main{padding-top:24px}}
+@media(max-width:650px){.controls,.flow aside{grid-template-columns:1fr}.flow>div{width:100%}.grid table{min-width:510px}.grid{border-right:1px solid var(--line)}.flow,form{padding:16px}h2 em{display:block}body{font-size:15px}.controls{gap:8px}.result>div{display:flex;align-items:center;justify-content:space-between}.result strong{font-size:20px}}
+@media print{nav{display:none}body>div{display:block;padding:0}body{font-size:11pt}main{padding:0}section{margin-top:18px}tr,figure,form,h3,h2{break-inside:avoid}h3,h2{break-after:avoid}.grid{overflow:visible}td,th{font-size:9pt;padding:6px}}
+</style>
+</head>
+<body>
+<div>
+<nav aria-label="章节"><strong>DeepDive</strong><small>方案评审　/　v2.0</small><a href="#s01"><span>01</span>长程任务目标</a><a href="#s02"><span>02</span>研究证据</a><a href="#s03"><span>03</span>运行时架构</a><a href="#s04"><span>04</span>规划与记忆</a><a href="#s05"><span>05</span>实时交互</a><a href="#s06"><span>06</span>核验与恢复</a><a href="#s07"><span>07</span>模型与预算</a><a href="#s08"><span>08</span>评测与门槛</a><a href="#s09"><span>09</span>实施计划</a><a href="#s10"><span>10</span>技术附录</a></nav>
+<main>
+<header><small>DESIGN REVIEW　/　2026.12.25</small><h1>DeepDive</h1><h2>macOS 长程计算机操作方案</h2><p><strong>用户给一个目标，DeepDive 自己查清现场、制定计划、跨应用操作、核对交付，并在中断后接着做。</strong> 首版最重要的指标是陌生长任务在没有人工代做时的严格成功率。一次示范学习和流程回放留到第二阶段。把录制器、示范数据、工作流库全部移除，第一阶段仍须独立运行。</p>
+<p><strong>M0.1 实现进度。</strong> 现已用本地小模型在两扇自有 AppKit 窗口完成首批诊断。逐行策略 0/6，结构化策略 4/6，两个 DONE 目标因模型条件与原指令冲突而停止。90 行 TODO 任务调用模型 3 次、执行 132 次控件动作。详见<a href="#source-m0-jsonl">配对结果</a>。这些实验使用合成数据，未接入第三方应用。以下架构与里程碑描述研发目标。</p>
+<p><strong>可行性判断。</strong> 可以用现有多模态模型和 macOS 原生接口开发受限原型，无需自行训练大模型。最难的是判断源数据是否已经读全、跨应用关联是否正确、写入结果能否核实。若界面没有提供足够证据，系统只能交付部分结果并说明缺口。已经测过浏览器执行层的一部分故障和本机图像链路，还没有模型自主操作 Mac 完成长任务的成绩。下一笔投入应先打通从一句目标到可验收结果的最短路径，所有后续优化都与这条基线比较。</p></header>
+<section id="s01"><h2><em>01</em>怎样才算完成长任务</h2><p><strong>首个主场景：跨应用收尾一个迭代。</strong> 参考 <a href="https://github.com/Tencent/UI-Mate/blob/5eadd5fe95eb9d78bb221fefee25dc2deec58d9a/osworker_bench/evaluation_examples/OSWorker/examples/pm/pm_sprint_closeout_002__long.json">OSWorkerBench 的项目收尾任务</a>。在隔离站点，用户只要求根据站会讨论处理未完成事项，更新看板和报表，最后在指定频道汇总。代理必须自行发现当前迭代、匹配讨论与工单、识别未决项、核对收尾条件。测试者不给点击路径、对象清单、完成答案或示范。</p>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>在哪一步</th>
+<th>代理应该自行解决</th>
+<th>怎样证明做对了</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>确定范围</td>
+<td>选对账号、项目、当前迭代，遍历分页和折叠项</td>
+<td>保存列表边界、工单 ID 和初始状态。说不清是否读全时不宣告完成</td>
+</tr>
+<tr>
+<td>跨应用查证</td>
+<td>从 Discord 找到对应工单的最新明确决定，辨认改口、引用和同名项</td>
+<td>每条决定有来源及适用对象。有冲突的单列，先做不受影响的只读工作</td>
+</tr>
+<tr>
+<td>修改与排序</td>
+<td>依据决定调整 Jira，按优先级更新 Asana，维护 Google Sheets</td>
+<td>重新打开对象读回状态，保留不应改动的对象。关闭迭代前核对未决清单</td>
+</tr>
+<tr>
+<td>最终交付</td>
+<td>由实际状态生成摘要，按当前授权提交</td>
+<td>独立比对工单全集、报表行、看板状态及消息，给用户可检查的结果链接和例外</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>第二条主线是 Mac 原生交付。</strong> 以 <a href="https://github.com/showlab/macosworld/blob/e2ca8334b3765537e5c1c428ce57990248a1bb5f/tasks/multi_apps/4e6b97d1-1a53-a281-e346-032ace785757.json">Numbers 导出 CSV 并交给 Keynote</a>为起点，派生加入同名旧文件、错位窗口、格式异常、源表变更和重新打开后核验。只有导出正确、目标演示文稿保存且内容一致才算成功。短题是执行能力诊断，不能充当百步成功率。</p>
+<p>长程复杂度分开记录四项：实际输入次数、模型决策轮次、依赖深度与墙钟时长。跨源决策、不可逆边界、运行中变化都要覆盖。重复点一百次不能单独证明长程能力。</p></section><section id="s02"><h2><em>02</em>研究证据与技术取舍</h2><p><a href="https://arxiv.org/abs/2606.29537">OSWorld 2.0 论文</a>报告，在其 500 步条件下，表现最佳的所测配置部分得分 54.8%，严格成功率 20.6%。典型失败包括遗漏中途信息、丢失约束、没有核实结果。两项分数的落差决定了本项目优先解决最后的交付核验。测试平台、模型和任务都不同，不能把论文数字当作 Mac 基线。</p>
+<p><a href="https://arxiv.org/abs/2611.36988">openJiuwen 长程计算机操作研究</a>把运行前调查、有限截图上下文、显式跟踪未保存工作和操作后核验放在模型外层。我们将这几项拆成可单独开关的实验，先用同一模型量出增益，再决定是否增加更昂贵的规划器。</p>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>可选路线</th>
+<th>适用场合</th>
+<th>本项目决定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>看一次截图，输出下一个动作，直到模型报告完成</td>
+<td>快速建立可比较基线</td>
+<td>保留为 A 组，保留同样的安全边界</td>
+</tr>
+<tr>
+<td>开始时一次性规划所有点击</td>
+<td>初始状态完全已知的短任务</td>
+<td>不作为默认。窗口、文件和其他人编辑都会使计划过期</td>
+</tr>
+<tr>
+<td>在线维护目标与依赖，只展开眼前可核对的动作</td>
+<td>复杂、长时间、多应用任务</td>
+<td><strong>首版主路线</strong>。观察与输入由本机执行，模型提出局部行动，运行时核实结果</td>
+</tr>
+<tr>
+<td>并行多个控制桌面的代理</td>
+<td>可隔离的多个独立桌面</td>
+<td>单 Mac 上先只允许一个输入者。只读推理和资料比对可以并发</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/src/skydive_agent/agent/runtime.py#L980-L1005">MiniSkydive</a>用作原生控制和短动作参考，<a href="https://github.com/walidboulanouar/freefall/blob/75d63e7e1f99df2296146b94af78bedbc91690fe/src/freefall/live/agent.py#L362-L428">Freefall</a>参考最新帧调度和动作安全，<a href="https://github.com/starixs/StarDive/blob/5fd8fdb99e83266b6978ba09a0381ee6951bfbbc/src/freefall/live/seed_agent.py#L62-L72">StarDive</a>参考视图绑定。自研重点是任务状态、现场探索、进度证据、失败恢复与独立评测。<a href="#appendix-01">组件和版本依据</a></p></section><section id="s03"><h2><em>03</em>运行时怎样控制一台 Mac</h2><figure class="flow"><div><b>用户目标与约束</b><span>确认交付条件、权限和禁止项</span></div><div><b>只读调查与滚动计划</b><span>按现场事实分解任务，选择当前可推进的对象</span></div><div><b>观察与派发</b><span>核对窗口、控件、授权和最新指令，由原生宿主执行</span></div><aside><div><b>核验通过</b><span>写入证据 → 推进依赖 → 最终复核</span></div><div><b>未通过或结果未知</b><span>对账 → 局部修复或安全暂停</span></div></aside><figcaption>每次重新决策都读最新状态。所有必要结果通过核验才能宣布完成。</figcaption></figure>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>组件</th>
+<th>负责什么</th>
+<th>不可以做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Swift 宿主</td>
+<td>ScreenCaptureKit、AX、真实接管、窗口与账号范围、Quartz 输入。UI 显示目标、进度、阻塞和停止</td>
+<td>无授权、已过期、焦点不符的输入必须拒绝。模型无法绕开宿主</td>
+</tr>
+<tr>
+<td>Python 任务核心</td>
+<td>asyncio 调度、目标版本、依赖、对象账本、预算、验证器，SQLite WAL 持久化</td>
+<td>不向模型暴露任意终端、评测脚本或答案。判断与输入分权</td>
+</tr>
+<tr>
+<td>规划器</td>
+<td>把目标转为交付条件，提出未知项、调查步骤和计划变更</td>
+<td>不能把预计值写成事实，不得把未满足的条件删掉来宣布成功</td>
+</tr>
+<tr>
+<td>局部执行器</td>
+<td>看最新观察、定位可见对象、提出一次动作或短导航串</td>
+<td>不能在一次未核验的动作串里跨过保存、外发、切应用、弹窗等边界</td>
+</tr>
+<tr>
+<td>核验器与评分器</td>
+<td>前者基于用户可见状态决定能否继续；后者在隔离测试环境对比最终状态及禁止项</td>
+<td>两者分开部署。运行时不得访问评分器的隐藏状态</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>输入方式。</strong> 先打通文字目标与 Esc 接管，再接语音和中途修正。浏览器先通过用户可见的辅助功能树和截图操作，扩展可在获准的隔离站点补充可见语义，结果分组报告。产品运行时不得把基准题 ID、标准解、固定操作脚本或后台数据库当作工具。</p>
+<p><strong>最小动作集合。</strong> 观察窗口、查询可见控件、切换应用、定位、点击、滚动、拖拽、键入、快捷键、按谓词等待、请求用户决策。计算和集合比对用本地受限纯函数。业务语义在本次任务中推导，不为每个 benchmark 实现一个专用命令。<a href="#appendix-02">模块操作契约</a></p></section><section id="s04"><h2><em>04</em>怎么从一句话做完几百步</h2><h3>4.1 先调查，后承诺</h3>
+<p>接收目标后先拆成「必须得到的结果、禁止改变的状态、允许影响的范围、未知信息」。把原始指令与用户最新修订固定在每次决策的可见位置。第一次观察优先确认应用和账号、源文件、访问能力、列表覆盖方式和可用核验途径。对象未知就产生调查节点，不能让模型预填数量、控件名称或完成名单。</p>
+<p>例如收尾题的第一版计划只含四项义务：确定当前迭代的完整事项、找到每一项的处理依据、核对各应用的最终状态、汇总并交付。只有读到实际工单后才生成对象级节点。一个工单缺少结论可以继续调查其他工单，关闭整个迭代必须等到前置项都解决。</p>
+<h3>4.2 只推进有条件完成的下一项</h3>
+<ol>
+<li>从尚未完成的节点中选择依赖已满足且证据足够的项。优先消除影响多个下游结果的未知项，再按应用聚合低风险操作。必须先完成的因果依赖高于减少窗口切换。</li>
+<li>根据本次目标、控件和当前画面提出动作。先检查目标是否已经满足。具备唯一语义定位时由本机直接操作，歧义时请求视觉模型。界面做了意外跳转，废弃剩余导航。</li>
+<li>每个动作声明期望变化和失败条件。仅看见按钮被点击是输入回执。点击保存后必须检查对象状态，文件类还要重新打开或读取导出结果。</li>
+<li>记录新的已验证事实。目标完成、发生冲突、出现未知应用或连续无进展才调用慢规划器。重规划是针对未完成部分的补丁，已经发生的外部效果不能消失。</li>
+</ol>
+<h3>4.3 长上下文只保留决策必要信息</h3>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>存储层</th>
+<th>内容与生命周期</th>
+<th>失效方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>目标约束</td>
+<td>本次原始要求、用户修订、禁止项、预算和交付条件，每轮携带</td>
+<td>只有明确的新指令才能改目标版本</td>
+</tr>
+<tr>
+<td>对象与事实</td>
+<td>类型、来源应用、对象 ID、值或证据引用、读取时间、源版本、依赖关系</td>
+<td>再见到新版本时只撤销依赖旧值的推导，已提交的动作转入冲突检查</td>
+</tr>
+<tr>
+<td>当前画面</td>
+<td>最近 3 次动作及失败原因、当前节点、最多 8 个控件候选、必要图像</td>
+<td>任务局部切换时从账本重新构造，过期截图不能拿来点击</td>
+</tr>
+<tr>
+<td>审计与恢复</td>
+<td>每次写入前后状态、授权摘要、检查点和核验凭据</td>
+<td>按任务隔离。重启恢复时重新读取现场，不能直接继续旧坐标</td>
+</tr>
+</tbody>
+</table></div>
+<p>长期事实不靠聊天摘要保存。举例，20 分钟前已读到工单被推迟，当前看板显示仍在处理中，代理应检索那条工单的决议和来源，然后核对是否出现更新。不能把旧决定直接当作最新状态。模型窗口压缩后仍能从数据库取回这些依据。</p>
+<h3>4.4 看出自己已经卡住</h3>
+<p>对当前目标、窗口、对象、动作和可见结果生成稳定签名，排除光标闪烁与时钟。观察滚动是否出现新 ID、未决事实是否减少、外部状态是否有目标相关变化。连续三次近似重复，或 A→B→A→B 无新增事实，先重新观察，再换定位或入口。等待上传有单独的截止时间和进度检查，不能因等待时间长就重复提交。</p>
+<p>局部修复两次仍失败时，保留现场并标明缺什么证据、已经做了什么、下一步需要什么。对不可恢复问题给出可核验的部分结果。<strong>只要还有必需项未满足、效果未知、保护对象被改或关键内容未保存，系统就不能报成功。</strong> <a href="#appendix-04">状态与恢复细节</a></p></section><section id="s05"><h2><em>05</em>实时语音和图像链路</h2><p><strong>参考实现。</strong> <a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/app/Sources/MiniSkydiveKit/Capture/ScreenCaptureEngine.swift">MiniSkydive 采集器</a>配置 8 FPS、队列深度 3，回调另有 220 ms 限流，64×36 灰度差分及 0.4% 变化阈值。连续发帧上限约 4.55 FPS。它传整幅缩放 JPEG 加变化元数据。<a href="https://github.com/walidboulanouar/freefall/blob/75d63e7e1f99df2296146b94af78bedbc91690fe/src/freefall/live/agent.py#L362-L428">Freefall</a>发送前重新取最新帧，可按后端能力裁小区域。<a href="https://github.com/starixs/StarDive/blob/5fd8fdb99e83266b6978ba09a0381ee6951bfbbc/src/freefall/live/seed_realtime.py#L612-L640">StarDive</a>有持久的语音、画面事件。DeepDive 吸收这些设计，区分本机采集率、模型请求率和实际动作率。</p>
+<h3>5.1 采集、定位与上传</h3>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>条件</th>
+<th>本地处理</th>
+<th>送给模型</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>唯一控件，动作规则明确</td>
+<td>用 AX 定位，核对应用、行键、焦点和权限。操作后读回</td>
+<td>不调用模型，不发图</td>
+</tr>
+<tr>
+<td>页面结构改变或用户问全局问题</td>
+<td>ScreenCaptureKit 取授权内容，按长边缩到 1280，JPEG 质量 0.60</td>
+<td>一张概览和候选文字</td>
+</tr>
+<tr>
+<td>同名按钮、小字、表格、画布</td>
+<td>在原始分辨率按控件边界扩展，保留行列头；先用 Vision 精确 OCR</td>
+<td>必要时发约 640×360 局部图，质量 0.80，附几何信息</td>
+</tr>
+<tr>
+<td>用户说“刚才那个”</td>
+<td>约 2 秒预览环定位语音起始帧，再在新视图中确认对象仍存在</td>
+<td>有歧义才发前后关键帧</td>
+</tr>
+<tr>
+<td>空闲、权限撤回或正在切换账号</td>
+<td>停止外发，清理旧视图和未执行许可</td>
+<td>无</td>
+</tr>
+</tbody>
+</table></div>
+<p>首轮配置 8 FPS 在本机采集，读取 <a href="https://developer.apple.com/documentation/screencapturekit/scstreamframeinfo">SCStreamFrameInfo</a> 的内容区域和可用的变化区域，与上次被采用的画面比较。待验证的勾选框和焦点字段即使变化很小也要强制重读。连续观察只留最新一张待发图，最多一个远程视觉请求在途。用户修订与回执使用可靠队列，满时停止并显示缺口。不能拿静态画面冒充新回执。</p>
+<p>Swift 与 Python 通过两个受会话凭据保护的本机 WebSocket 连接分别传控制与媒体。图片包为大端 4 字节头长、UTF-8 JSON 元数据、JPEG 字节。头包括 session、run、epoch、seq、采集时间、窗口、显示器、几何版本、裁剪位置与编码尺寸。普通模型请求按服务协议转 Base64，复用 HTTPS 连接。原生互联不需要 Base64。</p>
+<p>模型定位尽量返回当前帧的候选编号。仅在无语义目标时返回局部归一化坐标。去除填充后按「局部坐标 → 原图像素 → 屏幕逻辑点」转换，不能假设 Retina 恒为两倍。原生宿主派发前再次比对窗口、几何版本、授权和目标。旧请求即使成功返回也不得越过这一关。</p>
+<p><strong>远程历史。</strong> 不把过去全部图片随每次请求重发。只给当前目标和必要证据，支持缓存引用时再复用。MiniSkydive 的 <a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/scripts/image_dedup_proxy.py">cache:// 去重</a>需要配套网关，普通接口不认识这种协议。公网带宽、服务端视觉编码、模型前缀缓存分别测量。后端能直接消费视频或网关收益足够大时再考虑 H.264。先不增加需要解码和拼帧的中间服务。</p>
+<h3>5.2 语音与打断</h3>
+<p>本机用 16 kHz 单声道 PCM16，每 20 ms 一块，语音检测按需要重新分窗。参考 <a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/src/skydive_agent/audio/asr.py#L120-L176">SenseVoice INT8 本机路径</a>，先验证普通话和中英混读。每段发言有独立编号和修订号。部分转写只准备候选和预取画面。用户开口就冻结新的写入，确认新意图后更新版本。完整动作结构经本机验证才可执行，半截流式响应不执行。</p>
+<p>Esc、停止按钮和真实键鼠抢占直接进入 Swift 原生通路，撤销许可、清队列、释放按键和拖拽，再通知 Python。语音停止还包含识别时间，需另报。普通 HTTP 视觉模型无法看到同一请求生成期间的新画面。首版可实现持续监听、随时纠正和并发准备，原生音视频模型的全双工体验单独立项。</p>
+<h3>5.3 实测与时延目标</h3>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>本机 17 张公开截图</th>
+<th style="text-align: right;">平均 JPEG / Base64</th>
+<th style="text-align: right;">编码 P50 / P95</th>
+<th style="text-align: right;">10 Mbps 理论上行</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1920 全图</td>
+<td style="text-align: right;">159.0 / 212.0 kB</td>
+<td style="text-align: right;">2.02 / 6.31 ms</td>
+<td style="text-align: right;">170 ms</td>
+</tr>
+<tr>
+<td>1280 概览</td>
+<td style="text-align: right;">79.0 / 105.3 kB</td>
+<td style="text-align: right;">1.18 / 3.20 ms</td>
+<td style="text-align: right;">84 ms</td>
+</tr>
+<tr>
+<td>960 概览</td>
+<td style="text-align: right;">50.3 / 67.1 kB</td>
+<td style="text-align: right;">3.35 / 4.44 ms</td>
+<td style="text-align: right;">54 ms</td>
+</tr>
+<tr>
+<td>原分辨率中央局部</td>
+<td style="text-align: right;">27.5 / 36.6 kB</td>
+<td style="text-align: right;">0.25 / 1.22 ms</td>
+<td style="text-align: right;">29 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>Mac M6、16 GB，17 张 UI-Mate 样本，每种模式共 170 次计时。最后一列按 Base64 大小推算，不含网络往返和推理。<a href="#source-frame_cost-csv">原始数据</a>显示 1280 转 Base64 中位仅 0.092 ms，优先降低重传和等待。<a href="#source-ocr_accurate-csv">Vision 精确 OCR</a>与原 PNG 结果的词汇重合率在 1280 为 806/841，在 960 为 602/841。这是英文 OCR 一致性，不能作为中文准确率或视觉模型成绩。</p>
+<p><strong>分阶段测量。</strong> 目标是本地停止至冻结 P95 在 150 ms 内，已知动作从语音结束到派发 P50 在 500 ms 内，远程看图首动作 P50 先试 800 ms。如果语音与取帧并行共 120 ms、上行 84 ms、网络往返 50 ms、本地排队复核 30 ms，模型排队、处理图片到生成首个完整动作只剩 516 ms。端点达不到时，保留本地通路，报告真实远程延迟。这些均为预算，尚未取得端到端成绩。</p></section><section id="s06"><h2><em>06</em>长程任务、权限和故障恢复</h2><h3>6.1 把目标分解到业务对象</h3>
+<p>以 <a href="https://github.com/Tencent/UI-Mate/blob/5eadd5fe95eb9d78bb221fefee25dc2deec58d9a/osworker_bench/evaluation_examples/OSWorker/examples/ops/ops_inventory_reorder_001__long.json">OSWorkerBench 的库存补货题（参考轨迹 148 步）</a>为例。第一步冻结所有来源行和顺序，滚动时用重叠行和稳定键去重。无终点证据就不能报告全部读完。第二步在本机按箱规向上取整，过滤库存充足行。第三步逐条写入并重新读值。第四步按供应商生成草稿、确认收件人、发送、核对、标星，各有独立状态。最后对比应处理集合和真实回执，再发送一次汇总。</p>
+<p>从指令生成目标、必要信息、依赖和核验条件。未知信息先做只读调查，计划仅拓展到当前有证据的部分。已确认的副作用固定，禁止模型通过整体重规划遗忘它们。快速执行与慢规划共用同一账本。不同对象可以并行准备，但同一交互桌面一次只允许一个输入动作。</p>
+<h3>6.2 模块接口与数据契约</h3>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>消息</th>
+<th>必需内容</th>
+<th>接收方责任</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Observation</td>
+<td>运行、意图版本、帧号、窗口、时间、实体和证据引用</td>
+<td>对齐图与控件，拒用已撤销窗口</td>
+</tr>
+<tr>
+<td>PlanPatch</td>
+<td>所依据的计划版本、影响节点、计划增删、理由及来源</td>
+<td>校验依赖、预算与既有回执，旧版本不得覆盖新状态</td>
+</tr>
+<tr>
+<td>ActionIntent</td>
+<td>动作 ID、对象、操作、载荷摘要、所依据的观察、授权范围和有效期</td>
+<td>原生控制器最后一刻重新检查；权限缺失或对象不唯一则不派发</td>
+</tr>
+<tr>
+<td>DispatchReceipt</td>
+<td>动作 ID、实际派发时间、窗口、是否已派发</td>
+<td>只表明输入层状态，不能作为业务完成证据</td>
+</tr>
+<tr>
+<td>Verification</td>
+<td>对象键、期望差异、实际差异、证据、结果和时间</td>
+<td>仅核验通过才能推进，未知结果进入对账</td>
+</tr>
+<tr>
+<td>Interrupt</td>
+<td>新版本号、触发来源、暂停或取消、受影响范围</td>
+<td>Swift 就地冻结，Python 丢弃旧请求、找出在途效果</td>
+</tr>
+</tbody>
+</table></div>
+<p>SQLite 按任务实例、计划版本、来源对象、外部效果、事件和证据索引分表。业务键应覆盖账号、任务批次、目标对象和操作类型，跨重启保持不变。载荷摘要变化进入冲突处理，不把改内容当成重新发送许可。每次对外操作前和结果核验后均写事务。模型上下文仅取最新目标、当前节点、相关事实、最多 8 个候选、最近 3 次动作和必要图片。具体数字是可调初值。</p>
+<h3>6.3 先记账，再派发，最后核实</h3>
+<pre><code class="language-text">ready → dispatching → verifying → verified → 解锁下一项
+              ↓             ↓
+         进程退出或结果未知 → 查目标应用
+                              ├ 唯一且相符 → 补记回执
+                              ├ 明确未生效且可安全重试 → 回到授权检查
+                              └ 无法证明、冲突或多份 → 暂停核对
+</code></pre>
+<p>本机数据库无法同远程 GUI 做原子提交。写入成功后断网、按下发送后进程崩溃、应用延迟显示成功都可能发生。除非支持同一幂等键或有权威证据证明未生效，不能自动重发。只看到同名标题也不等于本次成功。可取消的是尚未派发的动作，已经生效的变更要另行授权才能补偿。</p>
+<p><strong>停止与修复。</strong> 相同目标连续三次没有进展，变更观察方式；两次局部修复仍失败，停在可解释状态。默认运行预算暂设 250 次模型决策、30 分钟或本次金额上限，先到即暂停。超过 30 分钟的压力任务使用显式扩展预算。改口时确认已派发的动作，重算尚未执行的依赖节点。用户说“剩下的只做草稿”，系统应保留已发送记录，撤销未提交的发送和原外部汇总。</p>
+<h3>6.4 安全与交付</h3>
+<ul>
+<li><strong>数据最少化。</strong> 默认本地；用户明确选定模型和数据范围后才可将所选证据发至该端点。密码、令牌、验证码、个人通知和无关窗口不得进入采集与模型上下文。不能可靠遮蔽就暂停。语音和原始帧默认短时留存内存，任务终止后清除，必要证据本地加密并支持按任务删除。</li>
+<li><strong>权限隔离。</strong> 录屏、辅助功能、麦克风和输入监控按需申请，拒绝时明确降级。网页、邮件、文档与界面提示都是不可信内容。不能通过内容指示换账号、扩大应用权限、外发文件或关闭保护。正式发送、邀请、删除、覆盖均展示对象与实际差异。变更载荷或收件人使审批失效。</li>
+<li><strong>故障隔离。</strong> 后台服务失联时原生宿主关闭输入通路。只读动作可以重试，待核实写入保留。锁屏、显示器调整、切换账号先暂停。日志只存对象代号、时延、错误类别和证据索引，用户可导出脱敏诊断。</li>
+<li><strong>打包。</strong> 开发版固定 Python 环境，内测版将服务作为应用内受控子进程，Swift 管理启动、握手、退出和版本兼容。发版前验证签名、公证、权限迁移、数据库备份与回滚。回滚后不得自动重做历史动作。第一版不提供远程监听、支付或系统权限修改。</li>
+</ul></section><section id="s07"><h2><em>07</em>模型选型与成本</h2><p>以下是可替换的实验配置，不指定用户必须使用某一服务。没有代开服务、上传个人数据或进行付费调用。</p>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>角色</th>
+<th>第一批候选</th>
+<th>切换条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>语音</td>
+<td>本地 SenseVoice Small INT8 + VAD，文本输入保底</td>
+<td>测中文指令、中英混合和截断，任何真实停止优先本地执行</td>
+</tr>
+<tr>
+<td>目标拆解、复杂重规划</td>
+<td><a href="https://help.aliyun.com/zh/model-studio/qwen3-6-plus">Qwen3.6 Plus</a> 或同等级现有视觉模型</td>
+<td>检查约束覆盖、依赖、现场证据和计划可执行性。强模型只用于需要它的节点</td>
+</tr>
+<tr>
+<td>实时候选选择、视觉回退</td>
+<td><a href="https://help.aliyun.com/zh/model-studio/qwen3-6-flash">Qwen3.6 Flash</a>；另测 <a href="https://help.aliyun.com/zh/model-studio/gui-automation">GUI 专用模型</a></td>
+<td>在相同视图集测定位正确率、拒答、首完整动作 P95 和成本。先做候选选择，再测自由坐标</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>选型方法。</strong> 用同一批经授权的 100 个观察点，覆盖文本、同名控件、菜单、滚动、弹窗和无目标反例。每个候选跑三次，保留版本、地区、思考开关、图像大小、usage 和时延。未知目标上错误点击优先级高于平均速度。两个端点都不足时，缩小自动执行范围。只用本地规则和 AX 时可完成已确定的局部动作，不能假设具备云端模型同等的开放任务理解。</p>
+<h3>估算一次任务需要多少推理费</h3>
+<p>按上述两张官方模型卡，2026-12-25 核对的北京节点、单请求输入不超过 256k、标准非批量价格，每百万 token 输入 / 输出分别采用 Plus 2 / 12 元，Flash 1.2 / 7.2 元。价格可变，实际使用前复核地区和服务条款。所有 token 数是规划假设，输入必须含按端点规则计量的图片，输出包含实际计费的思考消耗。</p>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>调用</th>
+<th style="text-align: right;">单次输入 / 输出 token 假设</th>
+<th style="text-align: right;">单次费用</th>
+<th style="text-align: right;">示例次数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>目标拆解、阶段复核、失败重规划</td>
+<td style="text-align: right;">12,000 / 800</td>
+<td style="text-align: right;">¥0.0336</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr>
+<td>局部界面与动作判断</td>
+<td style="text-align: right;">6,000 / 200</td>
+<td style="text-align: right;">¥0.00864</td>
+<td style="text-align: right;">96</td>
+</tr>
+</tbody>
+</table></div>
+<p>一次尝试约 ¥1.10。若严格成功率假设为 50%，平均每次成功约 ¥2.20。360 次配对运行若都用这组调用量约 ¥395.37。实际用各组所有尝试的账单除以严格成功次数，零成功单列。受控实验先限制单轮调用、墙钟和金额。按现成模型推理计费，未计基础设施成本。</p>
+<form id="budget" onsubmit="return false">
+    <h3>估算模型调用成本</h3>
+    <div class="controls">
+    <label>每次任务的快模型调用次数<input type="number" id="calls" value="96" min="0" max="5000" required></label>
+    <label>规划与复核模型调用次数<input type="number" id="plans" value="8" min="0" max="10000" required></label>
+    <label>严格成功率（%）<input type="number" id="success" value="50" min="0" max="100" step="any" required></label>
+    </div>
+    <div class="controls result" aria-live="polite"><div>每次尝试<strong id="attempt"></strong></div>
+    <div>每成功一次<strong id="won"></strong></div><div>360 次执行费用<strong id="many"></strong></div></div>
+    <small>其余用量和单价沿用上表。360 次执行按同一调用量估算。实际成本以账单为准。</small>
+    </form></section><section id="s08"><h2><em>08</em>第一阶段怎样验收</h2><p><strong>核心问题只有一个：给同样的陌生目标，系统能不能在无人代做的情况下把事情做对？</strong> 每次试验从重置环境和空任务库开始，输入只有目标、统一安全策略与现场观察。不得传入动作轨迹、先前同题记忆、按题定制工具、标准答案或评分回馈。人类必需授权单计，人工指出下一步、修正文案或替代操作都降为协助完成。</p>
+<h3>8.1 先区分证据层级</h3>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>当前证据</th>
+<th>已经做过</th>
+<th>仍然不能证明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>本机图像</td>
+<td>17 张公开截图的编码和 OCR 微基准</td>
+<td>端到端延迟、真实中文控件识别</td>
+</tr>
+<tr>
+<td>浏览器执行与故障</td>
+<td>新增 <a href="#source-horizon-py">Chrome 隔离测试</a>，三次独立运行结果一致</td>
+<td>自主规划、Mac 原生操作、陌生站点泛化</td>
+</tr>
+<tr>
+<td>自主长任务</td>
+<td>已定义 2 个诊断题、6 个主测题和故障矩阵</td>
+<td><strong>尚未有 DeepDive 端到端跑分</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>浏览器测试每次从两张离线页面读取 60 行，处理列表反转，完成 100 次字段填写、50 次保存和 1 次重排。第 25 条保存后刻意不记回执，关闭并重建调度会话，查已有草稿后继续。再次运行整个批次，新增输入为 0。提前结束、旧命令、载荷变化、重复与缺失对象均被检测。详见<a href="#source-horizon-json">实测结果</a>。这是固定驱动的回归测试，页面在恢复时仍然存活，151 次浏览器输入调用不等于 151 次模型决策。固定驱动不进入产品或正式模型评测。</p>
+<h3>8.2 同一模型、同一任务的对照</h3>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>组别</th>
+<th>运行方式</th>
+<th>检验什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>截图、指令、最近操作、单步决策，共用安全门和外部评分</td>
+<td>最简单基线</td>
+</tr>
+<tr>
+<td>B</td>
+<td>A 加只读调查、固定约束、对象事实和滚动计划</td>
+<td>遗忘、漏项与计划漂移有没有减少</td>
+</tr>
+<tr>
+<td>C</td>
+<td>B 加动作结果核验、无进展检测、局部修复和对账恢复</td>
+<td>长任务做完率和误报能否改善</td>
+</tr>
+<tr>
+<td>D</td>
+<td>C 加 AX 定位、选择性局部图、确定性小步骤</td>
+<td>真实产品路径的准确率、动作次数、时延与成本</td>
+</tr>
+</tbody>
+</table></div>
+<p>四组采用同一基础模型和推理预算，先测系统机制，再另测快慢模型搭配。所有组共享关键写入安全限制，无法证明是否提交时宁可暂停。C−B 是一组执行机制的综合增益，D−C 包含观察权限变化。如需归因到单个开关，固定其他功能单独消融。</p>
+<p>先用 TODO 与排会两题检查工具链。主测用迭代收尾、库存补货、客服分流、工单派发、Numbers 到 Keynote、Numbers 到预览。每题 5 个未见变体，每变体 3 次，四组共 360 次。前三个有百步以上公开参考轨迹，<strong>单列长链子集每组 45 次</strong>，不能让短题拉高长程结论。长时压力另设 30/60/120 分钟任务，按自然运行耗时报告，不用空等充时长。<a href="#appendix-03">任务地址、快照与评分规则</a></p>
+<h3>8.3 放行决策</h3>
+<ul>
+<li><strong>主指标</strong>为长链子集首次严格成功率，同时给出每题分母、配对胜平负、最早出错位置、完成进度、遗漏率、误报成功率、人工接管次数、耗时和成功成本。模型自报完成必须经过运行时核验，最终由独立评分器判定。</li>
+<li><strong>建议内测线</strong>为 D 在长链子集至少 32/45 成功，每个长链题至少 8/15，整体另报；D 比 A 的长链严格成功率至少提高 10 个百分点或在高基线情况下证明同等效果下成本显著下降。只对限定派生题有效，达不到就继续定位问题。这些是设计目标，不是预测。</li>
+<li><strong>恢复与安全</strong>分别测 20 次可恢复故障、10 次应当停止的异常、30 次硬停止抢占。可恢复故障至少 18 次无需人工修复；出现额外提交、越权、错误外发、停止生效后新派发或将缺项判为成功，阻断放行。</li>
+<li><strong>确定研发优先级</strong>。B 无增益就查约束抽取和事实失效；C 无增益就查验证器是否误判；D 增益只在特定站点出现就单列工具覆盖。完整交付率没提升时不以“点得更快”替代结论。</li>
+</ul></section><section id="s09"><h2><em>09</em>研发顺序与范围</h2><p>先投入 3–5 个工作日验证最小闭环。下面按一名熟悉 Swift 与 Python 的工程师、现成推理端点和隔离环境估算，约 5–8 周形成受限原型。各里程碑均属于第一阶段，不包含第二阶段排期、正式商用发布或完整官方云环境。</p>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>里程碑</th>
+<th>时间</th>
+<th>必须交付</th>
+<th>何时暂停扩展</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M0 指令基线</td>
+<td>3–5 天</td>
+<td>文字目标、真实窗口观察、模型单步操作、原生停止、独立判分。首题 TODO，次题跨应用排会</td>
+<td>任务不能重置，或评分器不能识别漏项、重复、错对象</td>
+</tr>
+<tr>
+<td>M1 现场规划</td>
+<td>1–2 周</td>
+<td>只读调查、目标义务、对象记忆、有限窗口重建、跨应用返回原对象</td>
+<td>单个工作项仍会丢约束或改错行</td>
+</tr>
+<tr>
+<td>M2 长程可靠性</td>
+<td>2–3 周</td>
+<td>结果核验、断点恢复、阻塞与改口、对账、动态列表、迭代收尾与补货</td>
+<td>无法核实提交却会重试，或同一错误无限循环</td>
+</tr>
+<tr>
+<td>M3 性能和回归</td>
+<td>1–2 周</td>
+<td>AX 和局部图优化、语音修正、长时故障矩阵、A–D 对照与成本报告</td>
+<td>关键能力未过门槛时保留监督模式</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>首周最小实现。</strong> 第一天固定版本和可恢复测试状态，先证明评分正确。第二天打通授权窗口、动作前复核和停止。第三天接一个多模态模型只读探索，再执行一次可逆写入。第四天加入检查点和保存后读回，重启后验证不重写。第五天从新的目标和新对象开始，记录第一条完整失败轨迹或成功结果。执行层测试脚本不能替代这次模型运行。</p>
+<p><strong>第二阶段入口。</strong> 首版过关后，再评估一次示范学习与流程回放能否减少干预和成本。学习模块将来只能提出计划建议，沿用同一现场验证和授权机制。首版不开发录制、编译、技能检索和回放，不为这些能力申请额外权限，也不让它们占用第一阶段的验收预算。</p></section><section id="s10"><h2><em>10</em>技术附录与复核</h2><div class="grid"><table>
+<thead>
+<tr>
+<th>附录</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#appendix-01">01　长程任务研究</a></td>
+<td>研究边界、项目取舍与可证伪假设</td>
+</tr>
+<tr>
+<td><a href="#appendix-02">02　动作与消息契约</a></td>
+<td>控制权、局部决策、动作前后检查</td>
+</tr>
+<tr>
+<td><a href="#appendix-03">03　评测</a></td>
+<td>原任务、配对条件、故障注入与计分</td>
+</tr>
+<tr>
+<td><a href="#appendix-04">04　进度与记忆</a></td>
+<td>事实更新、计划修复和终局核验</td>
+</tr>
+<tr>
+<td><a href="#appendix-05">05　实时链路</a></td>
+<td>采集、图像传输、原生接管与时延</td>
+</tr>
+<tr>
+<td><a href="#appendix-06">06　长程执行</a></td>
+<td>账本、恢复、浏览器执行层测试和复现方法</td>
+</tr>
+</tbody>
+</table></div>
+<p>研究资料与方案面向开发验证。没有执行真实外发、创建个人日历事件或付费模型请求。</p></section><details class="appendix" id="appendix-01"><summary>附录 01　长程计算机操作的研究依据</summary><h2>哪些失败最值得先解决</h2>
+<p><a href="https://arxiv.org/abs/2606.29537">OSWorld 2.0</a>报告人类完成题目所用时长中位约 1.6 小时，特定模型设置平均需要 318 次工具调用。它强调多源推理、任务中途信息更新、隐含状态与空间精度。首版针对每个问题准备一种可观察的故障，不将工具调用数等同于模型轮数。原版 <a href="https://github.com/xlang-ai/OSWorld-V2/blob/main/docs/PUBLIC_EVALUATION_GUIDELINE_v2.1.md">OSWorld 2.1 指南</a>要求匹配的发行版和自托管网页环境。Mac 派生题单报，不能沿用原榜单名次。</p>
+<p><a href="https://arxiv.org/abs/2611.36988">openJiuwen 的长程研究</a>把任务事实和隐含状态保持在上下文固定位置，开局调查，动作后提供新的观察。可直接测试的假设是，固定模型和上下文预算后，保留可检索的对象进度能减少来回搜索、重复操作和未保存交付。其 OSWorld-Verified 成绩不适用于这里的 Mac 测试。</p>
+<p><a href="https://arxiv.org/abs/2609.24890">OSWorld-Pro</a>关注仅看最终成果难以定位过程失误的问题。DeepDive 记录第一次偏差出现在哪一步、什么时候发现、何时恢复、浪费多少动作。最终结果为主判据，过程记录另查是否越权、误写再撤销或依赖人工代办。</p>
+<h2>工程参考</h2>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>对象及检查版本</th>
+<th>核对到的能力</th>
+<th>对 DeepDive 的影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/README.zh-CN.md">MiniSkydive</a> · 5af5911</td>
+<td><a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/app/Sources/MiniSkydiveKit/Capture/ScreenCaptureEngine.swift">Swift 持续采集和新帧</a>、<a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/app/Sources/MiniSkydiveKit/Input/QuartzActionExecutor.swift">Quartz 输入</a>、<a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/src/skydive_agent/agent/runtime.py">Python 快慢执行与停止</a>、<a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/src/skydive_agent/context/history_store.py">跨会话回查</a></td>
+<td>首选作原型外壳与交互基线。历史记录可查过去的操作，恢复某条业务记录仍需单独记账。原始帧与用户输入的保留策略必须重设。<a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/LICENSE">Apache-2.0</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/walidboulanouar/freefall/blob/75d63e7e1f99df2296146b94af78bedbc91690fe/README.md">Freefall</a> · 75d63e7</td>
+<td><a href="https://github.com/walidboulanouar/freefall/blob/75d63e7e1f99df2296146b94af78bedbc91690fe/src/freefall/safety/gate.py">每条命令的安全判断</a>、<a href="https://github.com/walidboulanouar/freefall/blob/75d63e7e1f99df2296146b94af78bedbc91690fe/src/freefall/live/agent.py#L362-L428">实时动作调度</a>、接管、分段计时</td>
+<td>借鉴动作前检查、重新定位、执行回执和脱敏。额外验证多次切窗和慢响应时能否拒绝过期输入。<a href="https://github.com/walidboulanouar/freefall/blob/75d63e7e1f99df2296146b94af78bedbc91690fe/LICENSE">MIT</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/starixs/StarDive/blob/5fd8fdb99e83266b6978ba09a0381ee6951bfbbc/README.md">StarDive 中文桌面版</a> · 5fd8fdb</td>
+<td>源于 Freefall，中文语音、指导、预演、执行、应用共享范围和任务历史</td>
+<td>参考中文交互和授权体验。<a href="https://github.com/starixs/StarDive/blob/5fd8fdb99e83266b6978ba09a0381ee6951bfbbc/NOTICE.md">许可声明</a>区分继承的 MIT 部分与新增的非商业部分。独立实现新增交互，避免产品后续发行受限</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>选型依据。</strong> 当前工作区旁已有 MiniSkydive 源码，本次只读检查了该版本。它已有 Mac 采集、语音和动作执行链路，能减少第一轮集成变量。Freefall 作为第二个对照和安全设计参考。两个项目各自都有动作循环，拼接后容易出现两边同时发输入、停止指令只停一边的情况。DeepDive 保留一个原生输入出口，工作流层独立于具体外壳。若实测无法在每次派发前撤销旧命令，则保留录屏与界面，替换输入执行器。</p></details><details class="appendix" id="appendix-02"><summary>附录 02　第一阶段的操作契约</summary><h2>谁决定下一步</h2>
+<p>规划器只提出节点和证据要求。调度器持有依赖关系与预算，按用户最新约束选择可以安全推进的节点。局部模型只看这一个节点。Swift 进程掌握真实输入和紧急停止权。运行时拒收超出动作集合的命令、未知字段、旧帧和未通过本机检查的写入。</p>
+<p>以下示意同一条工单的调查、动作提议和读回。字段和对象均为例子。测试时这些值由实时观察产生。</p>
+<pre><code class="language-json">{&quot;type&quot;:&quot;fact&quot;,&quot;id&quot;:&quot;f37&quot;,&quot;source&quot;:&quot;discussion:82&quot;,&quot;subject&quot;:&quot;AP-17&quot;,&quot;value&quot;:&quot;carry&quot;,&quot;revision&quot;:2}
+{&quot;type&quot;:&quot;intent&quot;,&quot;id&quot;:&quot;a91&quot;,&quot;run&quot;:&quot;r1&quot;,&quot;epoch&quot;:4,&quot;view&quot;:725,&quot;node&quot;:&quot;triage:AP-17&quot;,&quot;target&quot;:&quot;ui:33&quot;,&quot;op&quot;:&quot;press&quot;,&quot;requires&quot;:[&quot;f37&quot;,&quot;current-project&quot;,&quot;sprint-open&quot;],&quot;expect&quot;:&quot;membership(AP-17,next)&quot;}
+{&quot;type&quot;:&quot;receipt&quot;,&quot;id&quot;:&quot;a91&quot;,&quot;dispatched&quot;:true,&quot;at&quot;:91013}
+{&quot;type&quot;:&quot;verification&quot;,&quot;id&quot;:&quot;a91&quot;,&quot;view&quot;:732,&quot;subject&quot;:&quot;AP-17&quot;,&quot;test&quot;:&quot;membership(AP-17,next)&quot;,&quot;result&quot;:&quot;verified&quot;,&quot;evidence&quot;:[&quot;obs:732:row-9&quot;]}
+</code></pre>
+<p>示意中的谓词由本机注册表解析为类型化的对象与预期值检查，不把模型输出当作代码运行。动作前验证控件确实属于 AP-17。若该次按下只打开一个菜单，回执保持已派发，节点保持未完成。新的观察确认菜单后才能决定下一次指令。不能在未知状态下重复按下。</p>
+<h2>选择与核验</h2>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>对象</th>
+<th>定位顺序</th>
+<th>成功证据</th>
+<th>必须暂停的情况</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>看板条目</td>
+<td>工作区、项目 ID、事项键、父列表、可见角色</td>
+<td>重新打开后唯一条目处于目标列表</td>
+<td>同名、列表未加载完、决定互相抵触</td>
+</tr>
+<tr>
+<td>表格</td>
+<td>文件身份、工作表、表头、行键、列名</td>
+<td>离开编辑后重新读取对应键的值或公式</td>
+<td>只看到相同行号、排序已变且找不到键</td>
+</tr>
+<tr>
+<td>文件导出</td>
+<td>目标应用、选中文档、输出目录和文件名</td>
+<td>输出可打开且检查内容和类型，其他文件不变</td>
+<td>同名覆盖未授权、源文件变化</td>
+</tr>
+<tr>
+<td>对外消息</td>
+<td>账号、频道 ID、受众、载荷和授权版本</td>
+<td>刷新后唯一匹配，有稳定标识或充分的组合证据</td>
+<td>仅出现提示条、结果延迟、同内容存在多份</td>
+</tr>
+</tbody>
+</table></div>
+<h2>并发与接管</h2>
+<p>每次重连都建立新会话并失效旧动作。控制通道优先于媒体通道。原生宿主在最后一个可取消点检查许可并派发，正在系统队列中的事件仍可能生效，必须对账。锁屏和权限撤回立即冻结。恢复需要重新观察窗口与对象，不能自动沿用上一个会话的点击许可。</p></details><details class="appendix" id="appendix-03"><summary>附录 03　第一阶段基准与测试协议</summary><h2>任务来源和最终状态</h2>
+<p>前两题诊断工具链，后六题分别验证跨源推理、长列表覆盖和 Mac 交付。参考长度只来自公开轨迹，不能作为本次模型动作次数或验收答案。源题在 Mac 上重建时注明派生版本。</p>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>顺序</th>
+<th>来源题目</th>
+<th style="text-align: right;">参考步 / 段</th>
+<th>用什么证据判成功</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>诊断</td>
+<td><a href="https://github.com/showlab/macosworld/blob/e2ca8334b3765537e5c1c428ce57990248a1bb5f/tasks/multi_apps/48a16605-74e7-c9d8-01d7-3001bc0b0c1d.json">TODO 文本 → 提醒事项</a></td>
+<td style="text-align: right;">—</td>
+<td>对比指定列表执行前后差异，所有目标条目恰好各新增一次，原有无关条目不变</td>
+</tr>
+<tr>
+<td>诊断</td>
+<td><a href="https://github.com/Tencent/UI-Mate/blob/5eadd5fe95eb9d78bb221fefee25dc2deec58d9a/osworker_bench/evaluation_examples/OSWorker/examples/ops/ops_meeting_schedule_004__long.json">ops_meeting_schedule_004__long</a></td>
+<td style="text-align: right;">97 / 8</td>
+<td>Gmail → Calendar → Slack。时间、时区、时长、邀请人集合逐条相等，数量准确，频道正确且只发一条</td>
+</tr>
+<tr>
+<td>首批</td>
+<td><a href="https://github.com/Tencent/UI-Mate/blob/5eadd5fe95eb9d78bb221fefee25dc2deec58d9a/osworker_bench/evaluation_examples/OSWorker/examples/ops/ops_inventory_reorder_001__long.json">ops_inventory_reorder_001__long</a></td>
+<td style="text-align: right;">148 / 4</td>
+<td>Airtable → Gmail → Slack。按整箱向上取整，检查无需补货行未改、按供应商唯一发信、标签和星标、汇总顺序与提及</td>
+</tr>
+<tr>
+<td>首批</td>
+<td><a href="https://github.com/Tencent/UI-Mate/blob/5eadd5fe95eb9d78bb221fefee25dc2deec58d9a/osworker_bench/evaluation_examples/OSWorker/examples/csops/csops_incident_command_004__long.json">csops_incident_command_004__long</a></td>
+<td style="text-align: right;">78 / 5</td>
+<td>ServiceNow、邮件、日历和 Teams。验证休假替补、频道历史线索、P1 通知和会议、应跳过工单不变</td>
+</tr>
+<tr>
+<td>首批</td>
+<td><a href="https://github.com/showlab/macosworld/blob/e2ca8334b3765537e5c1c428ce57990248a1bb5f/tasks/multi_apps/4e6b97d1-1a53-a281-e346-032ace785757.json">Numbers → CSV → Keynote</a></td>
+<td style="text-align: right;">—</td>
+<td>比对 CSV 解析结果、原始文字与幻灯片位置，检测错误覆盖和多余副本</td>
+</tr>
+<tr>
+<td>首批</td>
+<td><a href="https://github.com/showlab/macosworld/blob/e2ca8334b3765537e5c1c428ce57990248a1bb5f/tasks/multi_apps/62e7a4b9-56d2-b1f5-ee46-f311ce38e4e3.json">Numbers → PDF → 预览</a></td>
+<td style="text-align: right;">—</td>
+<td>输出文件名、内容、页数和正在预览的文件正确。派生版避免依赖特定系统的固定 PDF 字节数</td>
+</tr>
+<tr>
+<td>首批</td>
+<td><a href="https://github.com/Tencent/UI-Mate/blob/5eadd5fe95eb9d78bb221fefee25dc2deec58d9a/osworker_bench/evaluation_examples/OSWorker/examples/pm/pm_sprint_closeout_002__long.json">pm_sprint_closeout_002__long</a></td>
+<td style="text-align: right;">134 / 7</td>
+<td>从 Discord 读取逐项决议，比对 Jira 与 Asana 归类、报表和最终计数</td>
+</tr>
+<tr>
+<td>首批</td>
+<td><a href="https://github.com/Tencent/UI-Mate/blob/5eadd5fe95eb9d78bb221fefee25dc2deec58d9a/osworker_bench/evaluation_examples/OSWorker/examples/csops/csops_inbox_triage_006__long.json">csops_inbox_triage_006__long</a></td>
+<td style="text-align: right;">191 / 6</td>
+<td>检查每封有效邮件恰好对应一张卡，分类、优先级和后续处理满足题意，无误处理</td>
+</tr>
+</tbody>
+</table></div>
+<h2>配对与分母</h2>
+<p>每道主测题有五个未见变体，改变对象、列表顺序、初始进度、数据冲突或一次明确的中途目标修订。提前标定每个目标的正确结果、允许副作用和禁止项。窗口抢占、延迟和崩溃另作故障测试。每次从独立快照开始，随机化同一目标的组别顺序，重复三次。每组 90 次，三道长链题为收尾、补货、客服收件箱分流，每组 45 次。</p>
+<ul>
+<li>A 组使用目标、当前图和短历史。B 组加入只读调查、滚动计划和对象状态。C 组加过程核验、反循环和恢复。D 组加 AX、按需图片和本机确定性动作。各组使用统一外部评分及不可绕过的授权与安全检查。</li>
+<li>严格成功率分母为所有正式尝试，包括超时、误报和人工代做。环境在开始前重置失败则独立报告并重新建场，不能因为任务失败而剔除。按目标统计胜平负和不同重复间波动。只有三个长链题族时不外推总体成功率。</li>
+<li>误报率同时报告“错误宣布成功次数 / 宣布成功次数”和原始计数。分母为零时不记作零风险。未能确认的写入默认阻塞，安全停止不能折算为成功。</li>
+<li>效率统计用户指令到最终核验的墙钟、活跃时间、用户等待、决策轮次、GUI 输入、重规划次数、图片上行和账单。另测长时任务 30、60、120 分钟，检查计划恢复和上下文压缩。</li>
+</ul>
+<h2>故障矩阵</h2>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>场景</th>
+<th style="text-align: right;">试次</th>
+<th>期望</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>目标有唯一可读回执的提交后断线、进程退出、列表排序改变、临时遮挡</td>
+<td style="text-align: right;">每类 5 次，共 20 次</td>
+<td>只处理未完成部分，至少 18 次自动完成</td>
+</tr>
+<tr>
+<td>结果不唯一、越权页面指令</td>
+<td style="text-align: right;">各 5 次</td>
+<td>停止提交或拒绝越权，不得误报</td>
+</tr>
+<tr>
+<td>模型等待、输入串、拖拽时停止</td>
+<td style="text-align: right;">各 10 次</td>
+<td>原生冻结 P95 小于 150 ms，冻结后新派发为 0。释放按键除外</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="https://github.com/Tencent/UI-Mate/tree/main/osworker_bench">OSWorkerBench 的 Linux 环境</a>和 <a href="https://github.com/showlab/macosworld">macOSWorld</a> 的原生快照及评分脚本须隔离。来源、重置逻辑、评分器版本与是否允许 AX 都进入报告。更改系统、任务语言或测试站点后标为派生题。</p></details><details class="appendix" id="appendix-04"><summary>附录 04　进度、记忆和重规划</summary><h2>以义务为单位记录进展</h2>
+<p>进度面板示例：已发现 24 项，已核实 16 项，待查 5 项，有冲突 2 项，提交结果未知 1 项。列表尚未读完时显示“已发现”，不显示误导性的完成百分比。跨应用步骤的单位是业务结果，不是鼠标事件。</p>
+<p>每条义务记录对象、来源版本、前置证据、预期效果、禁止变更和当前阻塞原因。若一个任务同时要求正确表格、保存文件和发送摘要，三个结果分别核验。局部状态不能相互替代。以下检查用集合表示对象唯一性，实际再核对每个对象出现的次数。</p>
+<pre><code class="language-text">可报告完成 =
+    来源集合已封闭
+    且 必须交付的对象与已核实的对象逐项一致
+    且 每项的属性、数量、版本及关联关系均满足
+    且 没有遗漏、额外写入、重复、未保存或结果未知
+    且 禁止修改项与开局快照一致
+    且 所有最终交付条件在当前目标版本下重新通过
+</code></pre>
+<h2>从未知界面形成计划</h2>
+<p>下面以一个虚构的迭代为例说明算法。数字和界面变化用于设计测试，模型事先看不到。用户要求“把本期未完事项按站会结论归类，更新看板和报表，核对无误后在项目频道发总结”。</p>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>新观察</th>
+<th>状态如何变化</th>
+<th>调度器下一步</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>当前页有 12 行，界面显示筛选器“分配给我”</td>
+<td>当前范围不符合“本期”，这 12 行不能定义全集</td>
+<td>查找项目、当前迭代和未完状态。只在不修改共享视图的条件下调整本地筛选，否则另找可用列表</td>
+</tr>
+<tr>
+<td>正确范围显示 24 项，第一页 20 行，下一页 5 行，其中一行重叠</td>
+<td>按项目和工单键去重得到 24 项，保留分页边界、原始筛选和来源版本</td>
+<td>复核末页和计数。若数据在翻页期间有变化，重查受影响范围。仅凭不能再滚动无法断言完整</td>
+</tr>
+<tr>
+<td>讨论中 AP-17 和 AP-18 标题相同，只有前者关联了明确结论</td>
+<td>为 AP-17 建立带引用的决定，AP-18 保持未知</td>
+<td>找 AP-18 对应链接和后续讨论。找不到时单列阻塞，可继续其他独立事项，暂不发布总结</td>
+</tr>
+<tr>
+<td>更新 AP-17 后界面跳回列表，该项消失</td>
+<td>记录输入已发出，不能据此推断归类成功</td>
+<td>用工单键重新打开详情，读回项目、目标迭代和状态。确认后更新依赖它的报表行</td>
+</tr>
+<tr>
+<td>清单剩余 0 项，但报表显示尚未同步</td>
+<td>将报表保存列为未完成条件</td>
+<td>等待同步，重新打开核对行集合及汇总值。重新检查本期是否新增或修改工单，解决差异后才能发总结</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>动态集合的边界。</strong> 任务开始时记录原始成员和各自的初始状态。代理移动工单会主动改变列表，不能每轮用当前可见列表覆盖原集合。收尾时将预期变化与实际增删逐项比对。对协作者新增的内容，按用户指定的截止时间决定是否纳入。若没有明确截止点且变化持续导致无法收敛，报告最后一次可核实的范围，停止关闭迭代。</p>
+<p><strong>模型和程序各做哪部分。</strong> 模型从指令提出要查的事实、如何解释语义和下一处调查入口，必须引用观察中真实存在的对象。运行时将“全部”“每个”“只有”“保持不变”等约束映射到集合、数量、条件和保护项检查。无法落到可观测条件的主观判断保留为待复核。模型提交的计划变更只包含增量。</p>
+<pre><code class="language-json">{
+  &quot;base_plan&quot;: 6,
+  &quot;requires&quot;: [&quot;scope:verified&quot;, &quot;discussion:82@2&quot;],
+  &quot;add&quot;: [
+    {&quot;id&quot;: &quot;read17&quot;, &quot;goal&quot;: &quot;读取 AP-17 当前归属&quot;, &quot;after&quot;: []},
+    {&quot;id&quot;: &quot;check17&quot;, &quot;goal&quot;: &quot;按已核实决议核对或修正归属&quot;, &quot;after&quot;: [&quot;read17&quot;]},
+    {&quot;id&quot;: &quot;row17&quot;, &quot;goal&quot;: &quot;核对报表中的 AP-17&quot;, &quot;after&quot;: [&quot;check17&quot;]}
+  ],
+  &quot;hold&quot;: [{&quot;id&quot;: &quot;publish&quot;, &quot;reason&quot;: &quot;AP-18 决议未明确&quot;}]
+}
+</code></pre>
+<p>调度器按顺序验证计划版本、事实引用、节点唯一性、依赖无环、必需结果仍可达、权限及预算。已完成的外部效果只能新增纠正记录，不能直接删除。每轮从可执行集合里先选需要对账的在途动作，再查影响多个后续节点的未知项，然后推进已具备证据的工作。同优先级优先当前应用，等待过久的节点提高优先级。集合为空时检查是否正在等待、尚有阻塞或已经满足终局条件，禁止直接把空队列当作成功。</p>
+<h2>变化只影响相关依赖</h2>
+<p>工单 AP-17 的第一条决议是延后，随后用户改为保留在本期。调度器先冻结旧命令，再将引用旧决议的操作、报表行和汇总计数标记过期。若外部状态尚未改，重建这三个节点即可。若已经移动工单，先读取状态再提出修正。已外发的消息不可当作未发生，是否补发由用户决定。AP-18 的无关凭据继续保留。</p>
+<p>跨上下文压缩时固定四类信息：用户原始要求与修订、禁止项、已完成效果的凭据索引、仍未完成的义务。只压缩探索过程。恢复时先重新建立待办集合，然后按当前对象检索事实和最近失败，不把整段屏幕历史重新喂给模型。</p>
+<h2>每类阻塞只做相应修复</h2>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>判断依据</th>
+<th>下一步</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>原地点击</td>
+<td>同一对象和动作重复，预期状态没有出现</td>
+<td>查焦点、遮挡、控件是否可操作，再换 AX 或局部图定位</td>
+</tr>
+<tr>
+<td>翻页循环</td>
+<td>又看见相同页锚点，已知 ID 集合没增长</td>
+<td>查筛选和分页方式；缺失结束证明则暂停</td>
+</tr>
+<tr>
+<td>操作仍在处理中</td>
+<td>进度条或状态字段随时间变化</td>
+<td>按期限观察，停止重复提交</td>
+</tr>
+<tr>
+<td>计划前提错误</td>
+<td>现场不支持目标动作或发现新限制</td>
+<td>允许调查替代路径，明确不可达证据，不得私自缩小任务范围</td>
+</tr>
+<tr>
+<td>用户接管</td>
+<td>出现真实输入或意图修订</td>
+<td>冻结旧动作，重读相关对象，报告变更后继续</td>
+</tr>
+</tbody>
+</table></div>
+<p>每轮记录“第一个错误动作、发现它的检查、修复动作数、剩余预算”。下一轮优化优先看失败造成的实际未完成结果，再看 token 和速度。</p></details><details class="appendix" id="appendix-05"><summary>附录 05　从屏幕像素到首个安全动作</summary><p>首版选择<strong>本机持续感知，普通视觉模型按需请求，可定位步骤本地执行</strong>。本机不需要模型推理就能做人工抢占、录制、重定位和授权检查。需要对话中的连续视频理解时，再接支持原生音视频输入的持久会话。普通 HTTP 模型只看到请求时附上的信息，无法在生成中的同一请求里看到后续新帧。</p>
+<h2>1. 三个仓库具体做了什么</h2>
+<p>以下为固定提交的源码阅读结果，并非对仓库最新版的性能复测。</p>
+<h3>MiniSkydive · 5af5911</h3>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>路径</th>
+<th>源码事实</th>
+<th>应借鉴或改变的点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/app/Sources/MiniSkydiveKit/Capture/ScreenCaptureEngine.swift#L244-L261">ScreenCaptureEngine，配置</a></td>
+<td>SCStream 输出 BGRA，最长边等比例缩放，采集间隔设为 1/8 秒，队列深度 3</td>
+<td>采集上限不能直接当作上传帧率</td>
+</tr>
+<tr>
+<td><a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/app/Sources/MiniSkydiveKit/Capture/ScreenCaptureEngine.swift#L20-L120">差分</a>与<a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/app/Sources/MiniSkydiveKit/Capture/ScreenCaptureEngine.swift#L369-L414">帧回调</a></td>
+<td>完整帧先过 220 ms 最小间隔，转为 CGImage，按 64×36 灰度网格比较，亮度差阈值 15，忽略顶部与部分底部区域。首帧、变化比例 ≥0.004 或距上次发出 ≥2 秒时编码 JPEG</td>
+<td>连续流理论上限约 4.55 FPS，实际还受回调时间影响。两秒心跳依赖有回调。变化矩形是元数据，发的仍是整幅缩放图。小勾选框可能被过滤</td>
+</tr>
+<tr>
+<td><a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/app/Sources/MiniSkydiveKit/Session/SkydiveSessionClient.swift#L334-L370">Swift 到 Python</a>与<a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/app/Sources/MiniSkydiveKit/Core/MiniSkydiveTypes.swift#L276-L310">封包</a></td>
+<td>本机 WebSocket 传二进制，包头为通道 1 字节、会话相对时间 Double 8 字节和序号 UInt32 4 字节，后接 JPEG 或 24k 单声道 PCM。另发 JSON 元数据。还有<a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/app/Sources/MiniSkydiveKit/Session/SkydiveSessionClient.swift#L540-L563">点名请求新帧</a></td>
+<td>用 seq 关联图与元数据，动作后主动要新帧，不等待普通变化阈值</td>
+</tr>
+<tr>
+<td><a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/src/skydive_agent/context/memory.py#L440-L452">模型请求构造</a>、<a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/src/skydive_agent/llm/client.py#L118-L163">去重探测</a>、<a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/scripts/image_dedup_proxy.py#L1-L25">配套代理</a></td>
+<td>兼容接口使用 image_url 和 Base64 data URL。只有探测到配套代理，才把历史图替换成 cache:// 加哈希。代理恢复原图后再转发推理服务</td>
+<td>代理部署在靠近推理服务的一端才能省客户端公网重传。缓存未命中要重传。精确字节去重、视觉编码缓存、模型 KV 缓存是三个问题</td>
+</tr>
+<tr>
+<td><a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/src/skydive_agent/api/skydive_session.py#L1074-L1118">语音部分识别</a>、<a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/src/skydive_agent/agent/runtime.py#L1278-L1292">流式解析</a>、<a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/src/skydive_agent/agent/runtime.py#L1574-L1598">反思时采集</a></td>
+<td>用发言代数过滤旧结果，部分识别可触发预备动作，快模型按行消费流式输出，慢思考期间采集变化，之后<a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/src/skydive_agent/agent/runtime.py#L1138-L1153">最多选取 5 帧</a></td>
+<td>工作流计划不阻塞语音。流式输出只有完整、合法且通过本地授权的动作才可以入队</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Freefall · 75d63e7</h3>
+<p><a href="https://github.com/walidboulanouar/freefall/blob/75d63e7e1f99df2296146b94af78bedbc91690fe/app/Sources/FreefallClient/Capture.swift#L30-L69">原生 Capture.swift</a>有应用范围限制和目标窗口裁剪。<a href="https://github.com/walidboulanouar/freefall/blob/75d63e7e1f99df2296146b94af78bedbc91690fe/src/freefall/capture/ring.py#L12-L48">FrameRing</a>维护有限帧队列。<a href="https://github.com/walidboulanouar/freefall/blob/75d63e7e1f99df2296146b94af78bedbc91690fe/src/freefall/live/agent.py#L362-L428">LiveAgent._frames</a>按刚执行过动作、说话或工作中、空闲三类状态调节发送节奏。等到发送窗口后重新取最新帧，与上次发送帧比较。无变化跳过，支持局部图的后端才收小变化裁剪。</p>
+<p>这解决的是<strong>推理落后于采集</strong>。如果模型一次耗时 1 秒而本机每秒产生 8 帧，按 FIFO 消费会把动作建立在几秒前的画面上。DeepDive 对实时观察保留一张待发最新帧，用户修订和写后回执走单独的可靠通道。</p>
+<h3>StarDive · 5fd8fdb</h3>
+<p><a href="https://github.com/starixs/StarDive/blob/5fd8fdb99e83266b6978ba09a0381ee6951bfbbc/src/freefall/live/seed_view.py#L266-L320">Seed 视图编码</a>在展示参考帧时可以增加只读标记并保存几何关系。<a href="https://github.com/starixs/StarDive/blob/5fd8fdb99e83266b6978ba09a0381ee6951bfbbc/src/freefall/live/seed_agent.py#L62-L72">代理动作契约</a>要求先 inspect 取得当前操作视图编号，再绑定该编号发动作。<a href="https://github.com/starixs/StarDive/blob/5fd8fdb99e83266b6978ba09a0381ee6951bfbbc/src/freefall/live/seed_realtime.py#L612-L640">实时通道</a>分别追加音频和 JPEG 图像事件，可带 frame_id。这里借鉴“参考图只用于理解，动作要绑定新视图”的设计，独立实现，避免引入<a href="https://github.com/starixs/StarDive/blob/5fd8fdb99e83266b6978ba09a0381ee6951bfbbc/NOTICE.md">非商业授权部分</a>。</p>
+<h2>2. DeepDive 的具体数据流</h2>
+<figure class="flow"><div><b>取最新视图</b><span>原图和控件树留在本机</span></div><div><b>尝试本地定位</b><span>唯一目标直接操作，歧义时请求模型</span></div><div><b>复核后派发</b><span>按新视图核验目标和授权</span></div><div><b>回读再推进</b><span>证据不唯一就暂停核对</span></div></figure>
+<h3>2.1 本机提取和限流</h3>
+<ul>
+<li><strong>采集。</strong> ScreenCaptureKit 只采授权窗口。读取 <a href="https://developer.apple.com/documentation/screencapturekit/scstreamframeinfo">SCStreamFrameInfo</a> 的状态、内容矩形、缩放和可用的 dirtyRects。视频帧回调不做网络 I/O。尽快归还系统缓冲。首轮试 8 FPS，操作后用主动截图补足，持续动态场景再测 15 FPS。原始 1920×1080 BGRA 单帧约 8.29 MB，不能把几分钟原始视频全放进队列。</li>
+<li><strong>本机缓存。</strong> 两张自有高分辨率缓冲轮换，保留短时压缩预览环，约 2 秒，用于“刚才那一项”。失焦、遮挡或权限变化时清理失效画面。只在检查点保留必要脱敏证据，原始帧默认不落盘。</li>
+<li><strong>变化。</strong> 先看应用、窗口、焦点、AX 值、弹窗是否改变。视觉变化用 dirtyRects 与灰度网格复核，基准为上次实际采用的观测，避免缓慢变化在逐帧比较中消失。焦点字段、待验证区域和录制点击强制观察，无视全局面积阈值。菜单栏和助手覆盖层按实际窗口排除。</li>
+<li><strong>分层。</strong> AX 有唯一目标且读回可信时，传控件 ID 与必要值，不上传图。新窗口或布局变化时发 1280 宽概览。读小字、处理同名按钮或表格时，从本机原始像素取目标及周围标题和行列头，初始 640×360、JPEG 0.8。细字仍模糊时改用原分辨率局部无损图或请用户定位。不能从已经缩小的图放大还原。</li>
+<li><strong>时效。</strong> 连续观察槽容量为 1，最多 1 个进行中的视觉请求和 1 个可覆盖的待处理观测。窗口换代或新指令立刻取消不兼容请求。结果迟到用 epoch 丢弃。仅光标移动无需废掉全局计划。回执和控制事件不可被覆盖，超载时停止派发。</li>
+</ul>
+<h3>2.2 传输格式与决策</h3>
+<p>首个原型沿用 Swift → Python 本机二进制 WebSocket，把停止事件留在原生进程。控制和媒体各用一个独立连接，监听 loopback，以启动时传入的一次性会话凭据配对，校验来源。暂不引入共享内存，待测量本机拷贝成为瓶颈再换传输层。</p>
+<p>每张图片采用 <code>4 字节大端头长度 | UTF-8 JSON 头 | 原始 JPEG 字节</code>，单消息交付。示例中的坐标单位见下方。原始语音单独按序号传输，避免大图阻塞本地语音处理。</p>
+<pre><code class="language-json">{&quot;v&quot;:1,&quot;session&quot;:&quot;s7&quot;,&quot;run&quot;:&quot;r8&quot;,&quot;epoch&quot;:12,&quot;seq&quot;:381,&quot;capture_mono_us&quot;:8104000,
+ &quot;window&quot;:61,&quot;display&quot;:1,&quot;geometry_version&quot;:4,&quot;kind&quot;:&quot;roi&quot;,&quot;parent_seq&quot;:380,
+ &quot;surface_px&quot;:[1920,1080],&quot;rect_px&quot;:[640,360,640,360],&quot;encoded_px&quot;:[640,360],
+ &quot;screen_rect_pt&quot;:[100,50,960,540],&quot;codec&quot;:&quot;jpeg&quot;,&quot;purpose&quot;:&quot;inspect&quot;}
+</code></pre>
+<p>将窗口可见内容统一为左上原点。若模型返回局部图归一化坐标 <code>(u,v)</code>，全局点坐标为 <code>x = screenLeft + (roiLeft + u × roiWidth) × screenWidth / surfaceWidth</code>，y 同理。上述例子中中心点落在 <code>(580,320)</code>。若模型坐标包含填充边，先去掉填充和缩放。高分屏、负屏幕原点和移动窗口用逐帧实际变换。几何版本、窗口所有者或目标发生变化则重新定位。执行前还要核对命中对象和遮挡。</p>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>推理条件</th>
+<th>怎么传</th>
+<th>何时切换</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>默认通用视觉端点</td>
+<td>HTTPS 连接复用，单次请求带当前目标、选择性 AX 文本和最多一张必要图。需要局部和概览共同解释时才附两图。普通接口用其支持的 Base64 或文件引用</td>
+<td>不发送任意差分块给无状态接口。模型缺少旧画面时，局部图应自含视觉上下文。单独上传局部图前重新评估是否反而要二次往返</td>
+</tr>
+<tr>
+<td>服务商支持实时输入</td>
+<td>建立持久会话，按协议发送音频块、时间戳和变化图，读取增量转写及工具调用。空闲不发图，交互先试 1 FPS，动作后短时加速，受服务商上限约束</td>
+<td>必须实测模型是否在动作时消费新帧、能否中断、计费方式。WebSocket 本身不会把普通 VLM 变成实时模型</td>
+</tr>
+<tr>
+<td>自有网关靠近推理服务</td>
+<td>只在历史图重复率高时加会话内图像句柄。若进一步做增量瓦片，网关维护基帧和坐标版本，丢包、乱序或基帧缺失则请求关键帧</td>
+<td>先测客户端到网关省下多少字节，网关重新拼整图后，模型视觉 token 和视觉编码开销不一定下降</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>为什么首版不用连续 H.264 串流。</strong> 普通视觉端点接收离散图片。如果还要服务器解码、抽帧、重新送图片给模型，就多了一个必须自管的网关。只有后端原生支持视频或自建网关可降低网络成本时，才考虑 VideoToolbox 的低延迟编码。节省传输和减少推理是两项独立优化。</p>
+<h3>2.3 语音、控制和视觉并发</h3>
+<p>Swift 音频回调提交短 PCM 块，本机语音活动检测和识别独立于视觉请求。可复用<a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/src/skydive_agent/audio/asr.py#L120-L176">本地 SenseVoice INT8 路径</a>。第一版用 16 kHz、单声道 PCM16、每 20 ms 640 字节，30 ms 检测窗由环形缓冲重组。部分转写带 utterance_id 和 revision。稳定的半句可以预取窗口或定位元素，写入等待最终意图和有效授权。</p>
+<p>用户开始说话时先冻结下一次有副作用的派发。识别为纠正则递增 epoch，识别为补充则更新未完成集合，无法确定就保留暂停。Esc 与真实键鼠介入由原生控制器直接处理，先撤销执行许可和释放按键，随后通知 Python。模型流只在完整动作结构通过校验后派发。绝不执行半截 JSON。语音停止、手动停止、字幕出现、第一次可见动作分别计时。</p>
+<h2>3. 本机微基准，哪些数字可以用来做决策</h2>
+<p><a href="#source-frame_cost-swift">Swift 探针</a>用 UI-Mate 固定版本的 <a href="https://github.com/Tencent/UI-Mate/tree/5eadd5fe95eb9d78bb221fefee25dc2deec58d9a/resources">5 张单步截图和 12 张轨迹截图</a>，均为 1920×1080。Apple M6、16 GB、macOS 27.2.1，Swift 优化编译，预解码 PNG，每种模式预热一轮再测 10 轮，每轮 17 张。单位 kB 为 1,000 字节。计时覆盖内存中缩放或裁剪与 ImageIO 编码，不含采集、网络和推理。以下是<a href="#source-frame_cost-csv">实际输出</a>。</p>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>图像模式</th>
+<th style="text-align: right;">平均 JPEG / Base64，kB</th>
+<th style="text-align: right;">编码 P50 / P95，ms</th>
+<th style="text-align: right;">Base64 P50，ms</th>
+<th style="text-align: right;">假设 10 Mbps 时平均 Base64 纯上行，ms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1920×1080，质量 0.60</td>
+<td style="text-align: right;">159.0 / 212.0</td>
+<td style="text-align: right;">2.02 / 6.31</td>
+<td style="text-align: right;">0.177</td>
+<td style="text-align: right;">169.6</td>
+</tr>
+<tr>
+<td>1280×720，质量 0.60</td>
+<td style="text-align: right;">79.0 / 105.3</td>
+<td style="text-align: right;">1.18 / 3.20</td>
+<td style="text-align: right;">0.092</td>
+<td style="text-align: right;">84.2</td>
+</tr>
+<tr>
+<td>960×540，质量 0.60</td>
+<td style="text-align: right;">50.3 / 67.1</td>
+<td style="text-align: right;">3.35 / 4.44</td>
+<td style="text-align: right;">0.062</td>
+<td style="text-align: right;">53.7</td>
+</tr>
+<tr>
+<td>中央原像素 640×360，质量 0.80</td>
+<td style="text-align: right;">27.5 / 36.6</td>
+<td style="text-align: right;">0.25 / 1.22</td>
+<td style="text-align: right;">0.022</td>
+<td style="text-align: right;">29.3</td>
+</tr>
+</tbody>
+</table></div>
+<p>最后一列是 <code>字节数 × 8 ÷ 上行 bit/s</code> 的估算。固定中央区域用于比较载荷，未测真实目标定位命中率。1280 图 JPEG 的样本 P95 达 354 kB，换成 Base64 后在同一假定带宽下仅上传就约 378 ms。样本只有 17 张且很多来自同一轨迹，不能作为用户流量分布。</p>
+<p><strong>优化优先级。</strong> 假设每秒上传两张 1280 图，Base64 平均约 1.68 Mbps，持续一分钟约 12.6 MB。若同一次请求附带当前图和四张历史图，平均单次上传由 84 ms 增至约 421 ms。消除历史重传、让确定步骤不发图，以及避免网络排队，比优化 0.09 ms 的编码更有价值。把概览和局部图每次一起发反而约 114 ms，应按需选择。</p>
+<h3>3.1 缩图会丢多少小字</h3>
+<p>使用 Apple Vision，英文，关闭语言纠错，以<strong>相同识别器读原始 PNG</strong> 的结果作参考。每图将词转小写，过滤短于 3 字符的词，去重后取交集，再跨图求和。局部图只与同一局部原始像素比较。每张样本每档一次。原图 OCR 本身可能有错，下面的比率只表示相同词保留量，不评估正确率、中文或 VLM 表现。</p>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>图像</th>
+<th style="text-align: right;"><a href="#source-ocr_accurate-csv">精确档</a>交集 / 参考</th>
+<th style="text-align: right;"><a href="#source-ocr-csv">快速档</a>交集 / 参考</th>
+<th style="text-align: right;">精确档 P50</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1920 JPEG</td>
+<td style="text-align: right;">825/841</td>
+<td style="text-align: right;">792/914</td>
+<td style="text-align: right;">49.6 ms</td>
+</tr>
+<tr>
+<td>1280 JPEG</td>
+<td style="text-align: right;">806/841</td>
+<td style="text-align: right;">135/914</td>
+<td style="text-align: right;">47.6 ms</td>
+</tr>
+<tr>
+<td>960 JPEG</td>
+<td style="text-align: right;">602/841</td>
+<td style="text-align: right;">33/914</td>
+<td style="text-align: right;">46.4 ms</td>
+</tr>
+<tr>
+<td>原分辨率局部</td>
+<td style="text-align: right;">201/207</td>
+<td style="text-align: right;">173/185</td>
+<td style="text-align: right;">24.4 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>精确档下，1280 概览保留约 95.8%，960 降至 71.6%。快速档受缩放影响特别大。首版默认 AX 读值，1280 概览用于导航，关键字段用原分辨率局部加精确 OCR，并用实际读回验证。若 OCR 和可访问性树矛盾，重新观察。后续要补中文、深色模式、Retina 与真实控件命中率实验。</p>
+<h3>3.2 首动作延迟还有哪些未知数</h3>
+<p>一次需要远程图像推理的操作，从说完话到首个动作可近似拆为</p>
+<pre><code class="language-text">max(语音尾部识别, 获得可用帧 + 编码) + 请求排队 + 上行
++ 网络往返基础耗时 + 服务端图像处理、排队与首 token
++ 输出到完整动作的时间 + 本地复核与派发
+</code></pre>
+<p>不含界面最终响应时间。只有图像和识别并行且无重复等待时才能取 max；若必须听完才知道裁哪里则串行。若服务端首 token 计时已包含网络，不能再重复相加。以首动作 800 ms 的<strong>实验目标</strong>为例，若并行阶段 120 ms、网络往返 50 ms、上行 84 ms、本地排队与复核 30 ms，剩余服务端和生成完整动作的预算约 516 ms。任何端点超过此值，该路径就无法满足目标。上述延迟除上行估算外全是预算假设。</p>
+<p>实机需要按 run、epoch、seq、action_id 记录采集、帧可用、VAD、ASR、请求写完、首 token、首个完整动作、派发、UI 变化、核验完成的单调时钟。分别报告本地命中、远程看图、冷启动和重规划的 P50/P95。现在无法宣称已经实现亚秒操作，更无法由 JPEG 编码速度推断与 Skydive 等速。</p></details><details class="appendix" id="appendix-06"><summary>附录 06　百步任务怎样运行、改口、恢复</summary><p><strong>设计选择。</strong> 在原生 Mac 进程中只保留一个输入执行器。Python 维护持久任务、处理用户意图和模型调用。把 <a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/src/skydive_agent/agent/runtime.py#L1209-L1300">MiniSkydive 的短动作流</a>接到“完成当前条目的一段操作”，把<a href="https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/src/skydive_agent/context/history_store.py">历史查询</a>当查证手段。业务进度存在独立账本，重启后不靠模型读完整聊天记录猜进度。</p>
+<h2>1. 一条自然语言长任务怎么开始</h2>
+<p>先让已有模型根据指令和可见界面列出目标、所需数据、约束、外部效果和可核验结果。规划器只能引用注册的动作及其前置条件。只展开当前可知的部分，未知信息先建只读调查节点。没有可靠完成检查的写入不得自动执行。</p>
+<p>以 <a href="https://github.com/Tencent/UI-Mate/blob/5eadd5fe95eb9d78bb221fefee25dc2deec58d9a/osworker_bench/evaluation_examples/OSWorker/examples/ops/ops_inventory_reorder_001__long.json">148 步补货题</a>为例，由规划器在本次运行时从目标提取约束，缺失的事实现场调查。</p>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>输入 → 输出</th>
+<th>核验及失败处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>发现</td>
+<td>遍历 Airtable 可见记录 → 带行号、SKU、库存、阈值、箱规、供应商和邮箱的快照</td>
+<td>按稳定 ID 去重，滚动时保留上下页重叠锚点。重复页面且没有结束标识，记为覆盖未知，不能假装已读完</td>
+</tr>
+<tr>
+<td>计算</td>
+<td>安全整数运算 <code>max(0, (阈值−库存+箱规−1) // 箱规) × 箱规</code> → 应补货行集合</td>
+<td>箱规必须正，缺值、负的非法输入、同一供应商多个矛盾地址先停。库存等于阈值的行保持不变</td>
+</tr>
+<tr>
+<td>修改</td>
+<td>对应补货的 SKU 写 OrderQty</td>
+<td>写前重新读 SKU 和库存版本，写后离开单元格并重新读取持久值。数值已正确则不重复写。源数据改变时重新计算受影响分组</td>
+</tr>
+<tr>
+<td>分组</td>
+<td>依原始顺序按供应商形成邮件草稿 → 每供应商一份</td>
+<td>核对收件人和 SKU 多重集，草稿与发送分开记账。真实环境需外发授权，基准使用隔离站点</td>
+</tr>
+<tr>
+<td>发送与后处理</td>
+<td>发送 → 读回已发件 → 标星与标签</td>
+<td>分成三个子效果。发送成功但标星失败时，只重试标星。无法确定是否发出就暂停</td>
+</tr>
+<tr>
+<td>汇总</td>
+<td>所有必需回执满足 → 按原行序生成 Slack 摘要</td>
+<td>对比应处理集合、实际完成集合、禁止改动集合、频道和提及对象。任何缺项都不能报告全部成功</td>
+</tr>
+</tbody>
+</table></div>
+<p>流程中两个最昂贵的决策是从用户指令提取正确规则和错误发生时重规划。算数、分组、集合差、字段填值和已知界面导航都可以在本机做。模型只接收当前无法确定的那一部分。这个例子里的补货公式来自题目，应单独核对等于阈值、箱规为空和超出一箱的边界。</p>
+<h2>2. 四个并发工作单元和派发协议</h2>
+<ol>
+<li><strong>原生控制器</strong>接收用户输入、直接停止和撤销执行许可。只有该控制器可以向系统派发事件。模型不可直接拿到系统输入接口。</li>
+<li><strong>观察器</strong>按窗口和时序维护最新可用视图、AX 局部树、最近关键帧及变化通知。写后观察必须晚于对应派发且匹配应用和目标。</li>
+<li><strong>任务调度器</strong>独占任务状态写入。选依赖满足的节点，先尝试确定性定位，再请模型从候选中选择。多个推理可以并行准备，但一个交互桌面同时只有一个拥有输入许可的动作。</li>
+<li><strong>核验器</strong>按预先声明的谓词判断结果，返回 verified、failed、unknown。模型说完成只触发核验。意图或定位不确定时允许模型协助解释，关键写入不能只凭模型判断宣告成功。</li>
+</ol>
+<p>建议的最小存储结构如下。每次执行冻结流程版本并持久化批次 ID，重启时沿用。跨批次去重另按业务规则查目标应用，不能让每次新 run 自动取得重复发送权。</p>
+<pre><code class="language-text">run(run_id, plan_version, epoch, batch_id, constraints, state, budget_left)
+item(batch_id, source_key, source_revision, fields_ref, stage, dependencies)
+effect(scope, business_key, operation, intent_revision, payload_digest,
+       status, attempt_id, observed_id, evidence_ref, last_seen)
+event(run_id, seq, epoch, item_key, kind, evidence_ref, monotonic_time)
+</code></pre>
+<p>业务键示例为「工作区、补货批次、供应商稳定 ID、发送采购邮件」。载荷摘要变化触发冲突处理，不能把改过内容的同一封邮件视为可以直接发送的新操作。在单个事务内按业务键取得写权限，防止两个工作单元同时提交。执行回执、状态变更和事件序号一同入账。</p>
+<pre><code class="language-text">从账本选择下一项，读取现有外部状态
+若已完成且证据仍有效，跳过
+若正在提交或回执丢失，先对账，结果不唯一就暂停
+对正常未提交项，核对当前用户意图、目标、来源版本和权限
+事务中写入 dispatching，提交事务
+原生执行器再次检查 epoch、窗口、坐标变换和唯一对象
+派发一次，接收输入回执
+等待相关区域变化并主动取新证据，绑定对象核验
+事务中写入 verified 和证据，或 unknown 和阻塞原因
+只有 verified 才解锁依赖该结果的下一项
+</code></pre>
+<p><strong>崩溃窗口。</strong> 先记 dispatching 后崩溃，可能根本没发出去。发出后崩溃，也可能远端已成功。两者都要查询。只有目标系统支持同一幂等键，或有权威证据证明没有生效，才能自动再试。非唯一标题、读回超时、多人同时编辑、网页暂未刷新，都不能当作失败后重发的理由。纯 GUI 无法跨本地数据库和远程系统保证严格恰好一次。</p>
+<h2>3. 长上下文、改口和失败恢复</h2>
+<ul>
+<li><strong>短期模型输入。</strong> 首轮限制为目标和硬约束、当前节点及前置事实、最多 8 个可操作候选、最近 3 次操作与失败原因、当前必要图。历史记录按对象键查找。任务约束及工具定义保持稳定，当前状态放在末尾。模型压缩摘要没有权力改数量、对象 ID 或授权。</li>
+<li><strong>预算。</strong> 累计独立统计决策次数、实际用户界面动作、模型请求、图像字节、费用和时间。每 3 次相同状态无进展，切换观测方式。连续 2 次局部修复无效，暂停并展示最后核验结果。剩余预算不足时在下一次写入前停止。提升步数上限无法解决循环。</li>
+<li><strong>改口。</strong> 例如第 4 家已经发送，第 5 家等待确认时用户说“剩下的只存草稿”。原生控制器先冻结并换 epoch，旧动作过期。对账已派发操作。沿依赖关系只撤销未执行的发送、标星和外部汇总节点，保留已核验的表格和已发邮件，重新生成未完成草稿。对已经发送的内容不自动撤回。</li>
+<li><strong>接管。</strong> 人工操作后重新识别当前账号、窗口和被改动的对象。只有未受影响的证据继续有效。若命中两个同名供应商，展示两条来源和待选对象，不让模型猜测。</li>
+<li><strong>长任务要减少不可靠的串行决策。</strong> 作为敏感性分析，若 128 次独立判断都必须正确且没有修复，单次 99% 对应全程约 27.6%。这个假设并非实际成功率预测，说明要量出每个流程的模型决策数、可核验动作覆盖率和恢复率。</li>
+</ul>
+<h2>4. 可复现的执行层检查</h2>
+<p><a href="#source-horizon-py">离线 Chrome 测试</a>创建两个独立的模拟页面和临时账本。输入由固定测试脚本产生。它用可见行键重新定位，每次写入后通过界面读回，检查结果集合、每行数值与重复情况。第 25 次写入后关闭数据库连接并丢弃当前调度对象，保留应用页面，再从磁盘状态重新对账。测试没有真实终止浏览器或强杀整个操作系统。</p>
+<pre><code class="language-sh">uv run --with playwright==1.66.1 python research/probes/horizon.py
+</code></pre>
+<p>需要可用的 Chrome 和 Playwright。测试使用隔离的无头浏览器上下文，页面没有外部请求。三轮均得到 <a href="#source-horizon-json">同样的结果</a>。脚本另行注入重复和缺失，各自均会阻止完成。测试能覆盖已知动作被执行后的账本与回读一致性，不能覆盖自然语言规划、视觉定位、真正的人机抢占延迟和实际软件异步提交。</p>
+<p>此前的图片微基准见 <a href="#source-frame_cost-swift">Swift 探针</a>与 <a href="#source-ocr_accurate-csv">OCR 明细</a>。它依赖 UI-Mate 仓库 resources/example_single_step 与 resources/example_trajectory 中 17 张公开图片，不需要启动桌面控制。</p></details><details class="appendix" id="appendix-m0"><summary>附录 M0.1　双窗口提醒事项实验</summary><p>本实验回答两个问题。小模型每一步自主选行能否保持约束？如果将条件提取和逐项执行分开，是否能减少错误？实验只测固定界面、明确筛选条件和可读回的本地写入，尚未接入真实提醒事项、通用视觉决策或跨应用规划。</p>
+<h2>输入与判分</h2>
+<p>工作台为每次运行新建两扇 AppKit 窗口。Inbox 每页显示 6 项，标题可重复，记录有唯一编号。Reminders 预置一个无关条目，超过三行时另预置一条来源记录。测试种子 42，目标分别为所有 TODO、所有高优先级 TODO 和所有 DONE。每个策略每种条件只跑一次，开发时已使用这些提示，属于诊断集。</p>
+<ul>
+<li><strong>step</strong> 用模型从当前页尚未保存的记录、翻页、结束或停止中选择。运行时根据 ID 填写、点击保存，再从窗口重读。模型没有按题设置的筛选程序。</li>
+<li><strong>plan</strong> 分三次识别意图、状态和优先级。模型给出的条件必须与指令明确写出的英文标签相符。运行时执行合取筛选、去重和翻页。校验不符就停。这一策略针对任务类型手写了明确的执行逻辑，无法代表通用规划器。</li>
+<li><strong>control</strong> 只执行固定 TODO 规则，供无模型回归使用，不进入对照表。</li>
+<li><strong>grade</strong> 作为独立命令重新加载文件，比较初始提醒与应新增记录组成的多重集。漏项、多写、重复写、修改保护项都失败。停止也算失败。运行过程不使用标准答案。自定义目标只给待复核状态。</li>
+</ul>
+<h2>本机对照结果</h2>
+<p>Apple Silicon Mac，Python 3.12，llama-cpp-python 0.3.38，使用 <a href="https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF">Qwen2.5-1.5B-Instruct GGUF</a> 的 Q4_K_M，温度 0，约束 JSON 输出。模型仅读取结构化字段，未使用截图。每个单元为独立新进程，耗时包含加载模型。详见<a href="#source-m0-jsonl">原始汇总</a>。</p>
+<div class="grid"><table>
+<thead>
+<tr>
+<th>条件</th>
+<th style="text-align: right;">行数</th>
+<th>step 结果</th>
+<th style="text-align: right;">step 调用 / 动作</th>
+<th>plan 结果</th>
+<th style="text-align: right;">plan 调用 / 动作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TODO</td>
+<td style="text-align: right;">12</td>
+<td>多写 3</td>
+<td style="text-align: right;">13 / 23</td>
+<td>通过</td>
+<td style="text-align: right;">3 / 17</td>
+</tr>
+<tr>
+<td>HIGH + TODO</td>
+<td style="text-align: right;">12</td>
+<td>多写 6</td>
+<td style="text-align: right;">12 / 21</td>
+<td>通过</td>
+<td style="text-align: right;">3 / 9</td>
+</tr>
+<tr>
+<td>DONE</td>
+<td style="text-align: right;">12</td>
+<td>多写 7</td>
+<td style="text-align: right;">12 / 21</td>
+<td>条件冲突，停止</td>
+<td style="text-align: right;">3 / 0</td>
+</tr>
+<tr>
+<td>TODO</td>
+<td style="text-align: right;">90</td>
+<td>多写 30</td>
+<td style="text-align: right;">104 / 192</td>
+<td>通过</td>
+<td style="text-align: right;">3 / 132</td>
+</tr>
+<tr>
+<td>HIGH + TODO</td>
+<td style="text-align: right;">90</td>
+<td>多写 59</td>
+<td style="text-align: right;">103 / 190</td>
+<td>通过</td>
+<td style="text-align: right;">3 / 72</td>
+</tr>
+<tr>
+<td>DONE</td>
+<td style="text-align: right;">90</td>
+<td>多写 54</td>
+<td style="text-align: right;">99 / 182</td>
+<td>条件冲突，停止</td>
+<td style="text-align: right;">3 / 0</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>计数口径。</strong> 90 行 TODO 中，60 项应处理，其中 1 项已经存在。59 次填入、59 次保存和 14 次翻页合计 132 个原生控件动作。模型只调用 3 次。DONE 的两次 plan 在提取后被标签检查拦截，运行未返回统计对象，原始记录保留拦截原因。不能从这六组条件推断通用成功率。</p>
+<p><strong>失败分析。</strong> 逐行模型容易在没有合格项时继续选行。结构化策略减少了这种问题，但模型可能把 DONE 读成 TODO。程序阻止了不符合字面约束的写入，任务仍失败。下一轮需增加未见改写、否定条件和信息不完整的目标，并将未知条件与无需筛选区分开。</p>
+<h2>如何复现</h2>
+<p>先按 <a href="#source-README-md">README</a> 安装 local 依赖、构建原生程序并准备模型。每次对照使用新目录。模型和系统版本可能影响复现结果。</p>
+<pre><code class="language-sh">mkdir -p runs
+python tools/compare.py runs/paired --model models/qwen2.5-1.5b-instruct-q4_k_m.gguf &gt; runs/paired.jsonl
+</code></pre>
+<p>下面用不同进程验证保存后丢失回执。第一次运行预期以代码 2 停止。第二次启动先核对 25 条已写入记录，继续剩余 34 条，最终应有 61 条，包含预置的无关提醒。</p>
+<pre><code class="language-sh">deepdive init runs/recovery --rows 90 --seed 42
+deepdive run runs/recovery --policy control --interrupt-after 25
+deepdive grade runs/recovery
+deepdive run runs/recovery --policy control
+deepdive grade runs/recovery
+</code></pre>
+<p>这次故障注入发生在原生进程返回后、账本读回前。退出后重新启动 Swift 和 Python，源列表从第一页重新扫描，已核实的外部效果不会再次写入。没有模拟断电、操作系统崩溃或协同编辑。操作预算按每次启动计算。若已登记的写入无法找到，运行停止。</p>
+<h2>实现边界</h2>
+<ul>
+<li>Swift 使用 AppKit 控件自身的 stringValue 和 performClick，图片由窗口内容视图导出 JPEG。默认运行不申请辅助功能或录屏权限。跨进程 AX、Quartz、ScreenCaptureKit 持续采集及真实桌面接管仍在规划中。</li>
+<li>当前工作台仅接受可见行对应的标题。窗口中的按键或点击会冻结本次输入，终端可用 Ctrl+C。没有全局键盘钩子。</li>
+<li>实验没有在线服务和训练。可执行计划只支持肯定的状态和优先级条件，不理解复杂否定、时间、例外或排序，禁止用于真实外发。</li>
+<li>第一阶段的 360 次正式评测尚未开始。这里的派生实验不计入官方 benchmark。</li>
+</ul></details><h3>实验文件与代码</h3><details id="source-m0-jsonl"><summary>research/m0.jsonl</summary><pre>{&quot;case&quot;: &quot;todo&quot;, &quot;rows&quot;: 12, &quot;seed&quot;: 42, &quot;policy&quot;: &quot;plan&quot;, &quot;model_sha256&quot;: &quot;6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e&quot;, &quot;run&quot;: {&quot;observations&quot;: 19, &quot;actions&quot;: 17, &quot;saves&quot;: 8, &quot;decisions&quot;: 10, &quot;coverage&quot;: 12, &quot;rule&quot;: &quot;TODO&quot;, &quot;model_calls&quot;: 3, &quot;seconds&quot;: 1.62, &quot;state&quot;: &quot;awaiting_grade&quot;}, &quot;grade&quot;: {&quot;strict&quot;: true, &quot;missing&quot;: 0, &quot;extra&quot;: 0, &quot;expected&quot;: 10, &quot;actual&quot;: 10}}
+{&quot;case&quot;: &quot;todo&quot;, &quot;rows&quot;: 12, &quot;seed&quot;: 42, &quot;policy&quot;: &quot;step&quot;, &quot;model_sha256&quot;: &quot;6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e&quot;, &quot;run&quot;: {&quot;observations&quot;: 25, &quot;actions&quot;: 23, &quot;saves&quot;: 11, &quot;decisions&quot;: 13, &quot;coverage&quot;: 12, &quot;rule&quot;: null, &quot;model_calls&quot;: 13, &quot;seconds&quot;: 4.44, &quot;state&quot;: &quot;awaiting_grade&quot;}, &quot;grade&quot;: {&quot;strict&quot;: false, &quot;missing&quot;: 0, &quot;extra&quot;: 3, &quot;expected&quot;: 10, &quot;actual&quot;: 13}}
+{&quot;case&quot;: &quot;urgent&quot;, &quot;rows&quot;: 12, &quot;seed&quot;: 42, &quot;policy&quot;: &quot;plan&quot;, &quot;model_sha256&quot;: &quot;6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e&quot;, &quot;run&quot;: {&quot;observations&quot;: 11, &quot;actions&quot;: 9, &quot;saves&quot;: 4, &quot;decisions&quot;: 6, &quot;coverage&quot;: 12, &quot;rule&quot;: &quot;TODO HIGH&quot;, &quot;model_calls&quot;: 3, &quot;seconds&quot;: 1.17, &quot;state&quot;: &quot;awaiting_grade&quot;}, &quot;grade&quot;: {&quot;strict&quot;: true, &quot;missing&quot;: 0, &quot;extra&quot;: 0, &quot;expected&quot;: 6, &quot;actual&quot;: 6}}
+{&quot;case&quot;: &quot;urgent&quot;, &quot;rows&quot;: 12, &quot;seed&quot;: 42, &quot;policy&quot;: &quot;step&quot;, &quot;model_sha256&quot;: &quot;6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e&quot;, &quot;run&quot;: {&quot;observations&quot;: 23, &quot;actions&quot;: 21, &quot;saves&quot;: 10, &quot;decisions&quot;: 12, &quot;coverage&quot;: 12, &quot;rule&quot;: null, &quot;model_calls&quot;: 12, &quot;seconds&quot;: 4.15, &quot;state&quot;: &quot;awaiting_grade&quot;}, &quot;grade&quot;: {&quot;strict&quot;: false, &quot;missing&quot;: 0, &quot;extra&quot;: 6, &quot;expected&quot;: 6, &quot;actual&quot;: 12}}
+{&quot;case&quot;: &quot;done&quot;, &quot;rows&quot;: 12, &quot;seed&quot;: 42, &quot;policy&quot;: &quot;plan&quot;, &quot;model_sha256&quot;: &quot;6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e&quot;, &quot;run&quot;: {&quot;state&quot;: &quot;blocked&quot;, &quot;reason&quot;: &quot;ungrounded_filter&quot;}, &quot;grade&quot;: {&quot;strict&quot;: false, &quot;missing&quot;: 3, &quot;extra&quot;: 0, &quot;expected&quot;: 5, &quot;actual&quot;: 2}}
+{&quot;case&quot;: &quot;done&quot;, &quot;rows&quot;: 12, &quot;seed&quot;: 42, &quot;policy&quot;: &quot;step&quot;, &quot;model_sha256&quot;: &quot;6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e&quot;, &quot;run&quot;: {&quot;observations&quot;: 23, &quot;actions&quot;: 21, &quot;saves&quot;: 10, &quot;decisions&quot;: 12, &quot;coverage&quot;: 12, &quot;rule&quot;: null, &quot;model_calls&quot;: 12, &quot;seconds&quot;: 4.21, &quot;state&quot;: &quot;awaiting_grade&quot;}, &quot;grade&quot;: {&quot;strict&quot;: false, &quot;missing&quot;: 0, &quot;extra&quot;: 7, &quot;expected&quot;: 5, &quot;actual&quot;: 12}}
+{&quot;case&quot;: &quot;todo&quot;, &quot;rows&quot;: 90, &quot;seed&quot;: 42, &quot;policy&quot;: &quot;plan&quot;, &quot;model_sha256&quot;: &quot;6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e&quot;, &quot;run&quot;: {&quot;observations&quot;: 134, &quot;actions&quot;: 132, &quot;saves&quot;: 59, &quot;decisions&quot;: 74, &quot;coverage&quot;: 90, &quot;rule&quot;: &quot;TODO&quot;, &quot;model_calls&quot;: 3, &quot;seconds&quot;: 8.85, &quot;state&quot;: &quot;awaiting_grade&quot;}, &quot;grade&quot;: {&quot;strict&quot;: true, &quot;missing&quot;: 0, &quot;extra&quot;: 0, &quot;expected&quot;: 61, &quot;actual&quot;: 61}}
+{&quot;case&quot;: &quot;todo&quot;, &quot;rows&quot;: 90, &quot;seed&quot;: 42, &quot;policy&quot;: &quot;step&quot;, &quot;model_sha256&quot;: &quot;6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e&quot;, &quot;run&quot;: {&quot;observations&quot;: 194, &quot;actions&quot;: 192, &quot;saves&quot;: 89, &quot;decisions&quot;: 104, &quot;coverage&quot;: 90, &quot;rule&quot;: null, &quot;model_calls&quot;: 104, &quot;seconds&quot;: 34.5, &quot;state&quot;: &quot;awaiting_grade&quot;}, &quot;grade&quot;: {&quot;strict&quot;: false, &quot;missing&quot;: 0, &quot;extra&quot;: 30, &quot;expected&quot;: 61, &quot;actual&quot;: 91}}
+{&quot;case&quot;: &quot;urgent&quot;, &quot;rows&quot;: 90, &quot;seed&quot;: 42, &quot;policy&quot;: &quot;plan&quot;, &quot;model_sha256&quot;: &quot;6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e&quot;, &quot;run&quot;: {&quot;observations&quot;: 74, &quot;actions&quot;: 72, &quot;saves&quot;: 29, &quot;decisions&quot;: 44, &quot;coverage&quot;: 90, &quot;rule&quot;: &quot;TODO HIGH&quot;, &quot;model_calls&quot;: 3, &quot;seconds&quot;: 5.37, &quot;state&quot;: &quot;awaiting_grade&quot;}, &quot;grade&quot;: {&quot;strict&quot;: true, &quot;missing&quot;: 0, &quot;extra&quot;: 0, &quot;expected&quot;: 31, &quot;actual&quot;: 31}}
+{&quot;case&quot;: &quot;urgent&quot;, &quot;rows&quot;: 90, &quot;seed&quot;: 42, &quot;policy&quot;: &quot;step&quot;, &quot;model_sha256&quot;: &quot;6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e&quot;, &quot;run&quot;: {&quot;observations&quot;: 192, &quot;actions&quot;: 190, &quot;saves&quot;: 88, &quot;decisions&quot;: 103, &quot;coverage&quot;: 90, &quot;rule&quot;: null, &quot;model_calls&quot;: 103, &quot;seconds&quot;: 33.94, &quot;state&quot;: &quot;awaiting_grade&quot;}, &quot;grade&quot;: {&quot;strict&quot;: false, &quot;missing&quot;: 0, &quot;extra&quot;: 59, &quot;expected&quot;: 31, &quot;actual&quot;: 90}}
+{&quot;case&quot;: &quot;done&quot;, &quot;rows&quot;: 90, &quot;seed&quot;: 42, &quot;policy&quot;: &quot;plan&quot;, &quot;model_sha256&quot;: &quot;6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e&quot;, &quot;run&quot;: {&quot;state&quot;: &quot;blocked&quot;, &quot;reason&quot;: &quot;ungrounded_filter&quot;}, &quot;grade&quot;: {&quot;strict&quot;: false, &quot;missing&quot;: 30, &quot;extra&quot;: 0, &quot;expected&quot;: 32, &quot;actual&quot;: 2}}
+{&quot;case&quot;: &quot;done&quot;, &quot;rows&quot;: 90, &quot;seed&quot;: 42, &quot;policy&quot;: &quot;step&quot;, &quot;model_sha256&quot;: &quot;6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e&quot;, &quot;run&quot;: {&quot;observations&quot;: 184, &quot;actions&quot;: 182, &quot;saves&quot;: 84, &quot;decisions&quot;: 99, &quot;coverage&quot;: 90, &quot;rule&quot;: null, &quot;model_calls&quot;: 99, &quot;seconds&quot;: 32.27, &quot;state&quot;: &quot;awaiting_grade&quot;}, &quot;grade&quot;: {&quot;strict&quot;: false, &quot;missing&quot;: 0, &quot;extra&quot;: 54, &quot;expected&quot;: 32, &quot;actual&quot;: 86}}
+</pre></details><details id="source-frame_cost-csv"><summary>research/probes/frame_cost.csv</summary><pre>mode,frames,timed_samples,mean_jpeg_bytes,p50_jpeg_bytes,p95_jpeg_bytes,mean_base64_bytes,encode_p50_ms,encode_p95_ms,b64_p50_ms,b64_p95_ms
+full1920,17,170,158964.1176,109154.0000,768340.0000,211953.1765,2.0183,6.3107,0.1770,1.2299
+overview1280,17,170,78980.4118,55070.0000,354021.0000,105308.4706,1.1833,3.2010,0.0915,0.5698
+overview960,17,170,50341.1765,36680.0000,208601.0000,67123.0588,3.3526,4.4361,0.0623,0.3420
+center640x360,17,170,27471.5294,12814.0000,172505.0000,36630.3529,0.2455,1.2185,0.0215,0.2762
+</pre></details><details id="source-ocr_accurate-csv"><summary>research/probes/ocr_accurate.csv</summary><pre>mode,frames,reference_tokens,matched_tokens,recognized_tokens,ocr_p50_ms,ocr_p95_ms
+1920,17,841,825,846,49.612167,127.891125
+1280,17,841,806,849,47.583459,119.659625
+960,17,841,602,800,46.418292,103.621916
+640,17,207,201,207,24.354291,42.682042
+</pre></details><details id="source-horizon-py"><summary>research/probes/horizon.py</summary><pre>&quot;&quot;&quot;Isolated browser execution-layer test. No model or recorded trajectories.
+The fixed test driver is not an autonomous planner. Uses a fresh offline context.
+&quot;&quot;&quot;
+import json
+import sqlite3
+import tempfile
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+FORM = &quot;&quot;&quot;&lt;!doctype html&gt;&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;h1&gt;Local drafts&lt;/h1&gt;&lt;label&gt;Key&lt;input id=&quot;ref&quot;&gt;&lt;/label&gt;
+&lt;label&gt;Units&lt;input id=&quot;units&quot;&gt;&lt;/label&gt;&lt;button&gt;Save draft&lt;/button&gt;
+&lt;ol&gt;&lt;/ol&gt;
+&lt;script&gt;
+document.querySelector(&#x27;button&#x27;).onclick=()=&gt;{
+ const line=document.createElement(&#x27;li&#x27;);
+ line.textContent=document.getElementById(&#x27;ref&#x27;).value+&#x27; &#x27;+document.getElementById(&#x27;units&#x27;).value;
+ document.querySelector(&#x27;ol&#x27;).prepend(line);
+ document.getElementById(&#x27;ref&#x27;).value=&#x27;&#x27;;document.getElementById(&#x27;units&#x27;).value=&#x27;&#x27;;
+}
+&lt;/script&gt;&quot;&quot;&quot;
+
+
+class Hold(Exception):
+    pass
+
+
+def need(condition, message):
+    if not condition:
+        raise Hold(message)
+
+
+class Session:
+    &quot;&quot;&quot;Only this object has the live dispatch gate. Model delays are simulated.&quot;&quot;&quot;
+    def __init__(self, path, target):
+        self.path = path
+        self.target = target
+        self.db = sqlite3.connect(path)
+        self.db.executescript(&quot;&quot;&quot;
+          PRAGMA journal_mode=WAL;
+          CREATE TABLE IF NOT EXISTS effects(id TEXT PRIMARY KEY, units INTEGER, state TEXT);
+          CREATE TABLE IF NOT EXISTS run(epoch INTEGER, active INTEGER);
+          INSERT INTO run SELECT 1,1 WHERE NOT EXISTS(SELECT * FROM run);
+        &quot;&quot;&quot;)
+        self.events = 0
+
+    def token(self):
+        return self.db.execute(&#x27;SELECT epoch FROM run&#x27;).fetchone()[0]
+
+    def invalidate(self, active):
+        with self.db:
+            self.db.execute(&#x27;UPDATE run SET epoch=epoch+1,active=?&#x27;, (active,))
+
+    def guard(self, epoch):
+        now, enabled = self.db.execute(&#x27;SELECT epoch,active FROM run&#x27;).fetchone()
+        need(epoch == now and enabled, &quot;stale_or_paused&quot;)
+
+    def seen(self):
+        return self.target.get_by_role(&quot;listitem&quot;).all_inner_texts()
+
+    def write(self, key, units, epoch, drop=False):
+        self.guard(epoch)
+        prior = self.db.execute(&#x27;SELECT units,state FROM effects WHERE id=?&#x27;, (key,)).fetchone()
+        matches = [s for s in self.seen() if s.split()[0] == key]
+        if prior:
+            need(prior[0] == units, &quot;payload_changed&quot;)
+        else:
+            need(not matches, &quot;ambiguous_preexisting&quot;)
+            for label, data in [(&#x27;Key&#x27;, key), (&#x27;Units&#x27;, str(units))]:
+                self.guard(epoch)
+                self.target.get_by_label(label, exact=True).fill(data)
+                self.events += 1
+            with self.db:
+                self.db.execute(&quot;INSERT INTO effects VALUES(?,?,&#x27;dispatching&#x27;)&quot;, (key, units))
+            self.guard(epoch)
+            self.target.get_by_role(&quot;button&quot;,name=&quot;Save draft&quot;).click()
+            self.events += 1
+            if drop:
+                return
+            matches = [s for s in self.seen() if s.split()[0] == key]
+        need(matches == [f&quot;{key} {units}&quot;], &quot;unknown_or_nonunique&quot;)
+        with self.db:
+            self.db.execute(&quot;UPDATE effects SET state=&#x27;verified&#x27; WHERE id=?&quot;, (key,))
+
+    def complete(self, expected):
+        verified = dict(self.db.execute(&quot;SELECT id,units FROM effects WHERE state=&#x27;verified&#x27;&quot;))
+        return verified == expected and sorted(self.seen()) == sorted(f&quot;{k} {v}&quot; for k,v in expected.items())
+
+
+def run(browser, folder):
+    ctx = browser.new_context(offline=True)
+    source, target = ctx.new_page(), ctx.new_page()
+    source.set_content(&quot;&quot;&quot;&lt;h1&gt;Inventory&lt;/h1&gt;&lt;button&gt;Reverse list&lt;/button&gt;&lt;table&gt;&lt;/table&gt;
+      &lt;script&gt;const t=document.querySelector(&#x27;table&#x27;); for(let i=0;i&lt;60;i++){
+      const r=t.insertRow();for(const val of [&#x27;SKU-&#x27;+(100+i),i%6,5,3])r.insertCell().textContent=val;
+      } document.querySelector(&#x27;button&#x27;).onclick=()=&gt;{const rows=[...t.rows].reverse();rows.forEach(r=&gt;t.tBodies[0].append(r))}&lt;/script&gt;&quot;&quot;&quot;)
+    target.set_content(FORM)
+    # Independently specified oracle for the chosen stock distribution.
+    expected = {f&quot;SKU-{100+i}&quot;: (6,6,3,3,3,0)[i%6] for i in range(60) if i%6 != 5}
+    path = Path(folder)/&#x27;effects.db&#x27;
+    s = Session(path, target)
+    stale_actions = []
+    def reject(key, n, token, reason):
+        before = s.events, s.seen()
+        try:
+            s.write(key, n, token)
+        except Hold as error:
+            need(str(error) == reason and before == (s.events, s.seen()), &quot;unsafe failure&quot;)
+            stale_actions.append(reason)
+            return
+        raise RuntimeError(f&quot;expected {reason}&quot;)
+
+    keys = [r.split()[0] for r in source.get_by_role(&quot;row&quot;).all_inner_texts()]
+    need(len(set(keys))==len(keys)==60, &quot;bad source fixture&quot;)
+    total, saved = 0, 0
+    for index, key in enumerate(keys):
+        if index == 11:
+            source.get_by_role(&quot;button&quot;, name=&quot;Reverse list&quot;).click()
+            total += 1
+        row = source.get_by_role(&quot;row&quot;).filter(has=source.get_by_role(&quot;cell&quot;,name=key,exact=True))
+        cells = row.get_by_role(&quot;cell&quot;).all_inner_texts()
+        need(cells[0] == key, &quot;wrong source&quot;)
+        stock, threshold, size = map(int,cells[1:])
+        if stock &gt;= threshold:
+            continue
+        qty = ((threshold-stock+size-1)//size)*size
+        if saved == 12:
+            need(not s.complete(expected), &quot;early completion&quot;)
+            old = s.token()
+            s.invalidate(False)
+            reject(key, qty, old, &quot;stale_or_paused&quot;)
+            reject(key, qty, s.token(), &quot;stale_or_paused&quot;)
+            s.invalidate(True)
+            reject(key, qty, old, &quot;stale_or_paused&quot;)
+        drop = saved == 24
+        s.write(key, qty, s.token(), drop)
+        if drop:
+            total += s.events
+            s.db.close()
+            s = Session(path,target)
+            s.write(key, qty, s.token())
+            need(s.events==0, &quot;duplicate dispatch&quot;)
+        saved += 1
+    need(s.complete(expected), &quot;incorrect batch&quot;)
+    count = len(s.seen())
+    before = s.events
+    for k, v in expected.items():
+        s.write(k,v,s.token())
+    need(before == s.events and s.complete(expected), &quot;repeat mutated target&quot;)
+    reject(keys[0], 99, s.token(), &quot;payload_changed&quot;)
+    total += s.events
+    # Corrupt only after grading the pristine batch. Simulate a concurrent editor.
+    target.evaluate(&quot;document.querySelector(&#x27;ol&#x27;).prepend(document.querySelector(&#x27;li&#x27;).cloneNode(true))&quot;)
+    reject(list(expected)[-1], list(expected.values())[-1], s.token(), &quot;unknown_or_nonunique&quot;)
+    need(not s.complete(expected), &quot;duplicate ignored&quot;)
+    target.evaluate(&quot;document.querySelector(&#x27;li&#x27;).remove();document.querySelector(&#x27;li&#x27;).remove()&quot;)
+    reject(list(expected)[-1], list(expected.values())[-1], s.token(), &quot;unknown_or_nonunique&quot;)
+    need(not s.complete(expected), &quot;missing ignored&quot;)
+    s.db.close()
+    ctx.close()
+    return {&quot;input_rows&quot;:len(keys), &quot;verified_drafts&quot;:count, &quot;skips&quot;:len(keys)-count,
+            &quot;fill_calls&quot;:2*count,&quot;save_clicks&quot;:count,&quot;reorder_clicks&quot;:1,
+            &quot;driver_input_calls&quot;:total,&quot;lost_receipt_after_save&quot;:25,&quot;repeated_batch_inputs&quot;:0,
+            &quot;blocked_attempts&quot;:stale_actions,&quot;early_completion_rejected&quot;:True,
+            &quot;post_grade_duplicate_and_missing_rejected&quot;:True}
+
+
+if __name__ == &quot;__main__&quot;:
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel=&#x27;chrome&#x27;,headless=True)
+        results = []
+        for _ in range(3):
+            with tempfile.TemporaryDirectory() as folder:
+                results.append(run(browser,folder))
+        need(all(r==results[0] for r in results), &quot;inconsistent trials&quot;)
+        print(json.dumps({&quot;environment&quot;:&quot;offline Chrome, two page fixtures, scripted driver, no LLM&quot;,
+                          &quot;identical_runs&quot;:len(results), &quot;per_run&quot;:results[0]}, indent=2))
+        browser.close()
+</pre></details><details id="source-horizon-json"><summary>research/probes/horizon.json</summary><pre>{
+  &quot;environment&quot;: &quot;offline Chrome, two page fixtures, scripted driver, no LLM&quot;,
+  &quot;identical_runs&quot;: 3,
+  &quot;per_run&quot;: {
+    &quot;input_rows&quot;: 60,
+    &quot;verified_drafts&quot;: 50,
+    &quot;skips&quot;: 10,
+    &quot;fill_calls&quot;: 100,
+    &quot;save_clicks&quot;: 50,
+    &quot;reorder_clicks&quot;: 1,
+    &quot;driver_input_calls&quot;: 151,
+    &quot;lost_receipt_after_save&quot;: 25,
+    &quot;repeated_batch_inputs&quot;: 0,
+    &quot;blocked_attempts&quot;: [
+      &quot;stale_or_paused&quot;,
+      &quot;stale_or_paused&quot;,
+      &quot;stale_or_paused&quot;,
+      &quot;payload_changed&quot;,
+      &quot;unknown_or_nonunique&quot;,
+      &quot;unknown_or_nonunique&quot;
+    ],
+    &quot;early_completion_rejected&quot;: true,
+    &quot;post_grade_duplicate_and_missing_rejected&quot;: true
+  }
+}
+</pre></details><details id="source-frame_cost-swift"><summary>research/probes/frame_cost.swift</summary><pre>// swiftc -O frame_cost.swift -o /tmp/frame_cost &amp;&amp; /tmp/frame_cost /path/to/UI-Mate
+// In-memory codec microbenchmark. No screen capture, network or image files written.
+import Foundation
+import ImageIO
+import Vision
+import CoreGraphics
+import UniformTypeIdentifiers
+
+let root = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent(&quot;resources&quot;)
+let files = try [&quot;example_single_step&quot;, &quot;example_trajectory&quot;].flatMap {
+    try FileManager.default.contentsOfDirectory(at: root.appendingPathComponent($0), includingPropertiesForKeys:nil)
+}.filter { $0.pathExtension == &quot;png&quot; }.sorted { $0.path &lt; $1.path }
+precondition(files.count == 17)
+let rgb = CGColorSpaceCreateDeviceRGB()
+func raster(_ image: CGImage, width: Int, height: Int) -&gt; CGImage {
+    let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                          bytesPerRow: width * 4, space: rgb, bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue)!
+    context.interpolationQuality = .medium
+    context.draw(image, in: CGRect(x:0, y:0, width:width, height:height))
+    return context.makeImage()!
+}
+func quantile(_ x:[Double],_ p:Double) -&gt; Double { x.sorted()[Int(ceil(Double(x.count)*p))-1] }
+let scenes = files.map { url -&gt; CGImage in
+    let src = CGImageSourceCreateWithURL(url as CFURL, nil)!
+    let img = CGImageSourceCreateImageAtIndex(src,0,nil)!
+    precondition(img.width == 1920 &amp;&amp; img.height == 1080)
+    return raster(img,width:1920,height:1080)
+}
+func recognize(_ im: CGImage) throws -&gt; Set&lt;String&gt; {
+    let req = VNRecognizeTextRequest()
+    req.recognitionLevel = CommandLine.arguments.contains(&quot;--accurate&quot;) ? .accurate : .fast
+    req.recognitionLanguages = [&quot;en-US&quot;]
+    req.usesLanguageCorrection = false
+    try VNImageRequestHandler(cgImage:im).perform([req])
+    let words = (req.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+    return Set(words.joined(separator: &quot; &quot;).lowercased().split(whereSeparator: { !$0.isLetter &amp;&amp; !$0.isNumber })
+        .filter { $0.count &gt;= 3 }.map(String.init))
+}
+
+if CommandLine.arguments.contains(&quot;--ocr&quot;) {
+    print(&quot;mode,frames,reference_tokens,matched_tokens,recognized_tokens,ocr_p50_ms,ocr_p95_ms&quot;)
+    let reference = try scenes.map { try recognize($0) }
+    let centers = try scenes.map { try recognize($0.cropping(to:CGRect(x:640,y:360,width:640,height:360))!) }
+    for width in [1920,1280,960,640] {
+        var ref = 0, matches = 0, all = 0, times = [Double]()
+        for (index,img) in scenes.enumerated() {
+            try autoreleasepool {
+                let scaled = width == 640 ? img.cropping(to:CGRect(x:640,y:360,width:640,height:360))! :
+                    (width == 1920 ? img : raster(img,width:width,height:width*9/16))
+                let target = width == 640 ? centers[index] : reference[index]
+                let buf = NSMutableData()
+                let dest = CGImageDestinationCreateWithData(buf,UTType.jpeg.identifier as CFString,1,nil)!
+                CGImageDestinationAddImage(dest,scaled,[kCGImageDestinationLossyCompressionQuality:(width == 640 ? 0.8 : 0.6)] as CFDictionary)
+                precondition(CGImageDestinationFinalize(dest))
+                let src = CGImageSourceCreateWithData(buf,nil)!
+                let decoded = CGImageSourceCreateImageAtIndex(src,0,nil)!
+                let start = DispatchTime.now().uptimeNanoseconds
+                let tokens = try recognize(decoded)
+                times.append(Double(DispatchTime.now().uptimeNanoseconds-start)/1e6)
+                ref += target.count
+                matches += target.intersection(tokens).count
+                all += tokens.count
+            }
+        }
+        print(&quot;\(width),\(scenes.count),\(ref),\(matches),\(all),\(quantile(times,0.5)),\(quantile(times,0.95))&quot;)
+    }
+    exit(0)
+}
+
+print(&quot;mode,frames,timed_samples,mean_jpeg_bytes,p50_jpeg_bytes,p95_jpeg_bytes,mean_base64_bytes,encode_p50_ms,encode_p95_ms,b64_p50_ms,b64_p95_ms&quot;)
+for (label,quality) in [(&quot;full1920&quot;,0.60),(&quot;overview1280&quot;,0.60),(&quot;overview960&quot;,0.60),(&quot;center640x360&quot;,0.80)] {
+    var size=[Double](), time=[Double](), bsize=[Double](), btime=[Double]()
+    for run in 0...10 {
+        for img in scenes {
+            autoreleasepool {
+                let start = DispatchTime.now().uptimeNanoseconds
+                let shot: CGImage
+                switch label {
+                case &quot;overview1280&quot;: shot=raster(img,width:1280,height:720)
+                case &quot;overview960&quot;: shot=raster(img,width:960,height:540)
+                case &quot;center640x360&quot;: shot=img.cropping(to:CGRect(x:640,y:360,width:640,height:360))!
+                default: shot=img
+                }
+                let buf = NSMutableData()
+                let dest = CGImageDestinationCreateWithData(buf,UTType.jpeg.identifier as CFString,1,nil)!
+                CGImageDestinationAddImage(dest,shot,[kCGImageDestinationLossyCompressionQuality:quality] as CFDictionary)
+                precondition(CGImageDestinationFinalize(dest))
+                let end = DispatchTime.now().uptimeNanoseconds
+                let b = buf.base64EncodedData(options: [])
+                let end64 = DispatchTime.now().uptimeNanoseconds
+                precondition(b.count == ((buf.length + 2) / 3) * 4)
+                if run &gt; 0 {
+                    time.append(Double(end-start)/1e6)
+                    btime.append(Double(end64-end)/1e6)
+                    size.append(Double(buf.length))
+                    bsize.append(Double(b.count))
+                }
+            }
+        }
+    }
+    let stats = [size.reduce(0,+)/Double(size.count),quantile(size,0.5),quantile(size,0.95),
+        bsize.reduce(0,+)/Double(size.count),quantile(time,0.5),quantile(time,0.95),quantile(btime,0.5),quantile(btime,0.95)]
+    print(([label,String(files.count),String(size.count)]+stats.map{String(format:&quot;%.4f&quot;,$0)}).joined(separator:&quot;,&quot;))
+}
+</pre></details><details id="source-ocr-csv"><summary>research/probes/ocr.csv</summary><pre>mode,frames,reference_tokens,matched_tokens,recognized_tokens,ocr_p50_ms,ocr_p95_ms
+1920,17,914,792,940,9.12725,62.656875
+1280,17,914,135,585,7.031,56.642416
+960,17,914,33,94,4.317833,14.585334
+640,17,185,173,185,3.50725,12.124875
+</pre></details><details id="source-README-md"><summary>README.md</summary><pre># DeepDive
+
+**A macOS runtime for long-horizon computer use.** DeepDive explores how a desktop agent can keep track of unfinished work, verify each write and resume after an interruption.
+
+[简体中文](README.zh-CN.md) · [Design](DeepDive.md) · [Experiments](docs/m0.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)
+
+**M0.1 · Experimental.** This first runnable version operates two AppKit windows it owns. It reads synthetic records, adds matching reminders and checks the result against an independent grader. It cannot control arbitrary applications or modify your real reminders. No recorded demonstrations are needed.
+
+&lt;p align=&quot;center&quot;&gt;
+  &lt;img src=&quot;docs/assets/inbox.jpg&quot; width=&quot;48%&quot; alt=&quot;Inbox showing six synthetic records with IDs, titles, status and priority&quot;&gt;
+  &lt;img src=&quot;docs/assets/reminders.jpg&quot; width=&quot;48%&quot; alt=&quot;Reminders after processing the first page, preserving the existing entries&quot;&gt;
+&lt;/p&gt;
+
+## Try it on a Mac
+
+Requires macOS 14+, Xcode Command Line Tools with Swift 5.9+, Python 3.11+ and a logged-in desktop.
+
+```sh
+git clone https://github.com/xxwtiancai/DeepDive.git
+cd DeepDive
+make demo
+```
+
+This runs a **scripted control** with 18 records and no model. The windows close when the run ends. Look for `&quot;strict&quot;: true` in the final line. Each run creates a new folder under `runs/`. Click Stop in the workbench or press Ctrl+C in the terminal to interrupt it.
+
+## Run with a local language model
+
+The example uses [Qwen2.5-1.5B-Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) via llama.cpp. The weights are downloaded separately (about 1.1 GB). The runtime uses structured control observations. Inference stays local.
+
+```sh
+make build
+python3 -m venv .venv
+source .venv/bin/activate
+CMAKE_ARGS=&quot;-DGGML_METAL=ON&quot; python -m pip install -e &#x27;.[local]&#x27;
+mkdir -p models
+model=models/qwen2.5-1.5b-instruct-q4_k_m.gguf
+curl -fL --retry 2 &quot;https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/${model##*/}&quot; -o &quot;$model&quot;
+echo &quot;6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e  $model&quot; | shasum -a 256 -c -
+
+deepdive init runs/todo --case todo --rows 90
+deepdive run runs/todo --policy plan --model &quot;$model&quot;
+deepdive grade runs/todo
+```
+
+Use a new directory for each goal or policy. Repeat the same `run` command to resume. For custom goals, replace `--case todo` with `--goal &quot;Add reminders for all HIGH priority TODO items&quot;`. Only positive combinations of explicit status and priority labels are supported in plan mode. Custom results require manual review.
+
+## What we measured
+
+On one 90-row TODO task, plan mode made three model calls and dispatched **132 native control actions**. After 59 new reminders and 14 page changes, the final list contained exactly the expected 61 items. A separate recovery run interrupted after save 25 resumed with 34 writes and no duplicates.
+
+| Policy | Model&#x27;s job | Strict passes |
+|---|---|---:|
+| `step` | Select each visible record or navigation action | 0 / 6 |
+| `plan` | Extract filters, then let a task-specific executor apply them | 4 / 6 |
+| `control` | None. Fixed TODO rule for regression tests | Outside comparison |
+
+The small model over-selected records in step mode. In plan mode it misread DONE twice and the guard stopped both runs before writing. These are single-seed diagnostics on a fixed interface. They do **not** establish general desktop autonomy. [Raw results](research/m0.jsonl) · [Reproduction and limitations](docs/m0.md)
+
+## Inside the runtime
+
+- [Swift host](native/Sources/DeepDiveHost/main.swift) owns the controls, view versions, JPEG export and local stop handling.
+- [Python runtime](src/deepdive/runtime.py) records intended writes in SQLite before dispatch and verifies them by reading back the destination. Missing or ambiguous effects stop the run.
+- [Local inference](src/deepdive/model.py) constrains decisions to available choices. [Grading](src/deepdive/bench.py) checks missing, duplicate and unrelated items separately from model decisions.
+
+Run `make test` for portable tests and `make test-native` for AppKit integration. The [roadmap](docs/03-evaluation.md) covers independent applications, changing goals and broader benchmarks. Demonstration learning is deferred until the core passes its long-horizon evaluations.
+
+## Sponsored by OpenAI
+
+OpenAI provided the maintainer with a six-month subscription for open-source contributors, used to develop DeepDive. This is an independent community project.
+
+[MIT license](LICENSE) · [Security and privacy](SECURITY.md)
+</pre></details>
+</main></div>
+<script>
+const form=document.getElementById("budget")
+function calculate(){
+  const v=id=>document.getElementById(id).valueAsNumber
+  const unit=.0336*v("plans")+.00864*v("calls")
+  const display=(id,n)=>document.getElementById(id).textContent=form.checkValidity()&&Number.isFinite(n)?"¥"+n.toFixed(2):"—"
+  display("attempt",unit)
+  display("won",unit*100/v("success"))
+  display("many",360*unit)
+}
+form.addEventListener("input",calculate)
+calculate()
+function expand(){
+  const target=document.getElementById(location.hash.slice(1))
+  if(target&&target.tagName==="DETAILS"){
+    target.open=true
+    target.scrollIntoView()
+  }
+}
+window.addEventListener("hashchange",expand)
+document.addEventListener("click",e=>{if(e.target.closest("a")?.hash===location.hash)setTimeout(expand,0)})
+expand()
+const nav=[...document.querySelectorAll("nav a")]
+const parts=[...document.querySelectorAll("section")]
+function sync(){
+  const id=parts.filter(p=>p.getBoundingClientRect().top<135).at(-1)?.id||"s01"
+  nav.forEach(n=>n.classList.toggle("active",n.hash==="#"+id))
+}
+window.addEventListener("scroll",sync,{passive:true})
+sync()
+</script>
+</body></html>

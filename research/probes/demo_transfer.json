@@ -1,0 +1,73 @@
+{
+  "captioned_steps": 97,
+  "inferred": {
+    "source_to_write_order_1based": [
+      1,
+      6,
+      4,
+      2,
+      5,
+      3
+    ],
+    "repeat": "for_each_request",
+    "title": "Meeting with {guests}",
+    "summary": "Scheduled {n} meetings",
+    "time_source": "normalized_input_required"
+  },
+  "after_restart": [
+    {
+      "end": "09:30",
+      "guests": [
+        "Lin"
+      ],
+      "start": "09:00",
+      "title": "Meeting with Lin"
+    },
+    {
+      "end": "11:45",
+      "guests": [
+        "Jo",
+        "Mei"
+      ],
+      "start": "11:00",
+      "title": "Meeting with Jo and Mei"
+    },
+    {
+      "end": "15:00",
+      "guests": [
+        "Sam"
+      ],
+      "start": "14:00",
+      "title": "Meeting with Sam"
+    },
+    {
+      "message": "Scheduled 3 meetings"
+    }
+  ],
+  "repeated_run_unchanged": true,
+  "conflict": "key reused with changed payload",
+  "duplicate": "unknown effect or conflict",
+  "removed_iteration_rule": "no evidence for iteration",
+  "synthetic_200_items": {
+    "msg-0": {
+      "committed_at_crash": 1,
+      "final_count_including_summary": 201,
+      "repeated_run_unchanged": true
+    },
+    "msg-99": {
+      "committed_at_crash": 100,
+      "final_count_including_summary": 201,
+      "repeated_run_unchanged": true
+    },
+    "msg-199": {
+      "committed_at_crash": 200,
+      "final_count_including_summary": 201,
+      "repeated_run_unchanged": true
+    },
+    "summary": {
+      "committed_at_crash": 201,
+      "final_count_including_summary": 201,
+      "repeated_run_unchanged": true
+    }
+  }
+}

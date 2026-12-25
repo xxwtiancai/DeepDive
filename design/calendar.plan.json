@@ -1,0 +1,13 @@
+{
+  "format": "deepdive.workflow/0.1",
+  "id": "schedule_batch",
+  "version": 1,
+  "source": "reviewed_example",
+  "scope": "fixture_only",
+  "inputs": {"events":"list<event>", "target":"calendar_ref", "timezone":"iana_zone"},
+  "nodes": [
+    {"id":"prepare","op":"validate_batch","after":[],"bind":{"events":"$events","target":"$target","zone":"$timezone"},"verify":"complete_unique_items"},
+    {"id":"write","op":"create_event","after":["prepare"],"for_each":"prepare.items","key":["batch","target","item.id"],"bind":{"target":"$target","title":"item.title","start":"item.start","end":"item.end","guests":"item.guests","color":"item.color","reminders":"item.reminders"},"verify":"read_back_exact_event","approval":"exact_batch","unknown":"reconcile_or_pause"},
+    {"id":"audit","op":"compare_sets","after":["write"],"bind":{"expected":"prepare.items","observed":"write.receipts"},"verify":"exact_coverage_no_extras"}
+  ]
+}

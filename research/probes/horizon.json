@@ -1,0 +1,25 @@
+{
+  "environment": "offline Chrome, two page fixtures, scripted driver, no LLM",
+  "identical_runs": 3,
+  "per_run": {
+    "input_rows": 60,
+    "verified_drafts": 50,
+    "skips": 10,
+    "fill_calls": 100,
+    "save_clicks": 50,
+    "reorder_clicks": 1,
+    "driver_input_calls": 151,
+    "lost_receipt_after_save": 25,
+    "repeated_batch_inputs": 0,
+    "blocked_attempts": [
+      "stale_or_paused",
+      "stale_or_paused",
+      "stale_or_paused",
+      "payload_changed",
+      "unknown_or_nonunique",
+      "unknown_or_nonunique"
+    ],
+    "early_completion_rejected": true,
+    "post_grade_duplicate_and_missing_rejected": true
+  }
+}
