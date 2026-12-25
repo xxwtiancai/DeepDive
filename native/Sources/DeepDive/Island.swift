@@ -96,6 +96,11 @@ struct Island: View {
   @FocusState private var typing: Bool
   @ViewState private var logoHover = false
   @ViewState private var copied = false
+  private enum PickerMode { case target, extra }
+  @ViewState private var picker: PickerMode?
+  @ViewState private var expandedPlan = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Namespace private var selector
   let width: CGFloat = 468
   var open: Bool { s.phase != .idle }
   var hasInput: Bool { !s.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -105,7 +110,13 @@ struct Island: View {
       if open {
         VStack(spacing: 14) {
           header
-          if s.phase == .home { tools } else { task }
+          if s.phase == .home {
+            tools
+          } else if s.mode == .pilot && s.phase == .busy {
+            liveTask
+          } else {
+            task
+          }
         }.padding(.horizontal, 19).padding(.top, 16).padding(.bottom, 15)
         Rectangle().fill(.white.opacity(0.11)).frame(height: 1).padding(.horizontal, 17)
       }
@@ -129,12 +140,52 @@ struct Island: View {
           colors: [ice.opacity(0.58), .white.opacity(0.17), lilac.opacity(0.38)],
           startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
     )
+    .overlay {
+      if s.phase == .busy && !reduceMotion {
+        TimelineView(.animation(minimumInterval: 1 / 30)) { time in
+          let angle = Angle.degrees(
+            time.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.5) * 360
+              / 3.5)
+          shape.strokeBorder(
+            AngularGradient(
+              colors: [.clear, lilac, ice, .clear, .clear, ice, lilac, .clear], center: .center,
+              angle: angle), lineWidth: 1.7)
+        }.allowsHitTesting(false)
+      }
+    }
     .environment(\.colorScheme, .dark)
     .foregroundStyle(.white)
     .onChange(of: s.focusID) { _, _ in typing = true }
-    .onExitCommand { s.back() }
+    .onChange(of: s.phase) { _, state in
+      if state != .home { picker = nil }
+      if state != .busy { expandedPlan = false }
+    }
+    .onChange(of: picker) { _, _ in s.layout() }
+    .onChange(of: expandedPlan) { _, _ in s.layout() }
+    .onExitCommand { if picker != nil { picker = nil } else { s.back() } }
   }
 
+  private var liveTask: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      Text(s.goal).font(.system(size: 14, weight: .medium)).lineLimit(2)
+      HStack(spacing: 10) {
+        Text(s.status).lineLimit(2).font(.system(size: 13, weight: .medium, design: .rounded))
+          .foregroundStyle(ice).monospacedDigit()
+          .contentTransition(.numericText()).animation(
+            reduceMotion ? nil : .easeOut(duration: 0.18), value: s.status)
+        Spacer()
+        if s.reviews > 0 { Text("复核 \(s.reviews)").font(.caption).foregroundStyle(.secondary) }
+      }
+      if !s.milestones.isEmpty {
+        DisclosureGroup("查看计划与进度", isExpanded: $expandedPlan) {
+          ScrollView {
+            Text(s.milestones).font(.caption).textSelection(.enabled).frame(
+              maxWidth: .infinity, alignment: .leading)
+          }.frame(height: 80)
+        }.font(.caption).foregroundStyle(.secondary)
+      }
+    }.frame(maxWidth: .infinity, alignment: .leading)
+  }
   private var composer: some View {
     HStack(spacing: 7) {
       Button {
@@ -196,7 +247,11 @@ struct Island: View {
   private var header: some View {
     HStack(spacing: 7) {
       if s.phase == .busy {
-        ProgressView().controlSize(.small)
+        Image(systemName: "waveform").font(.system(size: 15, weight: .medium))
+          .foregroundStyle(ice).symbolEffect(.variableColor.iterative, isActive: !reduceMotion)
+      } else if s.phase == .verify || s.phase == .result {
+        Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.mint)
+          .symbolEffect(.bounce, value: s.phase)
       } else if s.phase != .home {
         Circle().fill(s.phase == .problem ? .orange : ice).frame(width: 6, height: 6)
       }
@@ -231,14 +286,8 @@ struct Island: View {
   private var tools: some View {
     VStack(alignment: .leading, spacing: 14) {
       HStack {
-        Menu {
-          ForEach(s.candidates, id: \.pid) { app in
-            Button {
-              s.switchTarget(app)
-            } label: {
-              Text(app.name)
-            }
-          }
+        Button {
+          picker = picker == .target ? nil : .target
         } label: {
           HStack(spacing: 6) {
             if let icon = s.target?.app?.icon {
@@ -249,19 +298,25 @@ struct Island: View {
             Text(s.target?.name ?? "选择目标应用").lineLimit(1)
             Image(systemName: "chevron.down").font(.system(size: 9))
           }.font(.system(size: 13, weight: .medium))
-        }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().frame(
+        }.buttonStyle(.plain).focusable(false).fixedSize().frame(
           maxWidth: 184, alignment: .leading
         ).clipped()
         Spacer()
         HStack(spacing: 1) {
           ForEach(Mode.allCases, id: \.self) { m in
             Button {
-              s.choose(m)
+              picker = nil
+              withAnimation(reduceMotion ? nil : .spring(duration: 0.35)) { s.choose(m) }
             } label: {
               Text(m.rawValue).font(.system(size: 12, weight: .medium))
                 .foregroundStyle(s.mode == m ? Color.white : Color.white.opacity(0.6))
                 .frame(width: 46, height: 26)
-                .background(Capsule().fill(.white.opacity(s.mode == m ? 0.15 : 0)))
+                .background {
+                  if s.mode == m {
+                    Capsule().fill(lilac.opacity(0.24)).matchedGeometryEffect(
+                      id: "mode", in: selector)
+                  }
+                }
                 .contentShape(Capsule())
             }.buttonStyle(.plain).focusable(false)
           }
@@ -285,22 +340,24 @@ struct Island: View {
         }
       } else if s.mode == .pilot {
         HStack(spacing: 15) {
-          Menu {
-            ForEach(s.candidates.filter { $0.pid != s.target?.pid }, id: \.pid) { app in
-              Toggle(
-                app.name,
-                isOn: Binding(
-                  get: { s.additional.contains { $0.pid == app.pid } },
-                  set: { enabled in
-                    s.additional.removeAll { $0.pid == app.pid }
-                    if enabled { s.additional.append(app) }
-                  }))
-            }
+          Button {
+            picker = picker == .extra ? nil : .extra
           } label: {
-            Label(
-              s.additional.isEmpty ? "添加应用" : "另含 \(s.additional.count) 个应用",
-              systemImage: "macwindow.badge.plus")
-          }.menuStyle(.borderlessButton).fixedSize()
+            HStack(spacing: 6) {
+              if s.additional.count == 1, let icon = s.additional.first?.app?.icon {
+                Image(nsImage: icon).resizable().frame(width: 19, height: 19)
+              } else {
+                Image(systemName: "macwindow.badge.plus")
+              }
+              Text(
+                s.additional.isEmpty
+                  ? "添加应用"
+                  : s.additional.count == 1 ? s.additional[0].name : "另含 \(s.additional.count) 个应用"
+              ).lineLimit(1)
+              Image(systemName: picker == .extra ? "chevron.up" : "chevron.down").font(
+                .system(size: 9))
+            }
+          }.buttonStyle(.plain).focusable(false)
           Spacer()
           Toggle("自动导航", isOn: $s.allowNavigation)
           Toggle("语音打断", isOn: $s.handsFree)
@@ -308,6 +365,40 @@ struct Island: View {
       } else {
         Text(s.mode == .guide ? "查看窗口并标出下一步，由你执行。" : "逐步预览并确认，随时可暂停或接管。")
           .font(.system(size: 13)).foregroundStyle(.white.opacity(0.72))
+      }
+      if let picker {
+        ScrollView {
+          LazyVGrid(
+            columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())],
+            spacing: 7
+          ) {
+            ForEach(s.candidates.filter { picker == .target || $0.pid != s.target?.pid }, id: \.pid)
+            { app in
+              let selected =
+                picker == .target
+                ? s.target?.pid == app.pid : s.additional.contains { $0.pid == app.pid }
+              Button {
+                s.additional.removeAll { $0.pid == app.pid }
+                if picker == .target {
+                  s.switchTarget(app)
+                } else if !selected {
+                  s.additional.append(app)
+                }
+                self.picker = nil
+              } label: {
+                HStack(spacing: 5) {
+                  if let icon = app.app?.icon {
+                    Image(nsImage: icon).resizable().frame(width: 24, height: 24)
+                  }
+                  Text(app.name).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                  Spacer(minLength: 0)
+                  if selected { Image(systemName: "checkmark").foregroundStyle(ice) }
+                }.padding(7).background(
+                  .white.opacity(selected ? 0.16 : 0.06), in: RoundedRectangle(cornerRadius: 10))
+              }.buttonStyle(.plain).focusable(false).accessibilityLabel(app.name)
+            }
+          }
+        }.frame(height: 132)
       }
     }
   }
@@ -326,7 +417,9 @@ struct Island: View {
       if !s.goal.isEmpty {
         Text(s.goal).font(.system(size: 12)).lineLimit(2).foregroundStyle(.white.opacity(0.59))
       }
-      if let shot = s.shot, [.consent, .review, .verify].contains(s.phase) {
+      if let shot = s.shot, [.consent, .review, .verify].contains(s.phase),
+        s.decision?.action != "fill" && s.decision?.action != "calculate"
+      {
         let w = min(424, (s.phase == .consent ? 200 : 144) * shot.rect.width / shot.rect.height)
         let h = w * shot.rect.height / shot.rect.width
         ZStack {
@@ -362,7 +455,12 @@ struct Island: View {
         }
       }
       if s.phase == .review, s.decision?.action == "fill", let text = s.decision?.text {
-        ScrollView { Text(text).textSelection(.enabled).font(.body) }.frame(height: 46)
+        ScrollView {
+          Text(text).lineSpacing(4).textSelection(.enabled).font(.body).frame(
+            maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(height: 86).padding(12).background(
+          .white.opacity(0.065), in: RoundedRectangle(cornerRadius: 12))
       }
       if s.phase != .busy {
         HStack(spacing: 8) {
@@ -400,6 +498,8 @@ struct Island: View {
     switch s.phase {
     case .guide: return "已操作，继续"
     case .review:
+      if s.decision?.action == "calculate" { return "确认计算" }
+      if s.decision?.action == "fill" { return "确认填入" }
       if s.mode == .pilot { return "确认这一步" }
       switch s.decision?.action {
       case "fill": return "确认填入"

@@ -8,9 +8,9 @@
 </div>
 
 <p align="center">
-<a href="https://xxwtiancai.github.io/DeepDive/"><img width="800" src="docs/assets/courier.jpg" alt="Watch the full run · 1:02"></a><br>
-<a href="https://xxwtiancai.github.io/DeepDive/"><strong>▶ Watch the full run · 1:02</strong></a>　·　<a href="https://xxwtiancai.github.io/DeepDive/assets/courier.mp4">MP4</a><br>
-DeepSeek Flash on macOS · 25 clicks · 5 reviews · 18/18 parcels and 6/6 deliveries in a simulated window
+<a href="https://xxwtiancai.github.io/DeepDive/"><img width="800" src="docs/assets/desktop.jpg" alt="Watch the macOS demo · 0:25"></a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/"><strong>▶ Watch the macOS demo · 0:25</strong></a>　·　<a href="https://xxwtiancai.github.io/DeepDive/assets/deepdive.mp4">MP4</a><br>
+DeepSeek Flash uses Calculator, writes an itemized total in TextEdit and checks the result.
 </p>
 
 ## Run the desktop app

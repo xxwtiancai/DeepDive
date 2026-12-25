@@ -16,6 +16,21 @@ import AppKit
   func expect(_ pass: Bool, _ message: String) throws {
     if !pass { throw Issue(message) }
   }
+  for input in ["", "12", "9+1;exit", "1++2", "1/2\n3", "1+3=4", "-1*2", "2 x 3", "1+2."] {
+    try expect((try? Keypad(input)) == nil, "unsafe arithmetic input")
+  }
+  let arithmetic = try Keypad("12 × 3 + 1.5=")
+  try expect(arithmetic.expression == "12*3+1.5", "invalid keypad normalization")
+  if CommandLine.arguments.contains("--check-keypad"),
+    let app = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.calculator")
+      .first
+  {
+    let shot = try await Desktop.capture(Target(app), recognize: false)
+    let layout = try Keypad.layout(shot)
+    print("keys", layout.keys.count, "ready", layout.display == "0")
+    try expect(layout.keys.count == Keypad.buttons.count, "incomplete keypad")
+    return
+  }
   if CommandLine.arguments.contains("--courier-fixture") {
     try await checkCourier()
     return
@@ -266,7 +281,14 @@ import AppKit
   try expect(at.midX == frame.rect.midX && at.midY == frame.rect.midY, "bad point transform")
   let scope = try Viewport(frame, selection: CGRect(x: 0.5, y: 0.25, width: 0.5, height: 0.5))
   let mapped = try scope.convert(choice)
-  try expect(mapped.x == 625 && mapped.y == 650, "selection coordinate conversion")
+  // Crops use whole pixels inside the selection, including on odd-sized displays.
+  let w = CGFloat(frame.image.width)
+  let h = CGFloat(frame.image.height)
+  let expectedX = (ceil(w / 2) * 750 + w * 250) / w
+  let expectedY = (ceil(h / 4) * 200 + floor(3 * h / 4) * 800) / h
+  try expect(
+    mapped.x == Int(expectedX.rounded()) && mapped.y == Int(expectedY.rounded()),
+    "selection coordinate conversion")
   try expect(scope.jpeg.count < frame.jpeg.count, "unexpected crop size")
   try expect((try? scope.convert(Decision(action: "down"))) == nil, "scroll outside selection")
   let svc = try Service(url, "fixture")

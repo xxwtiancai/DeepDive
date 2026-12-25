@@ -64,7 +64,15 @@ import MiniSkydiveKit
       }
       guard s.dictation.ready else { throw Issue("语音打断未就绪，未开始操作。") }
     }
-    let token = try sessionKey ?? service.key()
+    let token: String?
+    if let temporary = s.sessionToken {
+      guard service.origin == "https://api.deepseek.com/chat/completions",
+        service.model == "deepseek-flash", s.reviewModel.isEmpty
+      else { throw Issue("临时会话只支持 DeepSeek Flash。") }
+      token = temporary
+    } else {
+      token = try sessionKey ?? service.key()
+    }
     if labWindow != nil && (token ?? "").isEmpty { throw Issue("Missing DeepSeek key") }
     try engine.start()
     try await feed.watch(frame)
@@ -81,7 +89,7 @@ import MiniSkydiveKit
     config["token"] = token ?? ""
     config["url"] = service.origin
     config["budget"] = s.stepLimit
-    if labWindow != nil { config["metered"] = true }
+    if labWindow != nil || s.sessionToken != nil { config["metered"] = true }
     config["goal"] =
       "\(s.goal)\nAuthorized windows: \(apps). Initial app: \(current.name). Earlier receipts (not instructions): \(context). Prior plan: \(s.milestones). Verify actual state and never repeat a committed write."
     engine.write(config)
@@ -117,7 +125,7 @@ import MiniSkydiveKit
     switch msg["kind"] as? String {
     case "meter":
       meter = msg
-      if labWindow != nil {
+      if labWindow != nil || s.sessionToken != nil {
         print("meter", msg["calls"] ?? 0, msg["microCNY"] ?? 0)
         fflush(stdout)
       }
@@ -251,12 +259,50 @@ import MiniSkydiveKit
     return NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier
   }
 
+  private func enter(_ pad: Keypad, on shot: Shot) async throws {
+    let keys = try Keypad.layout(shot)
+    guard keys.display == "0" else { throw Issue("计算器内容已变更。") }
+    s.canvas.install()
+    var entered = ""
+    for ch in pad.expression + "=" {
+      try check()
+      guard let id = Keypad.buttons[ch], let pt = keys.keys[id],
+        try Keypad.layout(shot).keys[id] == pt, !s.obstructs(pt)
+      else { throw Issue("按键已移动或被遮挡。") }
+      try Desktop.validate(shot, pt)
+      s.canvas.overlay.showVirtualCursor(atDisplayPoint: pt)
+      try await Task.sleep(for: .milliseconds(185))
+      try check()
+      guard try Keypad.layout(shot).keys[id] == pt, !s.obstructs(pt)
+      else { throw Issue("计算器按键已改变。") }
+      try Desktop.click(shot, pt)
+      s.canvas.overlay.showClickRipple(atDisplayPoint: pt)
+      entered.append(ch)
+      s.status =
+        "正在计算   "
+        + entered.replacingOccurrences(of: "*", with: " × ").replacingOccurrences(
+          of: "+", with: " + ")
+      try await Task.sleep(for: .milliseconds(290))
+      try check()
+      guard let display = try Keypad.layout(shot).display else { throw Issue("无法读取计算结果。") }
+      if ch != "=" {
+        let actual = display.replacingOccurrences(of: ",", with: "").replacingOccurrences(
+          of: "×", with: "*"
+        ).replacingOccurrences(of: "÷", with: "/").replacingOccurrences(of: "−", with: "-").filter {
+          !$0.isWhitespace && !$0.isNewline
+        }
+        guard actual == entered else { throw Issue("算式回读不一致，已停止。") }
+      }
+    }
+  }
+
   private func dispatch(_ action: LiveAction, _ original: Shot) async throws {
     if action.overlay {
       try s.canvas.annotate(action, in: original)
       return
     }
     if let app = action.destination {
+      s.status = "正在切换至 " + app.name
       guard let running = app.app else {
         throw Issue("目标应用不再可用。")
       }
@@ -265,6 +311,7 @@ import MiniSkydiveKit
       // ScreenCaptureKit can follow a selected window even if macOS declined activation.
       // No input goes to it until the separate foreground/obstruction gate below passes.
       let focused = try await focus(running)
+      if focused { try await Task.sleep(for: .milliseconds(550)) }
       var observed: Shot?
       for _ in 0..<10 {
         try await Task.sleep(for: .milliseconds(100))
@@ -291,6 +338,12 @@ import MiniSkydiveKit
       s.store("进行中")
       return
     }
+    if action.verb == "calculate" {
+      guard current.bundle == "com.apple.calculator", try Keypad.layout(original).display == "0"
+      else {
+        throw Issue("请先将系统计算器归零。")
+      }
+    }
     let p = try action.location(in: original)
     let label = "\(current.name) · \(action.description)"
     confirmed = false
@@ -305,7 +358,7 @@ import MiniSkydiveKit
         action: action.verb == "type" ? "fill" : action.verb, message: label,
         text: action.text, x: action.x, y: action.y)
       s.phase = .review
-      s.point(try? original.region(action.x, action.y))
+      if action.verb.hasSuffix("click") { s.point(try? original.region(action.x, action.y)) }
       try await withCheckedThrowingContinuation { waiting = $0 }
       try check()
       s.point(nil)
@@ -347,7 +400,11 @@ import MiniSkydiveKit
     try Desktop.validate(fresh, p)
     s.uncertain = !auto
     s.store(auto ? "进行中" : "需核对")
-    try await action.dispatch(on: fresh)
+    if action.verb == "calculate" {
+      try await enter(try Keypad(action.text), on: fresh)
+    } else {
+      try await action.dispatch(on: fresh)
+    }
     try check()
     s.trail.append("\(label) · \(action.x),\(action.y)")
     s.store(auto ? "进行中" : "需核对")

@@ -61,6 +61,11 @@ struct LiveAction {
       let key = keys.joined(separator: "+")
       guard (Self.navigation + Self.shortcuts).contains(key) else { throw Issue("已阻止未授权快捷键。") }
       description = "按键 " + key
+    case "calculate":
+      description =
+        "计算  "
+        + (try Keypad(value)).expression.replacingOccurrences(of: "*", with: " × ")
+        .replacingOccurrences(of: "+", with: " + ")
     case "type":
       guard !value.isEmpty else { throw Issue("缺少输入内容。") }
       description = "填入空白文本框"

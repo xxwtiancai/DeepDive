@@ -2,9 +2,9 @@
 
 这个测试参考 [MiniSkydive Skydive-Arena D1](https://github.com/MiG-NJU/MiniSkydive/blob/5af59114a045eaf00a5e9eb833d0c68c8e67af04/skydive-arena/games/courier.js) 的订单记忆、分拣干扰、改单和乱序派送。场景由 DeepDive 的 AppKit 测试窗口生成，使用文字通知、姓名、逐步推进的时钟。原版使用语音、头像和独立倒计时。两个版本的分数不能直接比较。
 
-[![观看 Courier 完整运行实录](assets/courier.jpg)](https://xxwtiancai.github.io/DeepDive/)
+[![观看 Courier 完整运行实录](assets/courier.jpg)](https://xxwtiancai.github.io/DeepDive/courier.html)
 
-[▶ 播放完整视频](https://xxwtiancai.github.io/DeepDive/) · [打开 MP4](https://xxwtiancai.github.io/DeepDive/assets/courier.mp4)
+[▶ 播放完整视频](https://xxwtiancai.github.io/DeepDive/courier.html) · [打开 MP4](https://xxwtiancai.github.io/DeepDive/assets/courier.mp4)
 
 第 09 轮全程原速无声。左侧是 ScreenCaptureKit 连续录制的测试窗口，右侧是根据同一轮事件时间戳添加的进度和独立评分。00:00 读取原单，00:03 开始分拣，00:42 进入派送，00:54 开始最终核验。末尾保留约 4 秒供查看结果。
 

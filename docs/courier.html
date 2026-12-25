@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>DeepDive · Courier 完整运行实录</title>
+<meta name="description" content="在 macOS 上看 DeepSeek Flash 连续完成 25 次点击，处理 6 次改单，核对 18 件包裹与 6 份订单。">
+<link rel="icon" href="assets/deepdive.png">
+<meta property="og:image" content="https://xxwtiancai.github.io/DeepDive/assets/courier.jpg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090c13;color:#f1f4ff;font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{width:min(1100px,92%,max(860px,135vh));margin:auto;padding:24px 0 36px}
+header,.brand,footer,.heading,nav,summary{display:flex;align-items:center;justify-content:space-between;gap:12px}
+a{color:inherit;text-decoration:none}
+.brand{font-size:21px;letter-spacing:-.7px;font-weight:650;gap:8px}
+.brand img{width:38px;height:38px}
+nav,footer{font-size:14px;color:#bac5dc;gap:22px}
+a:hover,summary:hover{color:#aebcff}
+.heading{margin:32px 0 20px;align-items:end}
+h1{font-size:clamp(28px,4vw,44px);letter-spacing:-.04em;font-weight:610;line-height:1.3;margin:0}
+p{color:#b5bfd4;margin:8px 0 0}
+.time{white-space:nowrap;color:#adb8ce;font:14px ui-monospace,monospace;padding:0 0 4px}
+.screen{position:relative;overflow:hidden;background:#141b2a;border-radius:18px;outline:1px solid #2e374c;box-shadow:0 12px 60px #0004}
+video{width:100%;display:block;aspect-ratio:16/9}
+button{appearance:none;background:none;font:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #90cbff;outline-offset:3px}
+#play{position:absolute;inset:0;width:100%;background:linear-gradient(transparent 65%,#080b1340);outline-offset:-5px}
+#play span{display:inline-flex;align-items:center;gap:12px;background:#f0f3ff;color:#0c1426;padding:14px 25px;border-radius:40px;font-size:17px;font-weight:600;box-shadow:0 4px 28px #03061555;transform:translateY(68%);transition:background .2s}
+#play:hover span{background:#a5eada}
+#play span:before{content:"";border-left:14px solid currentColor;border-top:9px solid transparent;border-bottom:9px solid transparent}
+.chapters{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0 28px}
+.chapters button{color:#abb8d2;padding:12px 0;text-align:left;border-top:2px solid #30394b;font-size:16px;display:flex;align-items:center;gap:12px}
+.chapters small{font:14px ui-monospace,monospace}
+.chapters button:hover,.chapters button[aria-current]{border-color:#84dfcc;color:#8aead2}
+details{border-top:1px solid #262e3c;padding:20px 0;font-size:15px}
+summary{list-style:none;cursor:pointer;justify-content:flex-start}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";color:#a7b5d3;font-size:21px;margin-left:auto}
+details[open] summary:after{content:"−"}
+strong{font-weight:550;color:#88e4cd}
+footer{border-top:1px solid #262e3c;padding-top:20px}
+@media(max-width:680px){
+main{padding:16px 0 30px}
+.heading{display:block;margin:24px 0 16px}
+p{font-size:14px}
+.time{display:block;margin-top:10px;font-size:12px}
+nav{gap:14px;font-size:13px}
+.brand{font-size:18px;gap:5px}.brand img{width:32px;height:32px}
+.screen{border-radius:10px}
+.chapters{gap:7px;margin:16px 0}
+.chapters button{flex-direction:column;font-size:14px;gap:5px;align-items:center}
+.chapters small{font-size:12px}
+#play span{font-size:14px;padding:9px 16px;transform:translateY(40%)}
+#play span:before{border-width:7px 0 7px 11px}
+summary{font-size:14px;gap:6px;flex-wrap:wrap}
+footer{gap:8px;font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<a class="brand" href="https://github.com/xxwtiancai/DeepDive"><img src="assets/deepdive.png" alt="">DeepDive</a>
+<nav><a href="https://github.com/xxwtiancai/DeepDive/blob/main/docs/courier.md">实测报告</a><a href="https://github.com/xxwtiancai/DeepDive">GitHub ↗</a></nav>
+</header>
+<div class="heading"><div><h1>Courier 任务实录</h1>
+<p>DeepSeek Flash 在 macOS 上记住 6 份订单，边分拣边处理改单，最后按新顺序派送。</p></div>
+<span class="time">01:02 · 原速 · 无声</span></div>
+<div class="screen">
+<video id="run" controls playsinline preload="metadata" poster="assets/courier.jpg" aria-label="Courier 单窗口长程任务完整实录" aria-describedby="description" src="assets/courier.mp4">
+<a href="assets/courier.mp4">下载完整视频</a></video>
+<button hidden id="play" aria-label="播放完整实录"><span>播放完整实录</span></button>
+</div>
+<div class="chapters" role="group" aria-label="跳转到章节" hidden>
+<button data-start="0"><small>00:00</small>读取订单</button>
+<button data-start="3"><small>00:03</small>分拣改单</button>
+<button data-start="42.2"><small>00:42</small>乱序派送</button>
+<button data-start="54.2"><small>00:54</small>核验结果</button>
+</div>
+<details><summary><strong>1000 / 1000</strong>　25 次点击 · 5 次复核</summary>
+<p id="description">左侧是连续录制的模拟订单窗口。点击 Start 后原始清单消失，模型在分拣 18 件包裹的同时处理 6 次订单变更，包括互换订单和恢复原单。派送时，收件顺序和商品按钮的位置都会变化。</p>
+<p>右侧根据本次执行日志同步标出进度。测试程序只允许点击本窗口的候选按钮，具体选项由模型决定。独立评分器核对了 18 件包裹和 6 份订单，全部正确。视频包含模型等待时间和末尾 4 秒的评分展示。</p>
+<p>本次运行使用种子 9173，共收到 31 次模型响应，按用量估算花费约 ¥0.20。</p>
+</details>
+<footer><a href="assets/courier.mp4" download="DeepDive-Courier.mp4">下载 MP4 ↓</a><a href="https://github.com/xxwtiancai/DeepDive/blob/main/research/courier.jsonl">查看运行记录 ↗</a></footer>
+</main>
+<script>
+const video = document.querySelector('#run');
+const play = document.querySelector('#play');
+const chapters = document.querySelector('.chapters');
+const buttons = Array.from(chapters.querySelectorAll('button'));
+function reveal() {
+  play.hidden = true;
+  video.controls = true;
+}
+function start(at) {
+  reveal();
+  if (at !== undefined) video.currentTime = at;
+  video.play().catch(reveal);
+}
+function sync() {
+  const active = buttons.filter(b => Number(b.dataset.start) <= video.currentTime).pop();
+  for (const b of buttons) {
+    if (b === active) b.setAttribute('aria-current','step');
+    else b.removeAttribute('aria-current');
+  }
+}
+video.controls = false;
+play.hidden = false;
+chapters.hidden = false;
+play.onclick = () => start();
+buttons.forEach(b => b.onclick = () => start(Number(b.dataset.start)));
+video.addEventListener('timeupdate',sync);
+video.addEventListener('play',reveal);
+video.addEventListener('error',reveal);
+sync();
+</script>
+</body>
+</html>

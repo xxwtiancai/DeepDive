@@ -10,7 +10,7 @@ import sys
 
 from ..types import ActionCommand
 
-_STRING_VERBS = {"click_text", "say", "reply", "answer", "popup", "speak", "type", "open_app", "open_url", "done", "escalate", "plan"}
+_STRING_VERBS = {"calculate", "click_text", "say", "reply", "answer", "popup", "speak", "type", "open_app", "open_url", "done", "escalate", "plan"}
 _PREFIX_RE = re.compile(r"^(?:[-*•>]+\s*|\d+[.)]\s+|`+)")
 _DSML_INVOKE_RE = re.compile(r'^<[｜|]DSML[｜|]\s*invoke\s+name=["\']([A-Za-z_]+)["\']\s*>?\s*')
 _DSML_CLOSE_RE = re.compile(r"</?[｜|]DSML[｜|][^>]*>")
@@ -385,9 +385,20 @@ def _dsml_block_to_line(verb: str, inner: str) -> str | None:
 class LineActionParser:
     def __init__(self) -> None:
         self._buf = ""
+        self._writing: list[str] = []
         self._dsml_buf = ""
 
     def _consume_line(self, line: str) -> list[ActionCommand]:
+        # A quoted text entry may contain literal line breaks. Never dispatch a
+        # partial write, or interpret a line inside the field as a command.
+        if self._writing or (not self._dsml_buf and re.match(r'^type\s+["\x27]', _clean_line(line), re.I)):
+            self._writing.append(line.rstrip("\r"))
+            command = _clean_line("\n".join(self._writing))
+            value = _strip_inline_comment(command.split(None, 1)[1])
+            if not re.fullmatch(r"""(["'])(?:(?!\1)[^\\]|\\.)*\1""", value, re.S):
+                return []
+            self._writing.clear()
+            return [ActionCommand(verb="type", args={"text": _unquote(value)}, raw=command)]
         s = line.strip()
         if not s:
             return []
@@ -421,6 +432,9 @@ class LineActionParser:
         if self._buf.strip():
             out.extend(self._consume_line(self._buf))
             self._buf = ""
+        if self._writing:
+            self._writing.clear()
+            raise ValueError("Unterminated text entry")
         if self._dsml_buf.strip():
             for m in _DSML_BLOCK_INVOKE_RE.finditer(self._dsml_buf):
                 synthesized = _dsml_block_to_line(m.group(1), m.group(2))

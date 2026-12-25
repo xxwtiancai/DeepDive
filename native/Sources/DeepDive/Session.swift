@@ -87,6 +87,7 @@ enum Phase: Equatable {
     }
   }
   @Published var goal = ""
+  var sessionToken: String?
   @Published var listening = false
   @Published var volume: CGFloat = 0
   @Published var records: [Record] = Journal.load()

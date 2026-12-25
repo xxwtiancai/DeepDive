@@ -8,9 +8,9 @@
 </div>
 
 <p align="center">
-<a href="https://xxwtiancai.github.io/DeepDive/"><img width="800" src="docs/assets/courier.jpg" alt="观看完整运行实录 · 1 分 02 秒"></a><br>
-<a href="https://xxwtiancai.github.io/DeepDive/"><strong>▶ 观看完整运行实录 · 1 分 02 秒</strong></a>　·　<a href="https://xxwtiancai.github.io/DeepDive/assets/courier.mp4">MP4</a><br>
-DeepSeek Flash 操作 macOS 模拟窗口，25 次点击、5 次复核，分拣 18/18、派送 6/6。
+<a href="https://xxwtiancai.github.io/DeepDive/"><img width="800" src="docs/assets/desktop.jpg" alt="观看 macOS 桌面实录 · 25 秒"></a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/"><strong>▶ 观看 macOS 桌面实录 · 25 秒</strong></a>　·　<a href="https://xxwtiancai.github.io/DeepDive/assets/deepdive.mp4">MP4</a><br>
+DeepSeek Flash 操作计算器，将费用明细写入文本编辑，再核对总价。
 </p>
 
 ## 开始使用

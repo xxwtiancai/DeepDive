@@ -45,6 +45,7 @@ final class Floater: NSPanel {
     panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
     panel.appearance = NSAppearance(named: .darkAqua)
     host = NSHostingView(rootView: Island(s: s))
+    host.wantsLayer = true
     host.sizingOptions = [.intrinsicContentSize]
     panel.contentView = host
     s.layout = { [weak self] in DispatchQueue.main.async { self?.fit() } }
@@ -60,6 +61,27 @@ final class Floater: NSPanel {
       panel.orderFrontRegardless()
       Task { @MainActor in await self.preview() }
       return
+    }
+    if CommandLine.arguments.contains("--temporary-deepseek") {
+      let prompt = NSAlert()
+      prompt.messageText = "DeepDive · 临时会话"
+      prompt.informativeText = "仅本次连续模式使用，关闭应用即清除。授权后发送所选窗口至 api.deepseek.com，单轮最多 36 次请求。"
+      let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 25))
+      field.placeholderString = "DeepSeek API Key"
+      prompt.accessoryView = field
+      prompt.addButton(withTitle: "开始会话")
+      prompt.addButton(withTitle: "取消")
+      NSApp.activate(ignoringOtherApps: true)
+      guard prompt.runModal() == .alertFirstButtonReturn, !field.stringValue.isEmpty else {
+        NSApp.terminate(nil)
+        return
+      }
+      s.sessionToken = field.stringValue
+      field.stringValue = ""
+      s.endpoint = "https://api.deepseek.com/chat/completions"
+      s.model = "deepseek-flash"
+      s.reviewModel = ""
+      s.remember = false
     }
     s.follow(NSWorkspace.shared.frontmostApplication)
     observer = NSWorkspace.shared.notificationCenter.addObserver(
@@ -88,7 +110,27 @@ final class Floater: NSPanel {
       rect.origin.x = min(max(area.minX + 5, rect.minX), area.maxX - rect.width - 5)
       rect.origin.y = min(max(area.minY + 5, rect.minY), area.maxY - rect.height - 5)
     }
+    let before = panel.frame
     panel.setFrame(rect, display: true)
+    if panel.isVisible, abs(before.height - rect.height) > 10,
+      !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, let layer = host.layer
+    {
+      let spring = CASpringAnimation(keyPath: "transform")
+      spring.mass = 1
+      spring.stiffness = 340
+      spring.damping = 29
+      let scale = max(0.72, min(1.12, before.height / rect.height))
+      let dy = (1 - scale) * rect.height / 2 * (host.isFlipped ? 1 : -1)
+      spring.fromValue = CATransform3DScale(CATransform3DMakeTranslation(0, dy, 0), 0.98, scale, 1)
+      spring.toValue = CATransform3DIdentity
+      spring.duration = 0.48
+      layer.add(spring, forKey: "expand")
+      let fade = CABasicAnimation(keyPath: "opacity")
+      fade.fromValue = 0.46
+      fade.toValue = 1
+      fade.duration = 0.14
+      layer.add(fade, forKey: "fade")
+    }
     panel.invalidateShadow()
   }
   func show(_ focus: Bool) {

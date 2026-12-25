@@ -49,6 +49,22 @@ async def check():
     from miniskydive.actions.parser import LineActionParser
 
     parser = LineActionParser()
+    assert not parser.feed('type "first line\nclick 1 2\n')
+    assert not parser.feed('last line"')
+    entries = parser.flush()
+    assert len(entries) == 1 and entries[0].args["text"] == "first line\nclick 1 2\nlast line"
+    assert not parser.feed('type "partial\n')
+    try:
+        parser.flush()
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Partial text entry accepted")
+    assert not parser.feed("type 'a\n")
+    assert parser.feed("b'\n")[0].args["text"] == "a\nb"
+    assert parser.feed('type "a\\nb" # note\n')[0].args["text"] == "a\nb"
+    calculation = parser.feed('calculate "37*4+15"\n')
+    assert len(calculation) == 1 and calculation[0].args == {"text": "37*4+15"}
     assert not parser.feed("# memo A=1\nclick_te")
     commands = parser.feed('xt "Next page"\n')
     assert len(commands) == 1 and commands[0].verb == "click_text"
