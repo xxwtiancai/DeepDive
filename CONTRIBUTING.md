@@ -21,4 +21,6 @@ On a Mac with a logged-in desktop and Command Line Tools, run `make test-native`
 - Keep scoring data outside model input. Report task, seed, runtime, model hash, interventions and failed trials when submitting benchmark changes.
 - Keep input dispatch in the native host. A stop, invalid observation or unknown write outcome must block unsafe retries.
 - Use synthetic fixtures. Omit screenshots of personal applications, logins, tokens, private traces and model weights from commits and issues.
-- Contributions are licensed under the repository's MIT license. Cite external sources and respect their licenses.
+- Original DeepDive contributions are licensed under the repository's MIT license. Cite external sources and respect their licenses.
+
+Use `make test-engine` for offline long-run and evidence checks. Use `make test-pilot` on a Mac with Screen Recording enabled for the multi-process loopback test. The latter also runs the engine checks. Changes to vendored portions of MiniSkydive retain their [upstream license](third_party/MiniSkydive/README.md).

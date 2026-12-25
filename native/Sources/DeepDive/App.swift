@@ -37,6 +37,7 @@ final class Floater: NSPanel {
     panel.level = .floating
     panel.backgroundColor = .clear
     panel.isOpaque = false
+    s.canvas.panel = panel
     panel.isMovableByWindowBackground = true
     panel.hidesOnDeactivate = false
     panel.isReleasedWhenClosed = false
@@ -116,6 +117,11 @@ final class Floater: NSPanel {
     show(true)
     s.voice()
   }
+  @objc func draw() {
+    s.pause()
+    s.canvas.draw()
+  }
+  @objc func clearInk() { s.canvas.clear() }
   @objc func settings() { showLibrary(section: 1) }
   @objc func history() { showLibrary(section: 0) }
   @objc func reset() {
@@ -144,6 +150,8 @@ final class Floater: NSPanel {
     item("中文听写    ⌥ ⇧ Space", #selector(listen))
     item("停止任务    ⌃ ⌥ .", #selector(stop))
     m.addItem(.separator())
+    item("屏幕画笔    ⌥ D", #selector(draw))
+    item("清除标注", #selector(clearInk))
     item("任务历史…", #selector(history))
     item("设置…", #selector(settings), ",")
     item("还原悬浮栏位置", #selector(reset))
@@ -183,11 +191,13 @@ final class Floater: NSPanel {
           if id == 1 { delegate.toggle() }
           if id == 2 { delegate.listen() }
           if id == 3 { delegate.stop() }
+          if id == 4 { delegate.draw() }
         }
         return noErr
       }, 1, &spec, nil, nil)
     for (i, key, mask) in [
       (1, kVK_Space, optionKey), (2, kVK_Space, optionKey | shiftKey),
+      (4, kVK_ANSI_D, optionKey),
       (3, kVK_ANSI_Period, controlKey | optionKey),
     ] {
       var ref: EventHotKeyRef?
@@ -218,6 +228,11 @@ final class Floater: NSPanel {
     if let local = NSEvent.addLocalMonitorForEvents(
       matching: .keyDown,
       handler: { [weak self] event in
+        if event.window == self?.panel, self?.s.pilot != nil,
+          event.cgEvent?.getIntegerValueField(.eventSourceUserData) != Desktop.eventTag
+        {
+          self?.s.takeover()
+        }
         if event.keyCode == kVK_Escape && event.window == self?.panel {
           self?.s.stop()
           return nil
@@ -276,7 +291,14 @@ final class Floater: NSPanel {
     return true
   }
   func applicationWillTerminate(_ note: Notification) {
-    if !testing { s.stop() }
+    if !testing {
+      if s.mode == .pilot && s.live {
+        s.pause()
+        s.mute()
+      } else {
+        s.stop()
+      }
+    }
     for item in monitors { NSEvent.removeMonitor(item) }
     for key in keys { UnregisterEventHotKey(key) }
     if let observer { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
@@ -285,6 +307,7 @@ final class Floater: NSPanel {
 
 @main struct Entry {
   @MainActor static func main() {
+    signal(SIGPIPE, SIG_IGN)
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
     if CommandLine.arguments.contains("--icon") {

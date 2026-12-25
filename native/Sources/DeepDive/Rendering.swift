@@ -25,13 +25,15 @@ extension DesktopApp {
     s.target = Target(
       NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first
         ?? .current)
-    for item in ["bar", "tools", "waiting", "settings", "provider", "history"] {
+    for item in ["bar", "tools", "pilot", "waiting", "settings", "provider", "history"] {
       if item == "tools" { s.phase = .home }
+      if item == "pilot" { s.mode = .pilot }
       if item == "settings" {
         s.phase = .idle
         showLibrary(section: 1)
       }
       if item == "waiting" {
+        s.mode = .local
         s.phase = .busy
         s.status = "正在读取当前窗口…"
         s.goal = "提取文字"

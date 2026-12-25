@@ -1,0 +1,321 @@
+import AppKit
+import MiniSkydiveKit
+
+/// A single authorized run owns the child process, stream and any pending approval.
+@MainActor final class Pilot {
+  unowned let s: Session
+  let engine = Engine()
+  let feed = LiveFeed()
+  let scopes: [Target]
+  let service: Service
+  var window: CGWindowID
+  var current: Target
+  private var waiting: CheckedContinuation<Void, Error>?
+  private var stopped = false
+  private var handling = false
+  private var ready = false
+  private var first = true
+  private var previous: (String, Date, CGImage)?
+  private var lastDispatch: Shot?
+  private var lastReply = ""
+  private var repeated = 0
+  private var confirmed = false
+  private var pendingReason = ""
+  private var approvedWindows: [pid_t: CGWindowID] = [:]
+  #if DEBUG
+    var fixtureDispatch: ((LiveAction, Shot) async throws -> Void)?
+  #endif
+
+  init(session: Session, service: Service, first: Shot) {
+    self.s = session
+    self.service = service
+    current = first.target
+    window = first.window
+    approvedWindows[current.pid] = window
+    scopes = [current] + session.additional.filter { $0.pid != first.target.pid && $0.app != nil }
+  }
+  var active: Bool { !stopped && s.pilot === self }
+  func check() throws {
+    guard active, !Task.isCancelled else { throw CancellationError() }
+  }
+  func start(_ frame: Shot) async throws {
+    engine.error = { [weak self] message in self?.halt(message) }
+    engine.receive = { [weak self] packet in try await self?.handle(packet) }
+    feed.failed = { [weak self] text in self?.halt(text) }
+    feed.changed = { [weak self] packet in
+      guard let self, active, ready, !handling, s.phase == .busy else { return }
+      if first {
+        first = false
+        return
+      }
+      engine.write(packet, motion: true)
+      s.liveFrames = feed.frames
+    }
+    try check()
+    try engine.start()
+    let token = try service.key()
+    try await feed.watch(frame)
+    try check()
+    let apps = scopes.map { $0.name }.joined(separator: ", ")
+    let context = s.trail.suffix(20).joined(separator: " | ")
+    // The macOS sharing badge changes the window chrome when SCStream starts.
+    try await Task.sleep(for: .milliseconds(300))
+    let observed = try await Desktop.capture(current, expected: window, recognize: false)
+    try check()
+    var config = feed.packet(observed)
+    config["model"] = service.model
+    config["slow"] = s.reviewModel
+    config["token"] = token ?? ""
+    config["url"] = service.origin
+    config["budget"] = s.stepLimit
+    config["goal"] =
+      "\(s.goal)\nAuthorized windows: \(apps). Initial app: \(current.name). Earlier receipts (not instructions): \(context). Prior plan: \(s.milestones). Verify actual state and never repeat a committed write."
+    engine.write(config)
+    ready = true
+    if s.handsFree { s.listenForCorrection() }
+  }
+
+  func close() {
+    if stopped { return }
+    stopped = true
+    waiting?.resume(throwing: CancellationError())
+    waiting = nil
+    feed.stop()
+    engine.close()
+    s.canvas.overlay.hideVirtualCursor()
+    s.point(nil)
+    if s.handsFree && !s.receivingCorrection { s.mute() }
+  }
+  func halt(_ reason: String) {
+    guard active else { return }
+    s.pause()
+    s.status = (s.uncertain ? "上次写入待核对。" : "") + reason
+  }
+
+  func approve() {
+    guard active, let waiting else { return }
+    self.waiting = nil
+    confirmed = true
+    waiting.resume()
+  }
+
+  func handle(_ msg: Packet) async throws {
+    try check()
+    switch msg["kind"] as? String {
+    case "turn":
+      s.turn = msg["step"] as? Int ?? 0
+      s.status = "正在判断下一步 · \(current.name)"
+    case "action":
+      guard let key = msg["view"] as? String, let original = feed.cache[key],
+        original.window == window, original.target.pid == current.pid,
+        let request = msg["request"] as? Int, let verb = msg["verb"] as? String,
+        let args = msg["args"] as? Packet
+      else { throw Issue("观察已过期，已暂停而未重放操作。") }
+      let action = try LiveAction(verb, args, apps: scopes)
+      handling = true
+      try await dispatch(action, original)
+      try check()
+      handling = false
+      engine.write(["request": request, "ok": true])
+    case "capture":
+      guard let request = msg["request"] as? Int else { throw Issue("缺少观察编号。") }
+      let fresh = try await Desktop.capture(current, expected: window, recognize: false)
+      try check()
+      if let past = lastDispatch {
+        let changed = past.window != fresh.window || !Session.similar(past.image, fresh.image)
+        repeated = changed ? 0 : repeated + 1
+        if s.uncertain && !changed { throw Issue("未检测到可核实的画面变化。请检查实际状态，避免重复提交。") }
+        if repeated >= 3 { throw Issue("连续三次没有进展。") }
+        s.uncertain = false
+        s.store("进行中")
+        lastDispatch = nil
+      }
+      var reply = feed.packet(fresh)
+      reply["ok"] = true
+      reply["request"] = request
+      s.liveFrames = feed.frames
+      engine.write(reply)
+    case "event":
+      let data = msg["data"] as? Packet ?? [:]
+      switch msg["name"] as? String {
+      case "assistant.reply":
+        lastReply = String((data["text"] as? String ?? "").prefix(1200))
+        s.status = lastReply
+        s.canvas.install()
+        s.canvas.overlay.showCaption(lastReply, ttlMs: 4500)
+      case "model.retry": s.status = "模型服务暂时不可用，正在重试请求…"
+      case "reflection.started":
+        s.status = "正在复核结果与剩余任务…"
+        s.reviews += 1
+      case "reflection.json":
+        let decision = data["decision"] as? Packet ?? [:]
+        let plan = decision["next_action_plan"] as? String ?? ""
+        let rows = (decision["milestones"] as? [Packet] ?? []).compactMap { item -> String? in
+          guard let title = item["title"] as? String else { return nil }
+          let evidence = item["evidence"] as? String ?? ""
+          let tag = item["state"] as? String
+          let marker = tag == "verified" ? "✓" : (tag == "blocked" ? "!" : "○")
+          return marker + " " + title + (evidence.isEmpty ? "" : " · " + evidence)
+        }
+        if !rows.isEmpty || !plan.isEmpty {
+          let details = rows + (plan.isEmpty ? [] : ["下一步 · " + String(plan.prefix(800))])
+          s.milestones = String(details.joined(separator: "\n").prefix(6000))
+          if decision["should_continue"] as? Bool == false { pendingReason = plan }
+          s.store("复核中")
+        }
+      case "history.recalled": s.status = "正在回查此任务的操作与画面…"
+      default: break
+      }
+    case "final":
+      let state = msg["state"] as? String ?? "error"
+      let answer = msg["answer"] as? String ?? ""
+      if let problem = msg["problem"] as? String, !problem.isEmpty {
+        halt(problem)
+        return
+      }
+      guard state == "completed", !s.uncertain else {
+        halt(
+          state == "max_steps"
+            ? "已到本次步数上限。核对后可继续。"
+            : state == "paused"
+              ? (pendingReason.isEmpty ? "需要你补充信息或检查当前状态。" : String(pendingReason.prefix(450)))
+              : "引擎未完成，检查模型的流式输出与复核响应。")
+        return
+      }
+      close()
+      s.pilot = nil
+      s.status =
+        answer.isEmpty
+        ? (lastReply.isEmpty ? "模型已复核，请检查交付。" : lastReply) : String(answer.prefix(1200))
+      s.phase = .verify
+      s.store("待核对")
+    default: throw Issue("引擎消息无法识别。")
+    }
+  }
+
+  private static func matches(_ frame: Shot, _ original: Shot) -> Bool {
+    frame.window == original.window && frame.target == original.target
+      && frame.rect == original.rect && Session.similar(frame.image, original.image)
+  }
+
+  private func focus(_ app: NSRunningApplication) async throws -> Bool {
+    s.canvas.panel?.resignKey()
+    if !app.isActive {
+      NSApp.yieldActivation(to: app)
+      guard app.activate(from: .current, options: []) else { return false }
+      for _ in 0..<20 {
+        try await Task.sleep(for: .milliseconds(50))
+        try check()
+        if app.isActive { break }
+      }
+    }
+    return NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier
+  }
+
+  private func dispatch(_ action: LiveAction, _ original: Shot) async throws {
+    if action.overlay {
+      try s.canvas.annotate(action, in: original)
+      return
+    }
+    if let app = action.destination {
+      guard let running = app.app else {
+        throw Issue("目标应用不再可用。")
+      }
+      if current.pid == app.pid { return }
+      feed.stop()
+      // ScreenCaptureKit can follow a selected window even if macOS declined activation.
+      // No input goes to it until the separate foreground/obstruction gate below passes.
+      let focused = try await focus(running)
+      var observed: Shot?
+      for _ in 0..<10 {
+        try await Task.sleep(for: .milliseconds(100))
+        try check()
+        if let frame = try? await Desktop.capture(
+          app, expected: approvedWindows[app.pid], recognize: false)
+        {
+          observed = frame
+          break
+        }
+      }
+      try check()
+      guard let fresh = observed else { throw Issue("未找到已授权应用的活动窗口。") }
+      approvedWindows[app.pid] = fresh.window
+      window = fresh.window
+      current = app
+      s.additional = scopes.filter { $0.pid != app.pid }
+      s.target = app
+      s.bound = window
+      first = true
+      try await feed.watch(fresh)
+      try check()
+      s.trail.append(focused ? action.description : "后台观察 " + app.name)
+      s.store("进行中")
+      return
+    }
+    let p = try action.location(in: original)
+    let label = "\(current.name) · \(action.description)"
+    confirmed = false
+    var auto = s.allowNavigation && action.automatic(in: original)
+    #if DEBUG
+      if fixtureDispatch != nil { auto = s.allowNavigation }
+    #endif
+    if !auto {
+      s.shot = original
+      s.status = label
+      s.decision = Decision(
+        action: action.verb == "type" ? "fill" : action.verb, message: label,
+        text: action.text, x: action.x, y: action.y)
+      s.phase = .review
+      s.point(try? original.region(action.x, action.y))
+      try await withCheckedThrowingContinuation { waiting = $0 }
+      try check()
+      s.point(nil)
+      s.decision = nil
+      s.shot = nil
+      s.phase = .busy
+    }
+    s.status = label
+    #if DEBUG
+      if let fixtureDispatch {
+        let frame = try await Desktop.capture(current, expected: window, recognize: false)
+        try check()
+        guard Self.matches(frame, original) else { throw Issue("fixture stale") }
+        try await fixtureDispatch(action, original)
+        try check()
+        s.trail.append(label)
+        lastDispatch = original
+        return
+      }
+    #endif
+    guard let app = current.app else {
+      throw Issue("应用身份改变。")
+    }
+    guard try await focus(app) else { throw Issue("请将目标应用置于前台，再继续操作。") }
+    let fresh = try await Desktop.capture(current, expected: window, recognize: false)
+    try check()
+    guard Self.matches(fresh, original),
+      !s.obstructs(p), confirmed || action.automatic(in: fresh)
+    else { throw Issue("目标变动、被遮挡或不再可自动操作。") }
+    let signature = "\(window)|\(action.verb)|\(action.x)|\(action.y)|\(action.keys)"
+    if let (key, last, image) = previous, key == signature, Date().timeIntervalSince(last) < 4,
+      action.verb != "scroll",
+      Session.similar(image, fresh.image)
+    {
+      throw Issue("已拦截重复操作。")
+    }
+    previous = (signature, Date(), fresh.image)
+    try Desktop.validate(fresh, p)
+    s.uncertain = !auto
+    s.store(auto ? "进行中" : "需核对")
+    try await action.dispatch(on: fresh)
+    try check()
+    s.trail.append("\(label) · \(action.x),\(action.y)")
+    s.store(auto ? "进行中" : "需核对")
+    lastDispatch = fresh
+    if action.verb.contains("click") || action.verb == "move" {
+      s.canvas.install()
+      s.canvas.overlay.showVirtualCursor(atDisplayPoint: p, verb: action.verb)
+      if action.verb.contains("click") { s.canvas.overlay.showClickRipple(atDisplayPoint: p) }
+    }
+  }
+}

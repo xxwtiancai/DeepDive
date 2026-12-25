@@ -9,7 +9,7 @@
 
 ## Run the desktop app
 
-Requires macOS 14 or newer and Xcode Command Line Tools with Swift 5.9+. The desktop app has a Chinese interface and uses Apple frameworks. Local commands need no Python, model download or API key.
+Requires macOS 14 or newer and Xcode Command Line Tools with Swift 5.9+. Install uv or Python 3.11+ as well. The first build installs the continuous runtime dependencies. The app has a Chinese interface. Local commands need no model or API key.
 
 ```sh
 git clone https://github.com/xxwtiancai/DeepDive.git
@@ -26,12 +26,17 @@ This builds an ad hoc signed app at `build/DeepDive.app` and opens it. Press **�
 | 本机 · Local | Switch applications, recognize window text, locate labels, wait for text and review clicks, scrolls or text entry. |
 | 指引 · Guide | Ask a vision model where to go next. A temporary highlight points to the target. You perform the action. |
 | 操作 · Act | Review each proposed action. DeepDive checks the window again, dispatches an approved input and inspects the result. |
+| 连续 · Continuous | Navigate approved apps, check in for input, review progress against deliverables and resume a paused task. |
+
+<p align="center"><img src="docs/assets/pilot.png" width="468" alt="Continuous task controls"></p>
+
+For **Continuous**, set a vision-capable Chat Completions URL and model in settings. Optionally use a second model on the same endpoint for reviews. Choose the starting app and any additional running apps. Try asking it to review a public list page by page and cite each outstanding item. Sharing covers the selected windows throughout the run. Repeated requests may incur charges.
 
 Guide and Act require a user-configured vision endpoint supporting Chat Completions. Review the screenshot and optionally drag a crop before sharing. Press **⌃ ⌥ .** to stop. [Desktop guide and limitations](docs/desktop.md) · [Privacy](SECURITY.md)
 
 ## Current scope
 
-This is an early supervised desktop agent. It supports Chinese on-device dictation where available, per-task sharing, pause and manual target changes, and a searchable local history. It does not yet provide unattended cross-app planning, always-on speech, semantic replay or crash-safe resumption of arbitrary desktop sessions.
+Version 0.3 integrates [portions of MiniSkydive](third_party/MiniSkydive/README.md) under Apache-2.0. Original DeepDive code is MIT. Continuous mode supports streaming, in-task visual recall, on-device voice interruption and supervised checkpoint recovery. Input requires foreground access. Real-world task success has not been measured. Demonstration learning and replay are deferred.
 
 The earlier [reminder workbench](docs/workbench.md) is available separately via `make workbench`. Its [measured results](docs/m0.md) apply only to the synthetic task. See the [evaluation roadmap](docs/03-evaluation.md) for the full long-horizon plan. The project takes inspiration from [MiniSkydive](https://github.com/MiG-NJU/MiniSkydive), [Freefall](https://github.com/walidboulanouar/freefall) and [StarDive](https://github.com/starixs/StarDive).
 

@@ -5,6 +5,7 @@ enum Mode: String, CaseIterable {
   case local = "本机"
   case guide = "指引"
   case act = "操作"
+  case pilot = "连续"
 }
 
 enum Phase: Equatable {
@@ -16,7 +17,62 @@ enum Phase: Equatable {
   @Published var phase: Phase = .idle { didSet { if phase != oldValue { layout() } } }
   @Published var mode: Mode = .local
   @Published var target: Target?
-  @Published var status = ""
+  @Published var status = "" { didSet { if oldValue != status { layout() } } }
+  var pilot: Pilot?
+  let canvas = CanvasTools()
+  @Published var additional: [Target] = []
+  @Published var allowNavigation = true
+  @Published var handsFree = false
+  @Published var reviewModel = UserDefaults.standard.string(forKey: "reviewModel") ?? ""
+  @Published var stepLimit = UserDefaults.standard.object(forKey: "stepLimit") as? Int ?? 80
+  @Published var liveFrames = 0
+  @Published var turn = 0
+  @Published var reviews = 0
+  @Published var milestones = "" { didSet { layout() } }
+  var receivingCorrection = false
+  private var silence: Task<Void, Never>?
+  func listenForCorrection() {
+    guard pilot != nil, handsFree else { return }
+    listening = true
+    dictation.level = { [weak self] in self?.volume = $0 }
+    dictation.changed = { [weak self] text in
+      guard let self, !text.isEmpty else { return }
+      if self.pilot != nil {
+        self.receivingCorrection = true
+        self.pause()
+      }
+      guard self.receivingCorrection else { return }
+      self.draft = text
+      self.silence?.cancel()
+      self.silence = Task {
+        do { try await Task.sleep(for: .milliseconds(1150)) } catch { return }
+        self.finishCorrection()
+      }
+    }
+    dictation.finished = { [weak self] error in
+      guard let self else { return }
+      self.listening = false
+      if self.receivingCorrection {
+        self.finishCorrection()
+      } else if let error {
+        self.warning = error
+      } else if self.pilot != nil {
+        self.listenForCorrection()
+      }
+    }
+    dictation.begin()
+  }
+  func finishCorrection() {
+    guard receivingCorrection else { return }
+    mute()
+    switch draft.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)) {
+    case "停止", "结束任务", "取消任务":
+      draft = ""
+      stop()
+    case "暂停", "等一下", "停一下": draft = ""
+    default: if !uncertain { start() }
+    }
+  }
   @Published var goal = ""
   @Published var listening = false
   @Published var volume: CGFloat = 0
@@ -40,9 +96,9 @@ enum Phase: Equatable {
   private var ticket = UUID()
   private var active: UUID?
   private var loopKey = ""
-  private var bound: CGWindowID?
+  var bound: CGWindowID?
   private var connection: Service?
-  @Published private(set) var uncertain = false
+  @Published var uncertain = false
   @Published var watching = false
   private var submitted = false
 
@@ -95,12 +151,16 @@ enum Phase: Equatable {
     dictation.begin()
   }
   func mute() {
+    receivingCorrection = false
+    silence?.cancel()
     dictation.stop()
     listening = false
     volume = 0
   }
 
   private func cancel() {
+    pilot?.close()
+    pilot = nil
     watching = false
     ticket = UUID()
     work?.cancel()
@@ -108,13 +168,13 @@ enum Phase: Equatable {
     point(nil)
   }
 
-  private func store(_ state: String) {
+  func store(_ state: String) {
     guard remember, let active else { return }
-    // Screenshots, recognized text and values being typed are not written to history.
+    // Plans are model-generated and may include text from the window. Never store raw images.
     let item = Record(
       id: active, goal: mode == .local && goal.hasPrefix("输入") ? "输入（内容已隐藏）" : goal,
       app: target?.name ?? "", status: state,
-      trail: trail, summary: "")
+      trail: trail, summary: milestones, continuous: mode == .pilot)
     records.removeAll { $0.id == active }
     records.insert(item, at: 0)
     if records.count > 100 { records.removeLast() }
@@ -134,6 +194,12 @@ enum Phase: Equatable {
     selection = nil
     connection = nil
     bound = nil
+    canvas.clear()
+    additional = []
+    turn = 0
+    liveFrames = 0
+    reviews = 0
+    milestones = ""
     active = nil
     uncertain = false
     shot = nil
@@ -185,6 +251,10 @@ enum Phase: Equatable {
     if new != .local && (try? Service(endpoint, model)) == nil { showLibrary(true) }
   }
   func start(_ input: String? = nil) {
+    guard !uncertain else {
+      pause()
+      return
+    }
     let line = (input ?? draft).trimmingCharacters(in: .whitespacesAndNewlines)
     guard !line.isEmpty else {
       phase = .home
@@ -193,7 +263,13 @@ enum Phase: Equatable {
     let revise = live && !goal.isEmpty
     let oldGoal = goal
     let keep = trail
+    let prior = milestones
+    let apps = additional
     stop()
+    if mode == .pilot {
+      additional = apps
+      if revise { milestones = prior }
+    }
     draft = ""
     goal = revise && mode != .local ? oldGoal + "\n更新：" + line : line
     trail = revise ? keep : []
@@ -204,6 +280,20 @@ enum Phase: Equatable {
     if mode == .local { local(line) } else { inspect() }
   }
 
+  func restore(_ item: Record) {
+    guard !live, item.canResume else { return }
+    stop()
+    mode = .pilot
+    active = item.id
+    goal = item.goal
+    trail = item.trail
+    milestones = item.summary
+    target = candidates.first(where: { $0.name == item.app })
+    submitted = false
+    draft = ""
+    status = "请核对目标应用和上次进度。继续时将重新观察并申请共享。"
+    phase = .paused
+  }
   func openApp(_ name: String) {
     let apps = candidates.filter { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }
     let aliases = [
@@ -331,6 +421,14 @@ enum Phase: Equatable {
       }
       if !submitted {
         status = "可拖动框选。将把图像、指令和最近操作发送至 \(connection?.url.host ?? "")。"
+        if mode == .pilot {
+          let apps = ([t] + additional.filter { $0.pid != t.pid }).map(\.name).joined(
+            separator: "、")
+          status =
+            "本轮最多 \(stepLimit) 步。将 \(apps) 的活动窗口图像、目标与近期记录发送至 \(connection?.url.host ?? "")。可切换到所选应用。"
+            + (allowNavigation ? "自动滚动、移动、导航按键与部分控件点击，其他输入先确认。" : "输入前逐步确认。")
+            + (handsFree ? "本地持续听写开启。" : "")
+        }
         phase = .consent
       } else {
         predict(frame)
@@ -339,6 +437,20 @@ enum Phase: Equatable {
   }
   func approveShare() {
     guard phase == .consent, let frame = shot else { return }
+    if mode == .pilot, let service = connection {
+      let job = Pilot(session: self, service: service, first: frame)
+      pilot = job
+      status = "正在连接连续执行引擎…"
+      phase = .busy
+      shot = nil
+      turn = 0
+      liveFrames = 0
+      reviews = 0
+      work = Task {
+        do { try await job.start(frame) } catch { job.halt(error.localizedDescription) }
+      }
+      return
+    }
     submitted = true
     predict(frame)
   }
@@ -399,7 +511,7 @@ enum Phase: Equatable {
       inspect()
     case .verify: finish(status)
     case .consent: approveShare()
-    case .review: execute()
+    case .review: if let pilot { pilot.approve() } else { execute() }
     default: break
     }
   }

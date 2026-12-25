@@ -150,6 +150,10 @@ struct Record: Codable, Identifiable {
   var status = "进行中"
   var trail: [String] = []
   var summary = ""
+  var continuous: Bool?
+  var canResume: Bool {
+    continuous == true && ["复核中", "已暂停", "进行中", "待核对"].contains(status)
+  }
 }
 
 struct Journal {

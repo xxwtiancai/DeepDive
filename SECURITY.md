@@ -15,3 +15,11 @@ DeepDive.app is an experimental, supervised computer-use client. It runs locally
 The Python reminder workbench uses generated data. Use trusted GGUF files and fresh task directories. Each directory contains task text, initial state, SQLite history and lock files. Delete the directory when done. Grading is separate by convention and is not an adversarial security boundary. Optional research scripts can access public materials. The opt-in desktop test uses a loopback HTTP stub with a synthetic window.
 
 Please report vulnerabilities privately through the repository's security reporting option if available. Do not post secrets, private screenshots or exploit details in public issues. Only the current main branch is maintained during the prototype phase.
+
+## Continuous mode (0.3)
+
+- A run starts a local Python subprocess with a private pipe. The worker receives the approved endpoint, task context, credential and window images. It can access the network. It uses the same user account as the app and is not sandboxed. Build only from trusted source. The Python environment is installed under `~/Library/Application Support/DeepDive/engine-v1`.
+- Continuous mode shares whole windows, including changes after the initial preview. Additional apps are authorized by process and bind their front visible window on first use. Keep sensitive content out of those windows. Local capture can continue while the model is reasoning. Pausing stops new requests. Data already sent cannot be recalled.
+- Automatic navigation can move, scroll, send navigation keys and click selected Accessibility roles without another confirmation. Navigation can have side effects. Disable it for step-by-step input review. App switches, screen annotations and additional observations within the approved scope do not require a separate input prompt.
+- Voice interruption is opt-in. While running, local dictation can restart after a segment ends. Recognition can be delayed. Use the stop shortcut for immediate cancellation.
+- Local history can include the model's plan and evidence, which may repeat private window content. Treat history as sensitive. Resume requires new authorization. The app cannot prove a remote write completed from pixels or the model's description.

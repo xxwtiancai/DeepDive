@@ -10,14 +10,21 @@ struct Issue: LocalizedError {
 
 struct Target: Equatable {
   let pid: pid_t
+  let launched: Date?
   let name: String
   let bundle: String
   @MainActor init(_ app: NSRunningApplication) {
+    launched = app.launchDate
     pid = app.processIdentifier
     name = app.localizedName ?? "应用"
     bundle = app.bundleIdentifier ?? ""
   }
-  var app: NSRunningApplication? { NSRunningApplication(processIdentifier: pid) }
+  var app: NSRunningApplication? {
+    guard let running = NSRunningApplication(processIdentifier: pid), !running.isTerminated,
+      (running.bundleIdentifier ?? "") == bundle, running.launchDate == launched
+    else { return nil }
+    return running
+  }
 }
 
 struct Mark {
@@ -60,6 +67,7 @@ enum Desktop {
   static func capture(_ target: Target, expected: CGWindowID? = nil, recognize: Bool = true)
     async throws -> Shot
   {
+    guard target.app != nil else { throw Issue("应用已退出或重新启动。") }
     guard CGPreflightScreenCaptureAccess() else { throw Issue("需要屏幕录制权限。请在设置中授权后重新打开 DeepDive。") }
     let content = try await SCShareableContent.excludingDesktopWindows(
       true, onScreenWindowsOnly: true)
@@ -78,12 +86,14 @@ enum Desktop {
       expected == nil || expected == chosen.windowID
     else { throw Issue("窗口已切换、关闭或最小化。") }
     let config = SCStreamConfiguration()
-    let scale = min(2, 1440 / max(chosen.frame.width, chosen.frame.height))
+    let filter = SCContentFilter(desktopIndependentWindow: chosen)
+    let scale = min(
+      max(1, CGFloat(filter.pointPixelScale)), 1440 / max(chosen.frame.width, chosen.frame.height))
+    config.scalesToFit = true
     config.width = Int(chosen.frame.width * scale)
     config.height = Int(chosen.frame.height * scale)
     config.showsCursor = false
     config.ignoreShadowsSingleWindow = true
-    let filter = SCContentFilter(desktopIndependentWindow: chosen)
     let image = try await SCScreenshotManager.captureImage(
       contentFilter: filter, configuration: config)
     try Task.checkCancellation()
@@ -129,6 +139,12 @@ enum Desktop {
         let r = CGRect(dictionaryRepresentation: bounds), r.contains(point),
         (info[kCGWindowAlpha as String] as? Double ?? 1) > 0
       else { continue }
+      if let number = info[kCGWindowNumber as String] as? Int,
+        info[kCGWindowOwnerPID as String] as? pid_t == getpid(),
+        NSApp.window(withWindowNumber: number)?.ignoresMouseEvents == true
+      {
+        continue
+      }
       guard info[kCGWindowNumber as String] as? UInt32 == shot.window, r == shot.rect
       else { throw Issue("窗口位置已变化或目标被遮挡，操作已取消。") }
       return

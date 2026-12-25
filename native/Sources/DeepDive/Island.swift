@@ -160,7 +160,10 @@ struct Island: View {
           s.listening
             ? "正在听…"
             : s.live
-              ? "补充或修改任务…" : s.mode == .local ? "告诉我你想做什么…" : "向 \(s.target?.name ?? "当前窗口") 提问…"
+              ? "补充或修改任务…"
+              : s.mode == .pilot
+                ? "描述任务和完成条件…"
+                : s.mode == .local ? "告诉我你想做什么…" : "向 \(s.target?.name ?? "当前窗口") 提问…"
         ).foregroundColor(.white)
       )
       .textFieldStyle(.plain).focused($typing).font(.system(size: 15, weight: .regular))
@@ -247,7 +250,7 @@ struct Island: View {
             Image(systemName: "chevron.down").font(.system(size: 9))
           }.font(.system(size: 13, weight: .medium))
         }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().frame(
-          maxWidth: 200, alignment: .leading
+          maxWidth: 184, alignment: .leading
         ).clipped()
         Spacer()
         HStack(spacing: 1) {
@@ -257,7 +260,7 @@ struct Island: View {
             } label: {
               Text(m.rawValue).font(.system(size: 12, weight: .medium))
                 .foregroundStyle(s.mode == m ? Color.white : Color.white.opacity(0.6))
-                .frame(width: 53, height: 26)
+                .frame(width: 46, height: 26)
                 .background(Capsule().fill(.white.opacity(s.mode == m ? 0.15 : 0)))
                 .contentShape(Capsule())
             }.buttonStyle(.plain).focusable(false)
@@ -280,6 +283,28 @@ struct Island: View {
             s.focusID = UUID()
           }
         }
+      } else if s.mode == .pilot {
+        HStack(spacing: 15) {
+          Menu {
+            ForEach(s.candidates.filter { $0.pid != s.target?.pid }, id: \.pid) { app in
+              Toggle(
+                app.name,
+                isOn: Binding(
+                  get: { s.additional.contains { $0.pid == app.pid } },
+                  set: { enabled in
+                    s.additional.removeAll { $0.pid == app.pid }
+                    if enabled { s.additional.append(app) }
+                  }))
+            }
+          } label: {
+            Label(
+              s.additional.isEmpty ? "添加应用" : "另含 \(s.additional.count) 个应用",
+              systemImage: "macwindow.badge.plus")
+          }.menuStyle(.borderlessButton).fixedSize()
+          Spacer()
+          Toggle("自动导航", isOn: $s.allowNavigation)
+          Toggle("语音打断", isOn: $s.handsFree)
+        }.toggleStyle(.switch).controlSize(.small).font(.system(size: 12))
       } else {
         Text(s.mode == .guide ? "查看窗口并标出下一步，由你执行。" : "逐步预览并确认，随时可暂停或接管。")
           .font(.system(size: 13)).foregroundStyle(.white.opacity(0.72))
@@ -306,7 +331,7 @@ struct Island: View {
         let h = w * shot.rect.height / shot.rect.width
         ZStack {
           Image(decorative: shot.image, scale: 1).resizable().frame(width: w, height: h)
-          if s.phase == .consent {
+          if s.phase == .consent && s.mode != .pilot {
             SelectionLayer(area: $s.selection, width: w, height: h)
           }
           if s.phase == .review, let x = s.decision?.x, let y = s.decision?.y {
@@ -322,6 +347,20 @@ struct Island: View {
           .fixedSize(horizontal: false, vertical: true).frame(
             maxWidth: .infinity, alignment: .leading)
       }.frame(height: messageHeight)
+      if s.mode == .pilot && s.live && s.phase != .consent {
+        HStack {
+          Text("\(s.trail.count) 次操作  ·  \(s.reviews) 次复核  ·  \(s.liveFrames) 帧")
+          Spacer()
+          Text("第 \(s.turn) / \(s.stepLimit) 步")
+        }.monospacedDigit().font(.caption).foregroundStyle(.secondary)
+        if !s.milestones.isEmpty {
+          ScrollView {
+            Text(s.milestones).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+              .fixedSize(horizontal: false, vertical: true).frame(
+                maxWidth: .infinity, alignment: .leading)
+          }.frame(height: 55)
+        }
+      }
       if s.phase == .review, s.decision?.action == "fill", let text = s.decision?.text {
         ScrollView { Text(text).textSelection(.enabled).font(.body) }.frame(height: 46)
       }
@@ -361,13 +400,16 @@ struct Island: View {
     switch s.phase {
     case .guide: return "已操作，继续"
     case .review:
+      if s.mode == .pilot { return "确认这一步" }
       switch s.decision?.action {
       case "fill": return "确认填入"
       case "click": return "确认点击"
       case "up": return "确认向上滚动"
       default: return "确认向下滚动"
       }
-    case .consent: return s.selection == nil ? "共享此窗口" : "只共享框选区"
+    case .consent:
+      if s.mode == .pilot { return "授权并连续执行" }
+      return s.selection == nil ? "共享此窗口" : "只共享框选区"
     case .verify: return "确认完成"
     case .paused: return s.uncertain ? "结束并手动核对" : "重新观察"
     default: return "收起"

@@ -65,8 +65,11 @@ final class Workbench: NSObject {
     setup()
     renderPage()
     try refreshList()
-    for window in [inbox, reminders] {
-      window.orderFrontRegardless()
+    if ProcessInfo.processInfo.environment["DEEPDIVE_FIXTURE_FRONT"] == "inbox" {
+      let front = ProcessInfo.processInfo.processName == "DeepDiveTarget" ? reminders : inbox
+      front.orderFrontRegardless()
+    } else {
+      for window in [inbox, reminders] { window.orderFrontRegardless() }
     }
     keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown]) {
       [weak self] event in
@@ -259,7 +262,8 @@ func reply(_ value: Message) {
 }
 
 let app = NSApplication.shared
-app.setActivationPolicy(.accessory)
+app.setActivationPolicy(
+  ProcessInfo.processInfo.processName == "DeepDiveTarget" ? .regular : .accessory)
 guard CommandLine.arguments.count == 2 else { exit(2) }
 let workbench: Workbench
 do {

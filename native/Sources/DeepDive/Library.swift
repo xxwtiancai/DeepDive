@@ -33,7 +33,7 @@ struct Library: View {
         side(2, "sparkles", "视觉模型")
         side(3, "lock.shield", "系统权限")
         Spacer()
-        Text("DeepDive  0.2").foregroundStyle(.tertiary).font(.system(size: 11)).padding(10)
+        Text("DeepDive  0.3").foregroundStyle(.tertiary).font(.system(size: 11)).padding(10)
       }.padding(.horizontal, 12).padding(.vertical, 24).frame(width: 171).background(
         .ultraThinMaterial)
       Divider()
@@ -106,6 +106,13 @@ struct Library: View {
                       Spacer()
                     }.contentShape(Rectangle())
                   }.buttonStyle(.plain)
+                  if record.canResume {
+                    Button("从检查点继续") {
+                      s.restore(record)
+                      NSApp.keyWindow?.orderOut(nil)
+                      s.reveal()
+                    }.disabled(s.live)
+                  }
                   Button("重新发起") {
                     s.stop()
                     s.target = s.candidates.first(where: { $0.name == record.app }) ?? s.target
@@ -128,7 +135,10 @@ struct Library: View {
                   Text("\(record.trail.count) 步")
                 }.font(.caption).foregroundStyle(.secondary).padding(.leading, 21)
                 if selected == record.id {
-                  Text(([record.goal] + record.trail).joined(separator: "\n")).textSelection(
+                  Text(
+                    ([record.goal, record.summary].filter { !$0.isEmpty } + record.trail).joined(
+                      separator: "\n")
+                  ).textSelection(
                     .enabled
                   ).padding(10)
                 }
@@ -151,7 +161,7 @@ struct Library: View {
         Toggle("保存最近 100 条任务", isOn: $s.remember).onChange(of: s.remember) { _, flag in
           UserDefaults.standard.set(flag, forKey: "remember")
         }
-        Text("保存任务原文、应用名和步骤摘要。不要在指令中输入密码。截图和录音不写入历史。")
+        Text("保存任务原文、应用名、步骤摘要与模型复核内容。不要在指令中输入密码。截图和录音不写入历史。")
           .font(.caption).foregroundStyle(.secondary)
         Button("清除任务历史", role: .destructive) { clear = true }.disabled(s.live || s.records.isEmpty)
           .alert("清除全部本机任务历史？", isPresented: $clear) {
@@ -170,13 +180,16 @@ struct Library: View {
   var connection: some View {
     VStack(alignment: .leading, spacing: 16) {
       Text("兼容 Chat Completions 的视觉模型").fontWeight(.semibold)
-      Text("指引和操作模式会在你同意后发送所选窗口的截图。本机模式无需连接。").foregroundStyle(.secondary).fixedSize(
+      Text("连续模式需支持流式视觉对话。仅在授权后共享所选窗口。").foregroundStyle(.secondary).fixedSize(
         horizontal: false, vertical: true)
       VStack(alignment: .leading, spacing: 8) {
         Text("接口完整地址").font(.caption).foregroundStyle(.secondary)
         TextField("https://example.com/v1/chat/completions", text: $address)
         Text("模型名称").font(.caption).foregroundStyle(.secondary)
         TextField("填写服务商提供的模型 ID", text: $provider)
+        TextField("复核模型 ID · 留空沿用主模型", text: $s.reviewModel).disabled(s.live)
+        Stepper("连续任务上限  \(s.stepLimit) 步", value: $s.stepLimit, in: 10...150, step: 10).disabled(
+          s.live)
         Text("API 密钥 · 保存到本机钥匙串").font(.caption).foregroundStyle(.secondary)
         SecureField("留空保留当前地址的密钥", text: $secret)
       }.textFieldStyle(.roundedBorder).controlSize(.large)
@@ -196,9 +209,11 @@ struct Library: View {
             secret = ""
             s.endpoint = svc.origin
             s.model = svc.model
+            UserDefaults.standard.set(s.reviewModel, forKey: "reviewModel")
+            UserDefaults.standard.set(s.stepLimit, forKey: "stepLimit")
             UserDefaults.standard.set(s.endpoint, forKey: "endpoint")
             UserDefaults.standard.set(s.model, forKey: "model")
-            note = "已保存。下次指引或操作时使用此连接。"
+            note = "已保存。下次模型任务将使用此连接。"
           } catch { note = error.localizedDescription }
         }.buttonStyle(.borderedProminent)
       }.disabled(s.live)

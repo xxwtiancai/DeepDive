@@ -1,7 +1,7 @@
 <div align="center">
 <img src="docs/assets/deepdive.png" width="90" alt="">
 <h1>DeepDive</h1>
-<p>常驻 Mac 菜单栏的桌面助手。说出目标，查看指引，确认下一步。</p>
+<p>常驻 Mac 菜单栏的桌面助手，可在授权窗口间连续操作、暂停和复核。</p>
 <p><a href="README.md">English</a> · <a href="docs/desktop.md">使用指南</a> · <a href="DeepDive.md">技术方案</a> · <a href="CONTRIBUTING.md">参与开发</a> · <a href="LICENSE">MIT</a></p>
 <br>
 <img src="docs/assets/bar.png" width="468" alt="DeepDive 悬浮栏">
@@ -9,7 +9,7 @@
 
 ## 开始使用
 
-需要 macOS 14 或更新版本，以及带 Swift 5.9+ 的 Xcode 命令行工具。本机模式不需要 Python、模型权重或 API 密钥。
+需要 macOS 14 或更新版本，Xcode 命令行工具（Swift 5.9+），以及 uv 或 Python 3.11+。首次构建会安装连续模式的 Python 依赖。本机指令无需模型或 API 密钥。
 
 ```sh
 git clone https://github.com/xxwtiancai/DeepDive.git
@@ -26,12 +26,17 @@ make run
 | 本机 | 打开或切换应用，提取、定位、等待文字，确认后点击、滚动或填入空白文本框 |
 | 指引 | 根据画面和目标给出下一步，在窗口中标出位置，由你执行 |
 | 操作 | 每步先预览。确认后重新检查窗口，执行一次输入，再观察结果 |
+| 连续 | 自动推进导航，按需请求输入确认，分段复核目标，保存可恢复的任务进度 |
+
+<p align="center"><img src="docs/assets/pilot.png" width="468" alt="连续模式的授权应用、自动导航与语音打断"></p>
+
+**试用连续模式**　打开设置中的「视觉模型」，填写完整接口地址和模型 ID。选择「连续」与起始应用，按需添加其他已经打开的应用。例如让它逐页查看一份公开清单，列出未完成项并给出所在页码。先在非敏感窗口中试用。授权后将持续发送所选窗口图像，可能产生多次 API 费用。**⌃ ⌥ .** 可立即停止。
 
 指引和操作需要配置兼容 Chat Completions 的视觉模型。分享前可框选窗口局部，暂停后可切换到另一应用继续。[使用指南](docs/desktop.md) · [安全与隐私](SECURITY.md)
 
 ## 当前阶段
 
-0.2 是有人监督的桌面助手。已支持按需中文听写、任务接管、目标修订和本机历史搜索。无人值守的跨应用规划、持续语音、真实桌面崩溃恢复仍需开发。示范学习和回放继续留到第二阶段。
+0.3 直接集成了 [MiniSkydive 的部分源码](third_party/MiniSkydive/README.md)，沿用 Apache-2.0 许可。DeepDive 原创代码使用 MIT。连续模式支持流式指令、快慢模型协作、任务内画面回查、语音打断和人工检查点恢复。实际效果取决于模型，跨应用操作要求窗口可见、输入时已获焦点。示范学习和回放留到第二阶段。
 
 旧版[双窗口工作台](docs/workbench.md)通过 `make workbench` 单独启动。[实验成绩](docs/m0.md)只适用于模拟任务。正式的[长程评测](docs/03-evaluation.md)尚未完成。
 
