@@ -1076,6 +1076,7 @@ class SkyDiveRuntime:
                 for line in raw_action_text.splitlines():
                     if line.lower().startswith("# memo"):
                         memo = line[6:].lstrip(": ").strip()[:900]
+                        await self._emit("working.memo", text=memo)
                 self.history.log_actions(step, raw_action_text, step_results, ttft_ms=ttft_ms)
 
                 # Early partial-speech speculative step: execute at most 1 safe prep action,

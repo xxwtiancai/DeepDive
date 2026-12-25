@@ -88,6 +88,8 @@ enum Phase: Equatable {
   }
   @Published var goal = ""
   var sessionToken: String?
+  var workingNotes = ""
+  @Published var lastPage = ""
   @Published var listening = false
   @Published var volume: CGFloat = 0
   @Published var records: [Record] = Journal.load()
@@ -142,6 +144,7 @@ enum Phase: Equatable {
     guard !live, let app, app.activationPolicy == .regular,
       app.processIdentifier != ProcessInfo.processInfo.processIdentifier
     else { return }
+    additional.removeAll { $0.pid == app.processIdentifier }
     target = Target(app)
   }
   func voice() {
@@ -229,6 +232,8 @@ enum Phase: Equatable {
     decision = nil
     status = ""
     trail = []
+    workingNotes = ""
+    lastPage = ""
     goal = ""
     phase = .idle
   }
@@ -287,11 +292,17 @@ enum Phase: Equatable {
     let oldGoal = goal
     let keep = trail
     let prior = milestones
+    let notes = workingNotes
+    let page = lastPage
     let apps = additional
     stop()
     if mode == .pilot {
       additional = apps
-      if revise { milestones = prior }
+      if revise {
+        milestones = prior
+        workingNotes = notes
+        lastPage = page
+      }
     }
     draft = ""
     goal = revise && mode != .local ? oldGoal + "\n更新：" + line : line
@@ -448,8 +459,11 @@ enum Phase: Equatable {
           let apps = ([t] + additional.filter { $0.pid != t.pid }).map(\.name).joined(
             separator: "、")
           let search = autoRun ? ActionRisk.searchTerm(goal) : nil
+          let links = autoRun && BrowserVisit.browser(t.bundle) ? BrowserVisit.approved(goal) : []
+          let domains = Set(links.compactMap { URL(string: $0)?.host }).sorted().joined(separator: "、")
           status =
-            (search.map { "允许向\(t.name)提交搜索词「\($0)」。" } ?? "")
+            (links.isEmpty ? "" : "允许在\(t.name)用任务中「」内的词访问 \(domains)。")
+            + (search.map { "允许向\(t.name)提交搜索词「\($0)」。" } ?? "")
             + "本轮最多 \(stepLimit) 步。可切换 \(apps)，发送窗口图像、任务及近期记录至 \(connection?.url.host ?? "")。"
             + (autoRun ? "自动导航、计算、访达搜索及填写空白文稿。风险或不明操作先确认。" : "输入前逐步确认。")
             + (handsFree ? "本地持续听写开启。" : "")

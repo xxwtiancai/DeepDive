@@ -8,10 +8,10 @@
 </div>
 
 <p align="center">
-<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#search"><img width="800" src="docs/assets/research-fbea78439a15.jpg" alt="Change the task mid-search · 0:35"></a><br>
-<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#search"><strong>▶ Change the task mid-search · 0:35</strong></a> · <a href="https://xxwtiancai.github.io/DeepDive/assets/research-fbea78439a15.mp4">MP4</a><br>
-DeepSeek Flash searches GitHub in Scout. Pause, type a correction and reauthorize. DeepDive writes only the second result to TextEdit, with its star count and a short Chinese summary.<br><br>
-<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#pdf">Check a three-page PDF</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#relay">Route a delivery</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#expenses">Itemize expenses</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#courier">Sort orders</a> · <a href="docs/desktop.md#复现桌面演示">Reproduction notes</a>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#search"><img width="800" src="docs/assets/summits-54f039aeb3a7.jpg" alt="Chrome to TextEdit · Change the task midway · 0:42"></a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#search"><strong>▶ Chrome to TextEdit · Change the task midway · 0:42</strong></a> · <a href="https://xxwtiancai.github.io/DeepDive/assets/summits-54f039aeb3a7.mp4">MP4</a><br>
+DeepSeek Flash searches Bing in Chrome and checks three Wikipedia articles. After a change of plan, it writes a ranked list, the elevation difference and three sources to TextEdit. The recording trims waits.<br><br>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#pdf">Check a three-page PDF</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#relay">Route a delivery</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#expenses">Itemize expenses</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#courier">Sort orders</a> · <a href="docs/desktop.md#复现桌面演示">Reproduction notes</a>
 </p>
 
 ## Run the desktop app

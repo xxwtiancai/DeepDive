@@ -272,7 +272,7 @@ class Bridge:
         self.bound = self.views.get(frame.ts) if frame else None
         self.runtime.llm.app = self.app
         self.runtime.llm.blank_editor = self.blank_editor
-        send("turn", step=turn)
+        send("turn", step=turn, view=self.bound)
 
     async def call(self, kind, **data):
         self.next_id += 1
@@ -322,6 +322,7 @@ class Bridge:
             "reflection.json",
             "assistant.reply",
             "history.recalled",
+            "working.memo",
         ):
             send("event", name=ev.type, data=ev.data)
 

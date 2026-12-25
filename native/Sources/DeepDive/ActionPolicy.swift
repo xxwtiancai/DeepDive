@@ -140,9 +140,13 @@ struct ActionCheck {
 }
 
 extension LiveAction {
-  @MainActor func assess(in frame: Shot, approvedTerm: String? = nil) throws -> ActionCheck {
+  @MainActor func assess(in frame: Shot, approvedTerm: String? = nil, allowedURLs: [String] = []) throws -> ActionCheck {
     switch verb {
     case "open_app", "move", "scroll": return ActionCheck(risk: .routine)
+    case "open_url":
+      guard BrowserVisit.browser(frame.target.bundle) else { throw Issue("请先选择 Chrome 或 Safari。") }
+      let visit = try BrowserVisit(text)
+      return ActionCheck(risk: visit.routine(in: allowedURLs) ? .routine : .review("请核对完整网址"))
     case "calculate":
       guard try Keypad.layout(frame).display == "0" else { throw Issue("请先将系统计算器归零。") }
       return ActionCheck(risk: .routine)

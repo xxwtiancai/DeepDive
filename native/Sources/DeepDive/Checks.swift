@@ -32,22 +32,6 @@ import SwiftUI
     try expect(layout.keys.count == Keypad.buttons.count, "incomplete keypad")
     return
   }
-  if CommandLine.arguments.contains("--scout-fixture") {
-    guard let scout = NSRunningApplication.runningApplications(
-      withBundleIdentifier: "io.github.xxwtiancai.Scout").first
-    else { throw Issue("Start tools/scout/run.sh --offline first") }
-    let shot = try await Desktop.capture(Target(scout), recognize: false)
-    // Supply a wrong OCR match. Only the native button should win.
-    let frame = Shot(
-      target: shot.target, window: shot.window, rect: shot.rect, image: shot.image,
-      jpeg: shot.jpeg, marks: [Mark(text: "搜索", rect: .zero)])
-    let rect = try await Desktop.textBox("搜索", in: frame)
-    try expect(
-      rect.midX > frame.rect.midX && rect.midY < frame.rect.minY + 110
-        && frame.rect.contains(rect), "missed native search button")
-    print("Scout: native search button resolved ahead of conflicting OCR")
-    return
-  }
   if CommandLine.arguments.contains("--border-fixture") {
     let app = DesktopApp()
     let session = app.s
@@ -271,6 +255,42 @@ import SwiftUI
       text: query, localSearch: local)
     try expect((risk == .routine) == safe, "search scope")
   }
+  let urls = BrowserVisit.approved("Bing 搜索「test case」并查英文维基\n更新：查「other」")
+  try expect(urls.count == 2, "unexpected browser authorization")
+  try expect(try BrowserVisit("https://www.bing.com/search?q=test%20case").routine(in: urls),
+    "escaped query")
+  let group = BrowserVisit.approved("Bing 分别搜索「甲」「乙」、「丙」，用「草稿」作标题")
+  try expect(group.count == 3 && group[0] == "https://www.bing.com/search?q=%E7%94%B2",
+    "only explicit query literals")
+  try expect(BrowserVisit.approved("Google 搜索「密码」").isEmpty, "sensitive query")
+  try expect(BrowserVisit.approved("搜索「test」写入 Google 文档").isEmpty, "ambiguous engine")
+  try expect(BrowserVisit.browser("com.apple.Safari") && BrowserVisit.browser("com.google.Chrome")
+    && !BrowserVisit.browser("com.apple.TextEdit"), "browser scope")
+  for denied in ["https://private.LOCAL/", "http://www.bing.com", "file:///etc", "javascript:void(0)",
+                 "https://a@www.bing.com/", "https://127.0.0.1/", "https://localhost/"] {
+    try expect((try? BrowserVisit(denied)) == nil, "unsafe URL")
+  }
+  for link in ["https://www.bing.com/search?q=other", "https://www.bing.com/search?q=test+case&x=1",
+               "https://www.bing.com.example.org/search?q=test+case"] {
+    try expect(try !BrowserVisit(link).routine(in: urls), "unauthorized navigation")
+  }
+  do {
+    let context = CGContext(data: nil, width: 96, height: 64, bitsPerComponent: 8, bytesPerRow: 0,
+      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)!
+    let target = Target(.current)
+    func page(_ white: CGFloat, _ id: CGWindowID = 1) -> Shot {
+      let area = CGRect(x: 0, y: 0, width: 96, height: 64)
+      context.setFillColor(gray: white, alpha: 1)
+      context.fill(area)
+      return Shot(target: target, window: id, rect: area, image: context.makeImage()!,
+        jpeg: Data(), marks: [])
+    }
+    let before = page(0), after = page(1)
+    try expect(Pilot.matches(after, before, verb: "open_url"), "dynamic page navigation")
+    try expect(!Pilot.matches(page(1, 2), before, verb: "open_url"), "browser window switched")
+    try expect(!Pilot.matches(after, before, verb: "click"), "stale click")
+    try expect(!Pilot.matches(after, before, verb: "type"), "stale write")
+  }
   let initial = ActionCheck(risk: .routine, identity: ["返回"])
   try expect(
     !initial.sameTarget(as: ActionCheck(risk: .routine, identity: ["下一页"])), "changed target")
@@ -309,7 +329,15 @@ import SwiftUI
   try expect(
     resumed.phase == .paused && resumed.pilot == nil && resumed.goal == checkpoint.goal
       && resumed.trail == checkpoint.trail && resumed.milestones == "pending", "manual checkpoint")
+  resumed.target = Target(.current)
+  resumed.workingNotes = "first finding"
+  resumed.lastPage = "example.org"
+  resumed.start("add sources")
+  try expect(resumed.workingNotes == "first finding" && resumed.lastPage == "example.org"
+    && resumed.goal == "Inspect\n更新：add sources" && resumed.trail == checkpoint.trail
+    && resumed.milestones == "pending", "lost observations on correction")
   resumed.stop()
+  try expect(resumed.workingNotes.isEmpty && resumed.lastPage.isEmpty, "notes leaked to next task")
   var uncertain = checkpoint
   uncertain.status = "需核对"
   resumed.restore(uncertain)

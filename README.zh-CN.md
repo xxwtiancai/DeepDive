@@ -8,10 +8,10 @@
 </div>
 
 <p align="center">
-<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#search"><img width="800" src="docs/assets/research-fbea78439a15.jpg" alt="网页搜索中途改任务 · 35 秒"></a><br>
-<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#search"><strong>▶ 网页搜索中途改任务 · 35 秒</strong></a> · <a href="https://xxwtiancai.github.io/DeepDive/assets/research-fbea78439a15.mp4">MP4</a><br>
-DeepSeek Flash 在 Scout 中搜索 GitHub。暂停后，输入新要求并重新授权，DeepDive 只把第二名的仓库名、星数和中文简介写入「文本编辑」。<br><br>
-<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#pdf">跨页核对 PDF</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#relay">避障取件</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#expenses">费用明细</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=2#courier">订单分拣</a> · <a href="docs/desktop.md#复现桌面演示">复现与实测记录</a>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#search"><img width="800" src="docs/assets/summits-54f039aeb3a7.jpg" alt="Chrome 搜索到本地文稿 · 途中改要求 · 42 秒"></a><br>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#search"><strong>▶ Chrome 搜索到本地文稿 · 途中改要求 · 42 秒</strong></a> · <a href="https://xxwtiancai.github.io/DeepDive/assets/summits-54f039aeb3a7.mp4">MP4</a><br>
+DeepSeek Flash 在 Chrome 中搜索三座山，逐一查阅英文维基。第 3 步暂停改要求，最后在「文本编辑」按海拔排序、计算高差并附上来源。仅剪短等待。<br><br>
+<a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#pdf">跨页核对 PDF</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#relay">避障取件</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#expenses">费用明细</a> · <a href="https://xxwtiancai.github.io/DeepDive/tasks.html?v=3#courier">订单分拣</a> · <a href="docs/desktop.md#复现桌面演示">复现与实测记录</a>
 </p>
 
 ## 开始使用

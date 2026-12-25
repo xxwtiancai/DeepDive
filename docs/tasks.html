@@ -3,70 +3,100 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark">
-<title>DeepDive · 五段 macOS 任务实录</title>
-<meta name="description" content="从 GitHub 搜索到本地文稿，途中暂停并更改要求。另有跨页核对、路线规划、费用计算和订单分拣。">
-<meta property="og:image" content="https://xxwtiancai.github.io/DeepDive/assets/research-fbea78439a15.jpg">
+<meta name="color-scheme" content="light">
+<title>DeepDive ·  macOS 任务实录</title>
+<meta name="description" content="在 Chrome 逐一搜索、查阅英文维基。中途改成按海拔降序排列，计算最高和最低的差值，把国家、海拔和来源写进「文本编辑」。">
+<meta property="og:image" content="https://xxwtiancai.github.io/DeepDive/assets/summits-54f039aeb3a7.jpg">
 <link rel="icon" href="assets/deepdive.png">
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 45% 0%,#191c29,transparent 69%),#090a0e;color:#f7f8ff;font:14px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
-main{width:min(94vw,1480px,max(840px,calc((100svh - 217px) * 16 / 9)));margin:auto;padding:20px 0 28px}
-header,nav,h1,.caption,label{display:flex;align-items:center}
-header,.caption{justify-content:space-between;gap:12px}
-header{margin:0 2px 15px}
-h1{gap:8px;font-size:19px;letter-spacing:-.5px;font-weight:620;margin:0}
-nav{gap:22px}
-a{color:#b7bac9;text-decoration:none}
-a:hover,a:focus-visible{color:#fff}
-a:focus-visible,input:focus-visible{outline:2px solid #9ccfff;outline-offset:4px}
-video{display:block;width:100%;aspect-ratio:16/9;background:#10121a;border-radius:clamp(10px,1.5vw,20px);box-shadow:0 16px 62px #0006,0 0 0 1px #ffffff18}
+:root{--ink:#10182b;--blue:#245af3;--line:#dfe6f0}
+body{margin:0;color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{width:min(92%,1580px,max(1040px,calc((100svh - 198px)*2.28)));margin:auto}
+header,nav,h1,.tasks a,label,.controls,#replay{display:flex;align-items:center}
+header{height:80px;justify-content:space-between}
+h1{margin:0;gap:10px;letter-spacing:-.8px;font-size:21px}
+nav{gap:28px;font-size:14px;font-weight:500;color:#546079}
+a,button{cursor:pointer;text-decoration:none;color:inherit}
+button{background:none;border:0;padding:0;font:inherit}
+a:hover,button:hover,#replay,small,.tasks a[aria-current=true]{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+.tasks{justify-content:center;gap:clamp(12px,3vw,42px);border-bottom:1px solid var(--line)}
+.tasks a{gap:9px;padding:18px 9px;color:#637089;border-bottom:2px solid transparent;white-space:nowrap}
+.tasks a[aria-current=true]{border-color:currentColor}
+.tasks strong{font-weight:550;font-size:16px}
+.tasks img{display:none}
+svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3.2fr);gap:4%;align-items:center;padding:clamp(24px,5svh,64px) 0}
+small{font-size:12px;font-weight:600;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+h2{margin:16px 0 20px;line-height:1.23;letter-spacing:-.045em;text-wrap:balance;font-size:clamp(30px,2.65vw,46px);font-weight:600}
+p{color:#546079;line-height:1.85;margin:0;text-wrap:pretty}
+.controls{margin-top:24px;gap:20px;font-size:14px}
+#replay{gap:6px;font-weight:600;padding:6px 0}
+#replay svg{width:17px}
+label{gap:6px;color:#637089;cursor:pointer}
+input{margin:0;accent-color:var(--blue)}
+.screen{position:relative;background:radial-gradient(ellipse at 85% 110%,#828aff,transparent 60%),linear-gradient(130deg,#acdbff,#e8faff 55%,#9fb2fb);border-radius:26px;padding:2.5%}
+video{display:block;width:100%;aspect-ratio:16/9;background:var(--ink);border-radius:14px;box-shadow:0 12px 28px #233d901a}
 video:fullscreen{border-radius:0}
-.screen{position:relative}
-#reload{position:absolute;inset:0;margin:auto;width:fit-content;height:fit-content;padding:12px 22px;font:inherit;border:1px solid #ffffff42;border-radius:22px;background:#14161df2;color:white;cursor:pointer}
-.caption{margin:15px 2px 19px;color:#c0c3d0}
-p{margin:0}
-label{gap:7px;color:#adb0be;white-space:nowrap;cursor:pointer;font-size:13px}
-input{margin:0;accent-color:#9bcfff}
-.tasks{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
-.tasks a{display:flex;align-items:center;gap:11px;padding:7px;border-radius:12px;border:1px solid #ffffff12;background:#ffffff04;min-width:0}
-.tasks img{border-radius:6px;width:38%;aspect-ratio:16/9;object-fit:cover}
-.tasks strong{color:#e4e6ee;font-weight:550;display:block;white-space:nowrap}
-.tasks small{font-size:12px;font-variant-numeric:tabular-nums;color:#979baa}
-.tasks a:hover{background:#ffffff0b}
-.tasks [aria-current=true]{border-color:#9abfff99;background:#9abfff12}
-.tasks [aria-current=true] strong{color:#bde4ff}
-@media(prefers-reduced-motion:no-preference){.tasks a{transition:background .18s,border-color .18s}}
-@media(max-width:1050px){.tasks a{gap:7px;font-size:13px}.tasks img{width:32%}}
-@media(max-width:885px){main{width:94vw}.tasks{grid-template-columns:repeat(3,1fr)}.tasks img{width:38%}}
-@media(max-width:620px){main{padding-top:14px}nav{gap:13px;font-size:13px}.caption{align-items:flex-start;font-size:13px;margin-bottom:14px}.tasks{grid-template-columns:repeat(2,1fr)}.tasks a{gap:8px;padding:6px}.tasks img{width:35%}.tasks strong{white-space:normal}.tasks small{font-size:11px}}
-@media(max-height:480px) and (orientation:landscape){header{display:none}main{width:min(100vw,177.77svh);padding:0}video{border-radius:0}}
+#reload{position:absolute;inset:0;margin:auto;width:fit-content;height:fit-content;padding:12px 22px;border-radius:22px;background:var(--ink);color:white}
+@media(prefers-reduced-motion:no-preference){.tasks a{transition:color .2s,border-color .2s}}
+@media(max-width:980px){
+  section{display:flex;flex-direction:column;gap:24px;align-items:stretch}
+  .screen{order:-1}
+  article{max-width:620px}
+  h2{margin:8px 0 12px}
+  .controls{margin-top:12px}
+}
+@media(max-width:760px){
+  header{height:66px}
+  nav{gap:14px;font-size:13px}
+  .tasks{justify-content:space-between;gap:0}
+  .tasks a{flex-direction:column;padding:10px 0;gap:4px;flex:1}
+  .tasks strong{font-size:clamp(11px,3.2vw,14px)}
+  section{padding-top:18px}
+  .screen{border-radius:15px}
+  video{border-radius:8px}
+}
+@media(max-height:480px) and (orientation:landscape){
+  header{display:none}
+  section{display:flex;flex-direction:column;gap:16px}
+  .screen{order:-1;width:min(100%,155svh);padding:0}
+  .tasks a{padding:5px 0;flex-direction:row}
+}
 </style>
 </head>
 <body>
 <main>
 <header>
 <h1><img width="34" height="34" src="assets/deepdive.png" alt="">DeepDive</h1>
-<nav><a id="download" href="assets/research-fbea78439a15.mp4" download>下载 MP4</a><a href="https://github.com/xxwtiancai/DeepDive">GitHub ↗</a></nav>
+<nav><a id="download" href="assets/summits-54f039aeb3a7.mp4" download>下载 MP4</a><a href="https://github.com/xxwtiancai/DeepDive">GitHub ↗</a></nav>
 </header>
+<nav class="tasks" aria-label="选择任务">
+<a href="assets/summits-54f039aeb3a7.mp4" data-id="search" data-heading="查三座山，途中改要求" data-info="在 Chrome 逐一搜索、查阅英文维基。中途改成按海拔降序排列，计算最高和最低的差值，把国家、海拔和来源写进「文本编辑」。" data-time="00:42" aria-current="true"><img src="assets/summits-54f039aeb3a7.jpg" alt=""><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 1 0 .01 15A7.5 7.5 0 0 0 10.5 3M16 16l5 5"/></svg><strong>网页调研</strong></a>
+<a href="assets/notice-00052cb28d9f.mp4" data-id="pdf" data-heading="读完三页，找出最终安排" data-info="逐页读完活动通知，合并场地和时间变更。把签到和开场时间写进「文本编辑」，再回到原文复核。" data-time="00:36"><img src="assets/notice-00052cb28d9f.jpg" alt=""><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM13 2v6h6M9 12h6m-6 4h4"/></svg><strong>跨页核对</strong></a>
+<a href="assets/delivery-0c71f718bff1.mp4" data-id="relay" data-heading="先取件，再送达" data-info="在 Relay 测试窗口中看清地形，用方向键绕过障碍。走了 6 步，途中没有碰撞。" data-time="00:26"><img src="assets/delivery-0c71f718bff1.jpg" alt=""><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm12 14a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM9 5h8a3.5 3.5 0 0 1 0 7H7a3.5 3.5 0 0 0 0 7h8"/></svg><strong>避障取件</strong></a>
+<a href="assets/deepdive-bbbf6683e764.mp4" data-id="expenses" data-heading="算好费用，写进文稿" data-info="用系统计算器算出餐费和运费，切换到「文本编辑」分行写出明细，再核对 813 元的合计。" data-time="00:21"><img src="assets/desktop-bbbf6683e764.jpg" alt=""><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2h14v20H5zM9 6h6M9 11h.5m5 0h.5M9 15h.5m5 0h.5M9 18h.5m5 0h.5"/></svg><strong>费用明细</strong></a>
+<a href="assets/courier.mp4" data-id="courier" data-heading="六份订单，多次变更" data-info="在 Courier 测试窗口中记住订单，按途中收到的修改完成 18 次分拣和 6 次派送。独立评分 1000 分。" data-time="01:02"><img src="assets/courier.jpg" alt=""><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg><strong>订单分拣</strong></a>
+</nav>
+<section>
+<article aria-live="polite">
+<small id="duration">macOS 实录 · 00:42</small>
+<h2 id="headline">查三座山，途中改要求</h2>
+<p id="summary">在 Chrome 逐一搜索、查阅英文维基。中途改成按海拔降序排列，计算最高和最低的差值，把国家、海拔和来源写进「文本编辑」。</p>
+<div class="controls">
+<button id="replay"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6"/></svg>重新播放</button>
+<label><input type="checkbox" id="chain">连续播放</label>
+</div>
+</article>
 <div class="screen">
-<video controls muted playsinline preload="metadata" poster="assets/research-fbea78439a15.jpg" aria-describedby="summary" aria-label="网页搜索与中途改任务">
-<a href="assets/research-fbea78439a15.mp4">播放桌面实录</a>
+<video controls muted playsinline preload="metadata" poster="assets/summits-54f039aeb3a7.jpg" aria-describedby="summary" aria-label="网页调研">
+<a href="assets/summits-54f039aeb3a7.mp4">播放桌面实录</a>
 </video>
 <button id="reload" hidden>重新加载视频</button>
 </div>
-<noscript>请选择下方任务直接播放 MP4。</noscript>
-<div class="caption">
-<p id="summary" aria-live="polite">在 GitHub 搜索 SwiftUI，暂停后改为只写第二名，将仓库名、星数和中文简介写入「文本编辑」。</p>
-<label><input type="checkbox" id="chain">连续播放</label>
-</div>
-<nav class="tasks" aria-label="选择任务">
-<a href="assets/research-fbea78439a15.mp4" data-id="search" aria-current="true"><img src="assets/research-fbea78439a15.jpg" alt=""><span><strong>中途改任务</strong><small>00:35</small></span></a>
-<a href="assets/notice-00052cb28d9f.mp4" data-id="pdf" data-info="翻阅三页 PDF，合并场地与时间变更，写出签到和开场时间，再返回原文复核。"><img src="assets/notice-00052cb28d9f.jpg" alt=""><span><strong>跨页核对通知</strong><small>00:36</small></span></a>
-<a href="assets/delivery-0c71f718bff1.mp4" data-id="relay" data-info="在 Relay 测试窗口中用方向键绕开山峰，先取件再送达。共走 6 步，零碰撞。"><img src="assets/delivery-0c71f718bff1.jpg" alt=""><span><strong>避障取件</strong><small>00:26</small></span></a>
-<a href="assets/deepdive-bbbf6683e764.mp4" data-id="expenses" data-info="用计算器算出餐费和运费，在「文本编辑」中分行写出明细并复核总价 813 元。"><img src="assets/desktop-bbbf6683e764.jpg" alt=""><span><strong>费用明细</strong><small>00:21</small></span></a>
-<a href="assets/courier.mp4" data-id="courier" data-info="Courier 测试窗口实录。记住 6 份订单，在多次改动后完成 18 次分拣和 6 次派送，独立评分 1000 分。"><img src="assets/courier.jpg" alt=""><span><strong>订单分拣</strong><small>01:02</small></span></a>
-</nav>
+</section>
+<noscript>选择上方任务直接播放 MP4。</noscript>
 </main>
 <script>
 const movie = document.querySelector('video');
@@ -76,7 +106,7 @@ const download = document.querySelector('#download');
 const chain = document.querySelector('#chain');
 const autoplay = !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData;
 chain.checked = autoplay;
-clips[0].dataset.info = summary.textContent;
+document.querySelector('#replay').addEventListener('click', () => select(current, true));
 const reload = document.querySelector('#reload');
 let current = -1;
 let retryTimer, attempts, shouldPlay;
@@ -114,6 +144,8 @@ function select(index, play) {
     clips.forEach((item, i) => item.setAttribute('aria-current', String(i === index)));
     const title = clip.querySelector('strong').textContent;
     document.title = 'DeepDive · ' + title;
+    document.querySelector('#headline').textContent = clip.dataset.heading;
+    document.querySelector('#duration').textContent = 'macOS 实录 · ' + clip.dataset.time;
     summary.textContent = clip.dataset.info;
     movie.setAttribute('aria-label', title);
     download.href = clip.dataset.video;

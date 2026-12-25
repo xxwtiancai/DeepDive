@@ -1,0 +1,78 @@
+import AppKit
+
+/// DeepDive's window-bound version of MiniSkydive open_url. Like StarDive,
+/// select the browser explicitly instead of opening the user's default handler.
+struct BrowserVisit {
+  let url: URL
+  let title: String
+
+  static func browser(_ bundle: String) -> Bool {
+    ["com.google.Chrome", "com.apple.Safari"].contains(bundle)
+  }
+
+  init(_ text: String) throws {
+    guard text.count <= 512, text.hasPrefix("https://"),
+      text.unicodeScalars.allSatisfy({ $0.isASCII && $0.value > 32 && $0.value < 127 }),
+      !text.contains("\\"), let parts = URLComponents(string: text),
+      let host = parts.host, host.contains("."), !host.hasSuffix("."),
+      host.range(of: #"^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"#, options: .regularExpression) != nil,
+      !host.lowercased().hasSuffix(".local"), !host.lowercased().hasSuffix(".localhost"),
+      parts.user == nil, parts.password == nil, parts.port == nil,
+      let url = parts.url, url.absoluteString == text
+    else { throw Issue("只允许在已授权的浏览器打开标准 HTTPS 网页。") }
+    self.url = url
+    let query = parts.queryItems?.first(where: { $0.name == "q" })?.value
+    let label = query?.replacingOccurrences(of: "+", with: " ")
+      ?? url.lastPathComponent.replacingOccurrences(of: "_", with: " ")
+    title = host.replacingOccurrences(of: "www.", with: "") + "  /  " + String(label.prefix(55))
+  }
+
+  // The host generates the complete set of routine URLs from literal user input.
+  // Neither a page nor the model can add destinations, query parameters or terms.
+  static func approved(_ goal: String) -> [String] {
+    let first = String(goal.prefix { !$0.isNewline })
+    // Only the group immediately after 搜索 is a query. Quotes later in a
+    // drafting instruction are not authorized as search terms.
+    guard let prefix = first.range(of: "搜索「") else { return [] }
+    let services = [("Bing", "www.bing.com"), ("Google", "www.google.com"),
+      ("DuckDuckGo", "duckduckgo.com")].filter {
+        first[..<prefix.lowerBound].localizedCaseInsensitiveContains($0.0)
+      }
+    guard services.count == 1, let base = services.first?.1 else { return [] }
+    let path = base == "duckduckgo.com" ? "/" : "/search"
+    var remaining = first[prefix.upperBound...]
+    var links: [String] = []
+    for _ in 0..<6 {
+      guard let end = remaining.firstIndex(of: "」"),
+        let term = ActionRisk.searchTerm("搜索「" + remaining[..<end] + "」"),
+        let encoded = term.addingPercentEncoding(withAllowedCharacters: .alphanumerics)
+      else { break }
+      links.append("https://" + base + path + "?q=" + encoded.replacingOccurrences(of: "%20", with: "+"))
+      if first.contains("英文维基") || first.contains("en.wikipedia.org") {
+        links.append("https://en.wikipedia.org/wiki/" + encoded.replacingOccurrences(of: "%20", with: "_"))
+      }
+      let next = remaining[remaining.index(after: end)...].drop(while: { " 、，,".contains($0) })
+      guard next.first == "「" else { break }
+      remaining = next.dropFirst()
+    }
+    return links
+  }
+
+  func routine(in allowed: [String]) -> Bool {
+    allowed.contains(url.absoluteString.replacingOccurrences(of: "%20", with: "+"))
+  }
+
+  @MainActor func open(in target: Target) async throws {
+    guard Self.browser(target.bundle), let app = target.app, app.isActive,
+      let bundleURL = app.bundleURL,
+      NSWorkspace.shared.urlForApplication(withBundleIdentifier: target.bundle)?.standardizedFileURL
+        == bundleURL.standardizedFileURL
+    else { throw Issue("请先切换到已授权的 Chrome 或 Safari 窗口。") }
+    let config = NSWorkspace.OpenConfiguration()
+    config.activates = true
+    config.addsToRecentItems = false
+    try Task.checkCancellation()
+    let opened = try await NSWorkspace.shared.open([url], withApplicationAt: bundleURL, configuration: config)
+    guard opened.processIdentifier == target.pid else { throw Issue("浏览器进程已变化，已暂停。") }
+  }
+}

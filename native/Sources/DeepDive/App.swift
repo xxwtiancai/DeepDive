@@ -83,6 +83,8 @@ final class Floater: NSPanel {
         NSApp.terminate(nil)
         return
       }
+      s.mode = .pilot
+      s.stepLimit = 28
       s.sessionToken = field.stringValue
       field.stringValue = ""
       s.endpoint = "https://api.deepseek.com/chat/completions"

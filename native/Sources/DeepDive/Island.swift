@@ -162,18 +162,27 @@ struct Island: View {
     VStack(alignment: .leading, spacing: 10) {
       if s.phase == .busy {
         Text(s.goal.components(separatedBy: "\n更新：").last ?? s.goal)
-          .font(.system(size: 14, weight: .medium)).lineLimit(2)
+          .font(.system(size: 16, weight: .medium)).lineSpacing(3).lineLimit(3)
           .frame(maxWidth: .infinity, alignment: .leading)
-        Text(s.status).font(.system(size: 14, weight: .medium, design: .rounded))
-          .foregroundStyle(ice).monospacedDigit().lineLimit(2)
-          .contentTransition(.opacity)
-          .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: s.status)
         Spacer(minLength: 0)
-        HStack {
-          Text("第 \(max(1, s.turn)) / \(s.stepLimit) 步")
-          Spacer()
-          Text("\(s.reviews) 次复核  ·  \(s.liveFrames) 帧")
-        }.monospacedDigit().font(.caption).foregroundStyle(.secondary)
+        if !s.lastPage.isEmpty && s.target?.bundle != "com.apple.TextEdit" {
+          Label(s.lastPage, systemImage: "globe").lineLimit(1)
+            .font(.system(size: 14, weight: .medium)).foregroundStyle(ice)
+            .contentTransition(.opacity)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: s.lastPage)
+        }
+        HStack(spacing: 8) {
+          if let image = s.target?.app?.icon {
+            Image(nsImage: image).resizable().frame(width: 20, height: 20)
+          }
+          Text(s.status).font(.system(size: 14)).lineLimit(1)
+            .contentTransition(.opacity)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: s.status)
+          Spacer(minLength: 2)
+          if s.reviews > 0 {
+            Text("已复核 \(s.reviews) 次").font(.caption).monospacedDigit()
+          }
+        }.foregroundStyle(.secondary)
       } else {
         HStack(spacing: 12) {
           if let shot = s.shot, s.phase == .consent || s.phase == .review,
@@ -188,7 +197,7 @@ struct Island: View {
                 Text(text).font(.system(size: 14)).lineSpacing(3)
               } else {
                 if s.phase == .review || s.phase == .result {
-                  Text(s.goal).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(2)
+                  Text(s.goal.components(separatedBy: "\n更新：").last ?? s.goal).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(2)
                 }
                 Text(s.status).font(.system(size: s.phase == .consent ? 12 : 14))
                   .lineSpacing(3)
@@ -464,7 +473,7 @@ struct Island: View {
   private var task: some View {
     VStack(alignment: .leading, spacing: 12) {
       if !s.goal.isEmpty {
-        Text(s.goal).font(.system(size: 12)).lineLimit(2).foregroundStyle(.white.opacity(0.59))
+        Text(s.goal.components(separatedBy: "\n更新：").last ?? s.goal).font(.system(size: 12)).lineLimit(2).foregroundStyle(.white.opacity(0.59))
       }
       if let shot = s.shot, [.consent, .review, .verify].contains(s.phase),
         s.decision?.action != "fill"

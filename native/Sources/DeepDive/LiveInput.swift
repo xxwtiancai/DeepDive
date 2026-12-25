@@ -1,7 +1,7 @@
 import AppKit
 import MiniSkydiveKit
 
-/// Model output is data. No raw wire commands, commands to the OS, URLs or arbitrary shortcuts.
+/// Model output is data. No raw wire commands, shell commands, arbitrary URI schemes or arbitrary shortcuts.
 struct LiveAction {
   let verb: String
   let args: Packet
@@ -69,6 +69,8 @@ struct LiveAction {
     case "type":
       guard !value.isEmpty else { throw Issue("缺少输入内容。") }
       description = "填入空白文本框"
+    case "open_url":
+      description = "浏览 " + (try BrowserVisit(value)).title
     case "open_app":
       let hits = apps.filter {
         $0.name.localizedCaseInsensitiveCompare(value) == .orderedSame || $0.bundle == value
@@ -92,6 +94,9 @@ struct LiveAction {
     try Desktop.validate(frame, p)
     let command: WireGUIAction
     switch verb {
+    case "open_url":
+      try await BrowserVisit(text).open(in: frame.target)
+      return
     case "move": command = .move(x: Double(x), y: Double(y))
     case "double_click", "click", "right_click":
       command = .click(

@@ -69,6 +69,10 @@ async def check():
     commands = parser.feed('xt "Next page"\n')
     assert len(commands) == 1 and commands[0].verb == "click_text"
     assert commands[0].args == {"text": "Next page"}
+    assert not parser.feed('# memo A=1\nopen_url "https://en.wikipedia.org/')
+    visit = parser.feed('wiki/Example"\n')
+    assert len(visit) == 1 and visit[0].verb == "open_url"
+    assert visit[0].args == {"text": "https://en.wikipedia.org/wiki/Example"}
     # Construct requests only. Offline checks never send traffic or read credentials.
     official = Model(
         {"url": "https://api.deepseek.com/chat/completions", "model": "deepseek-flash"}
